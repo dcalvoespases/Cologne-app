@@ -1,14 +1,21 @@
+# Development: the backend only, with live code from ./backend.
+# Run the app itself on the host:  cd frontend && npx expo start
+# Production (backend + web app in one image): docker-compose.prod.yml
 services:
-  cologne:
-    build: .
-    image: cologne-app
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    image: cologne-backend-dev
     ports:
       - "8787:8787"
     environment:
       SCENTO_ENABLED: ${SCENTO_ENABLED:-true}
     volumes:
-      - cologne-data:/data
+      - ./backend/src:/app/backend/src
+      - ./backend/catalog:/app/backend/catalog
+      - cologne-dev-data:/data
     restart: unless-stopped
 
 volumes:
-  cologne-data:
+  cologne-dev-data:

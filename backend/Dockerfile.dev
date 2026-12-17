@@ -1,0 +1,12 @@
+# Development image: all dependencies, code is mounted from the host and restarts on change.
+FROM node:24-alpine
+ENV PORT=8787 DATA_DIR=/data
+WORKDIR /app/backend
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+RUN mkdir -p /data && chown node:node /data
+USER node
+VOLUME /data
+EXPOSE 8787
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s CMD wget -qO- http://127.0.0.1:8787/api/health || exit 1
+CMD ["node", "--watch", "src/server.ts"]

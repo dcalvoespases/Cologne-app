@@ -13,6 +13,14 @@ A personal cologne app for Android (and iPhone). Photograph a bottle and it tell
 
 You need Node 24 or newer. Start the server and the app in two terminals.
 
+**Server in Docker instead** (no Node needed for the server): from the project folder run the command below. It serves the API on port 8787, keeps its data in a Docker volume and restarts when you edit files in `backend/src` or `backend/catalog`. Then run only the app (`cd frontend && npx expo start`).
+
+```bash
+docker compose up --build -d
+```
+
+Stop it with `docker compose down` (add `-v` to also erase its data).
+
 Bash:
 
 ```bash
@@ -57,7 +65,7 @@ Not deployed yet. The app keeps your collection on the phone; the server only ho
 **Recommended: your home computer or server with Docker, reached from the phone through Tailscale.** Free, private, and no ports open to the internet.
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Updating after a change is the same command. The catalog database lives in the `cologne-data` volume and survives updates. The app is then at `http://<computer>:8787` (web version) and the phone app uses that address as its server.
