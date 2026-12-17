@@ -12,7 +12,7 @@ type Tone = 'ink' | 'muted' | 'accent';
 
 export function T({ v = 'body', tone = 'ink', style, ...p }: TextProps & { v?: keyof typeof type; tone?: Tone }) {
   const { c } = useTheme();
-  return <Text {...p} style={[type[v], { color: c[tone] }, styles.wrap, style]} />;
+  return <Text {...p} style={[type[v], { color: c[tone] }, v === 'display' || v === 'title' || v === 'heading' ? styles.balance : styles.wrap, style]} />;
 }
 
 /** Page frame: background, safe area, readable width. */
@@ -202,6 +202,7 @@ export function NumberField({ label, value, onChange }: { label: string; value?:
 const styles = StyleSheet.create({
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: space.m, paddingVertical: space.s },
   wrap: Platform.OS === 'web' ? ({ textWrap: 'pretty' } as TextStyle) : {},
+  balance: Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {},
   button: { minHeight: 48, paddingHorizontal: space.xl, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   quiet: { paddingHorizontal: space.s, minHeight: 44 },
   chip: { minHeight: 36, paddingHorizontal: space.m, borderRadius: 18, borderWidth: 1, justifyContent: 'center' },

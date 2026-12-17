@@ -22,6 +22,9 @@
       html, body { height: 100%; }
       body { overflow: hidden; overflow-x: clip; background: #F2F4F8; }
       #root { display: flex; height: 100%; flex: 1; }
+      /* One visible focus ring for everything you can reach with a keyboard */
+      [tabindex]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #0F1522 !important; outline-offset: 2px; border-radius: 6px; }
+      @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
     </style>
   </head>
   <body>

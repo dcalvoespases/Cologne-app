@@ -30,11 +30,11 @@ export const fonts = { regular: 'FamiljenGrotesk_400Regular', medium: 'FamiljenG
 // One family, two weights. Tracking only on display sizes.
 export const type: Record<'display' | 'title' | 'heading' | 'body' | 'small' | 'number', TextStyle> = {
   display: { fontFamily: fonts.medium, fontSize: 64, lineHeight: 64, letterSpacing: -1.3 },
-  title: { fontFamily: fonts.medium, fontSize: 34, lineHeight: 38, letterSpacing: -0.5 },
+  title: { fontFamily: fonts.medium, fontSize: 34, lineHeight: 38 },
   heading: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 26 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
   small: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
-  number: { fontFamily: fonts.medium, fontSize: 40, lineHeight: 44, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  number: { fontFamily: fonts.medium, fontSize: 40, lineHeight: 44, fontVariant: ['tabular-nums'] },
 };
 
 // Flat colors for accords, so a cologne can be "seen" without a photo.
