@@ -62,8 +62,11 @@ async function detail(store: Store, name: string, house: string) {
   const body = await getJson(store, `/perfumes/${encodeURIComponent(name)}`, 30 * DAY);
   const d = body?.detail;
   if (!d || !sameHouse(d.house ?? '', house) || normalize(d.name ?? '') !== normalize(name)) return null;
-  return { d, url: body.scento_page?.url ?? null };
+  return { d, url: webUrl(body.scento_page?.url) };
 }
+
+// Remote data: only pass on plain web links, never javascript: or app schemes.
+const webUrl = (u: unknown) => (typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null);
 
 const SEASON_MAP: Record<string, Season> = { winter: 'winter', spring: 'spring', summer: 'summer', autumn: 'autumn', fall: 'autumn' };
 const ACCORD_MAP: Record<string, string> = { citrusy: 'citrus', spicy: 'warm spicy', woody: 'woody', sweet: 'sweet', fresh: 'fresh', warm: 'amber', floral: 'floral', green: 'green', herbal: 'aromatic', aquatic: 'aquatic', powdery: 'powdery', smoky: 'smoky', fruity: 'fruity', amber: 'amber', musky: 'musky', earthy: 'earthy', leathery: 'leather', gourmand: 'sweet', resinous: 'amber' };
@@ -112,5 +115,7 @@ export interface Article { title: string; summary: string; url: string }
 
 export async function journal(store: Store, q: string): Promise<Article[]> {
   const body = await getJson(store, `/journal?q=${encodeURIComponent(q)}`, DAY / 2);
-  return (body?.detail?.articles ?? []).map((a: any) => ({ title: a.title, summary: a.summary, url: a.url }));
+  return (body?.detail?.articles ?? [])
+    .filter((a: any) => webUrl(a.url))
+    .map((a: any) => ({ title: a.title, summary: a.summary, url: a.url }));
 }
