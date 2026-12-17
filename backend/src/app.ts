@@ -141,6 +141,7 @@ export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img,
     } else if (type.startsWith('application/json')) {
       const body = await jsonBody(c);
       if (typeof body.text === 'string') return c.json({ text: body.text, ...summarize(matchText(store, body.text.slice(0, 2000))) });
+      if (typeof body.image === 'string') bytes = new Uint8Array(Buffer.from(body.image.replace(/^data:[^,]*,/, ''), 'base64'));
     }
     if (!bytes?.length) return err(c, 400, 'no_image');
     let text: string;

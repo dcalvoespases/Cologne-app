@@ -127,5 +127,7 @@ test('api: identify from an image upload and from text', async () => {
   assert.equal(r.candidates[0].id, 'armaf-cdni-man');
   const t = await (await app.request('/api/identify', { method: 'POST', body: '{"text":"Bleu de Chanel Paris"}', headers: { 'content-type': 'application/json' } })).json();
   assert.equal(t.candidates[0].id, 'chanel-bleu-de-chanel-edp');
+  const b64 = await (await app.request('/api/identify', { method: 'POST', body: JSON.stringify({ image: 'data:image/jpeg;base64,AQID' }), headers: { 'content-type': 'application/json' } })).json();
+  assert.equal(b64.candidates[0].id, 'armaf-cdni-man');
   assert.equal((await app.request('/api/identify', { method: 'POST' })).status, 400);
 });
