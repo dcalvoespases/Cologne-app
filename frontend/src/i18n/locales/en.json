@@ -153,7 +153,7 @@
     "base": "Base",
     "baseTime": "2 hours and after",
     "notesVerified": "Notes verified by Scento",
-    "notesCurated": "Notes curated by hand, may be incomplete",
+    "notesCurated": "Notes entered by hand, may be incomplete",
     "wear": "When to wear it",
     "bestIn": "Best {{when}}",
     "alsoIn": "Also good {{seasons}}",
@@ -165,7 +165,7 @@
     "approx": "Approximate retail price for {{size}} ml",
     "sizes": "Sizes: {{sizes}} ml",
     "opinion": "What people think",
-    "curatedOpinion": "Curated summary of the general consensus",
+    "curatedOpinion": "A short summary of what people generally say",
     "fromScento": "Character, from Scento",
     "clones": "Cheaper clones",
     "clonesBody": "Same idea, smaller price.",
@@ -242,7 +242,7 @@
     "cap": "Wishlist spending limit (€)",
     "capHint": "Leave empty for no limit",
     "data": "Data sources",
-    "dataBody": "Catalog curated for this app. Verified note pyramids and articles from the free Scento Perfume API. Prices are approximate.",
+    "dataBody": "Catalog written by hand for this app. Verified note pyramids and articles from the free Scento Perfume API. Prices are approximate.",
     "server": "Server",
     "version": "Version {{v}}"
   }
