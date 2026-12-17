@@ -1,0 +1,177 @@
+import { Hono, type Context } from 'hono';
+import { cors } from 'hono/cors';
+import { compress } from 'hono/compress';
+import { bodyLimit } from 'hono/body-limit';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { OCCASIONS, SEASONS, type Cologne, type Season, type Store } from './db.ts';
+import { currentSeason, insights, similar } from './recommend.ts';
+import { enrich, importRemote, journal, searchRemote } from './scento.ts';
+import { matchText, readText } from './identify.ts';
+import { normalize } from './text.ts';
+import stores from '../catalog/stores.json' with { type: 'json' };
+
+export interface AppOptions { store: Store; dataDir: string; webDir?: string; ocr?: (img: Uint8Array) => Promise<string> }
+
+const int = (v: string | undefined, def: number, min: number, max: number) => {
+  const n = Number.parseInt(v ?? '', 10);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+};
+const str = (v: unknown, max = 120) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+const oneOf = <T extends string>(v: unknown, list: readonly T[]) => (list.includes(v as T) ? (v as T) : undefined);
+const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 300) as string[] : []);
+
+/** Short form used in lists, so pages stay small. */
+const card = (c: Cologne) => ({
+  id: c.id, name: c.name, brand: c.brand, year: c.year, kind: c.kind, cloneOf: c.cloneOf,
+  accords: c.accords.slice(0, 4), seasons: c.seasons, price: c.price, size: c.size, concentration: c.concentration,
+});
+
+const buyLinks = (c: Cologne) => {
+  const q = encodeURIComponent(`${c.brand} ${c.name}`);
+  return stores.map((s) => ({ name: s.name, url: s.url.replace('{q}', q) }));
+};
+
+export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img, dataDir) }: AppOptions) {
+  const app = new Hono();
+  const err = (c: Context, status: 400 | 404 | 413 | 422 | 502, code: string) => c.json({ error: code }, status);
+
+  app.use('/api/*', cors());
+  app.use('*', compress());
+
+  app.get('/api/health', (c) => c.json({ ok: true, colognes: store.all().length }));
+
+  app.get('/api/colognes', (c) => {
+    const q = c.req.query();
+    const res = store.list({
+      q: str(q.q), brand: str(q.brand), note: str(q.note), accord: str(q.accord),
+      season: oneOf(q.season, SEASONS), occasion: oneOf(q.occasion, OCCASIONS),
+      kind: oneOf(q.kind, ['original', 'clone'] as const),
+      maxPrice: q.maxPrice ? int(q.maxPrice, 0, 1, 100000) : undefined,
+      sort: oneOf(q.sort, ['name', 'newest', 'price', 'popular'] as const),
+    }, int(q.page, 1, 1, 10000), int(q.limit, 20, 1, 50));
+    return c.json({ ...res, items: res.items.map(card) });
+  });
+
+  app.get('/api/search', (c) => {
+    const q = str(c.req.query('q'));
+    if (!q) return c.json({ items: [] });
+    return c.json({ items: store.search(q).slice(0, 10).map((s) => card(s.cologne)) });
+  });
+
+  // Colognes on Scento that are not in our catalog yet.
+  app.get('/api/search/remote', async (c) => {
+    const q = str(c.req.query('q'), 80);
+    if (!q || q.length < 3) return c.json({ items: [] });
+    const known = new Set(store.all().map((x) => normalize(`${x.brand} ${x.name}`)));
+    const items = (await searchRemote(store, q)).filter((m) => !known.has(normalize(`${m.house} ${m.name}`))).slice(0, 8);
+    return c.json({ items });
+  });
+
+  app.post('/api/colognes/import', async (c) => {
+    const body = await jsonBody(c);
+    const name = str(body.name), house = str(body.house);
+    if (!name || !house) return err(c, 400, 'invalid_input');
+    const id = await importRemote(store, name, house);
+    return id ? c.json({ id }) : err(c, 502, 'import_failed');
+  });
+
+  app.get('/api/colognes/:id', async (c) => {
+    const id = c.req.param('id');
+    let col = store.get(id);
+    if (!col) return err(c, 404, 'not_found');
+    const st = store.enrichState(id);
+    const weekAgo = Date.now() / 1000 - 7 * 86400;
+    if (st && !st.enriched_at && (st.enrich_tried_at ?? 0) < weekAgo) {
+      // Wait a moment for verified notes; if Scento is slow the next visit will have them.
+      await Promise.race([enrich(store, col).catch(() => false), new Promise((r) => setTimeout(r, 3000))]);
+      col = store.get(id) ?? col;
+    }
+    const original = col.cloneOf ? store.get(col.cloneOf) : null;
+    return c.json({
+      ...col,
+      original: original ? card(original) : null,
+      clones: store.clonesOf(col.id).map(card),
+      similar: similar(col, store.all(), 8).map((s) => ({ ...card(s.cologne), score: Math.round(s.score * 100) / 100, shared: s.shared })),
+      buy: buyLinks(col),
+    });
+  });
+
+  app.post('/api/colognes/:id/events', async (c) => {
+    const body = await jsonBody(c);
+    const type = oneOf(body.type, ['view', 'save'] as const);
+    if (!type) return err(c, 400, 'invalid_input');
+    return store.event(c.req.param('id'), type) ? c.json({ ok: true }) : err(c, 404, 'not_found');
+  });
+
+  app.get('/api/facets', (c) => c.json(store.facets()));
+
+  app.post('/api/insights', async (c) => {
+    const body = await jsonBody(c);
+    const season = oneOf(body.season, SEASONS) as Season | undefined;
+    const res = insights(store, { owned: ids(body.owned), saved: ids(body.saved), season });
+    return c.json({
+      ...res,
+      recommendations: res.recommendations.map((r) => ({ ...r, cologne: card(r.cologne) })),
+      dupes: res.dupes.map((d) => ({ ...d, cologne: card(d.cologne) })),
+    });
+  });
+
+  app.get('/api/news', async (c) => {
+    const all = store.all();
+    const releases = [...all].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 20);
+    const trending = [...all].sort((a, b) => b.views + 3 * b.saves - (a.views + 3 * a.saves) || (b.year ?? 0) - (a.year ?? 0)).slice(0, 20);
+    const season = currentSeason();
+    const [seasonal, launches] = await Promise.all([journal(store, `${season} fragrances`), journal(store, 'new releases')]);
+    const seen = new Set<string>();
+    const articles = [...seasonal, ...launches].filter((a) => !seen.has(a.url) && seen.add(a.url)).slice(0, 12);
+    return c.json({ releases: releases.map(card), trending: trending.map(card), articles });
+  });
+
+  app.post('/api/identify', bodyLimit({ maxSize: 8 * 1024 * 1024, onError: (c) => err(c, 413, 'image_too_large') }), async (c) => {
+    let bytes: Uint8Array | null = null;
+    const type = c.req.header('content-type') ?? '';
+    if (type.startsWith('multipart/form-data')) {
+      const form = await c.req.parseBody();
+      const f = form.image;
+      if (f instanceof File) bytes = new Uint8Array(await f.arrayBuffer());
+    } else if (type.startsWith('image/')) {
+      bytes = new Uint8Array(await c.req.arrayBuffer());
+    } else if (type.startsWith('application/json')) {
+      const body = await jsonBody(c);
+      if (typeof body.text === 'string') return c.json({ text: body.text, ...summarize(matchText(store, body.text.slice(0, 2000))) });
+    }
+    if (!bytes?.length) return err(c, 400, 'no_image');
+    let text: string;
+    try {
+      text = await ocr(bytes);
+    } catch {
+      return err(c, 422, 'unreadable_image');
+    }
+    return c.json({ text, ...summarize(matchText(store, text)) });
+  });
+
+  app.all('/api/*', (c) => err(c, 404, 'not_found'));
+
+  if (webDir && existsSync(join(webDir, 'index.html'))) {
+    const root = relative(process.cwd(), webDir);
+    // Hashed bundles never change; index.html must always be fresh so new builds show up.
+    app.use('/_expo/*', async (c, next) => { await next(); c.header('cache-control', 'public, max-age=31536000, immutable'); });
+    app.use('/assets/*', async (c, next) => { await next(); c.header('cache-control', 'public, max-age=31536000, immutable'); });
+    app.use('*', serveStatic({ root }));
+    const index = readFileSync(join(webDir, 'index.html'), 'utf8');
+    app.get('*', (c) => { c.header('cache-control', 'no-cache'); return c.html(index); });
+  }
+
+  return app;
+}
+
+function summarize(m: ReturnType<typeof matchText>) {
+  return { words: m.words.slice(0, 30), confident: m.confident, candidates: m.candidates.map((x) => ({ ...card(x.cologne), score: x.score })) };
+}
+
+async function jsonBody(c: Context): Promise<Record<string, any>> {
+  const b = await c.req.json().catch(() => null);
+  return b && typeof b === 'object' && !Array.isArray(b) ? b : {};
+}
