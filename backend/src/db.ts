@@ -1,0 +1,333 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { matchScore, normalize, tokens } from './text.ts';
+
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'autumn'];
+export const OCCASIONS = ['work', 'casual', 'date', 'night_out', 'formal', 'sport'] as const;
+
+export interface Cologne {
+  id: string;
+  name: string;
+  brand: string;
+  year: number | null;
+  perfumer: string | null;
+  concentration: string | null;
+  gender: string | null;
+  kind: 'original' | 'clone';
+  cloneOf: string | null;
+  accords: string[];
+  top: string[];
+  heart: string[];
+  base: string[];
+  seasons: Season[];
+  time: 'day' | 'night' | 'both' | null;
+  occasions: string[];
+  longevity: number | null;
+  projection: number | null;
+  price: number | null;
+  size: number | null;
+  sizes: number[];
+  reputation: string | null;
+  description: string | null;
+  family: string | null;
+  notesSource: 'curated' | 'scento';
+  source: 'curated' | 'scento';
+  scentoUrl: string | null;
+  views: number;
+  saves: number;
+}
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const CATALOG_FILE = join(here, '..', 'catalog', 'colognes.json');
+
+const JSON_COLS = ['accords', 'top', 'heart', 'base', 'seasons', 'occasions', 'sizes'] as const;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS colognes (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  brand TEXT NOT NULL,
+  year INTEGER,
+  perfumer TEXT,
+  concentration TEXT,
+  gender TEXT,
+  kind TEXT NOT NULL DEFAULT 'original',
+  clone_of TEXT,
+  accords TEXT NOT NULL DEFAULT '[]',
+  top TEXT NOT NULL DEFAULT '[]',
+  heart TEXT NOT NULL DEFAULT '[]',
+  base TEXT NOT NULL DEFAULT '[]',
+  seasons TEXT NOT NULL DEFAULT '[]',
+  time TEXT,
+  occasions TEXT NOT NULL DEFAULT '[]',
+  longevity INTEGER,
+  projection INTEGER,
+  price REAL,
+  size INTEGER,
+  sizes TEXT NOT NULL DEFAULT '[]',
+  reputation TEXT,
+  description TEXT,
+  family TEXT,
+  notes_source TEXT NOT NULL DEFAULT 'curated',
+  source TEXT NOT NULL DEFAULT 'curated',
+  scento_url TEXT,
+  enriched_at INTEGER,
+  enrich_tried_at INTEGER,
+  views INTEGER NOT NULL DEFAULT 0,
+  saves INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_colognes_brand ON colognes(brand);
+CREATE INDEX IF NOT EXISTS idx_colognes_clone_of ON colognes(clone_of);
+CREATE INDEX IF NOT EXISTS idx_colognes_year ON colognes(year);
+CREATE TABLE IF NOT EXISTS cologne_notes (
+  cologne_id TEXT NOT NULL REFERENCES colognes(id) ON DELETE CASCADE,
+  note TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  PRIMARY KEY (cologne_id, note, tier)
+);
+CREATE INDEX IF NOT EXISTS idx_notes_note ON cologne_notes(note COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS remote_cache (
+  key TEXT PRIMARY KEY,
+  body TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL
+);
+`;
+
+type Row = Record<string, unknown>;
+
+function fromRow(r: Row): Cologne {
+  const j = (k: string) => JSON.parse((r[k] as string) ?? '[]');
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    brand: r.brand as string,
+    year: (r.year as number) ?? null,
+    perfumer: (r.perfumer as string) ?? null,
+    concentration: (r.concentration as string) ?? null,
+    gender: (r.gender as string) ?? null,
+    kind: r.kind as Cologne['kind'],
+    cloneOf: (r.clone_of as string) ?? null,
+    accords: j('accords'),
+    top: j('top'),
+    heart: j('heart'),
+    base: j('base'),
+    seasons: j('seasons'),
+    time: (r.time as Cologne['time']) ?? null,
+    occasions: j('occasions'),
+    longevity: (r.longevity as number) ?? null,
+    projection: (r.projection as number) ?? null,
+    price: (r.price as number) ?? null,
+    size: (r.size as number) ?? null,
+    sizes: j('sizes'),
+    reputation: (r.reputation as string) ?? null,
+    description: (r.description as string) ?? null,
+    family: (r.family as string) ?? null,
+    notesSource: r.notes_source as Cologne['notesSource'],
+    source: r.source as Cologne['source'],
+    scentoUrl: (r.scento_url as string) ?? null,
+    views: r.views as number,
+    saves: r.saves as number,
+  };
+}
+
+export interface ListFilters {
+  q?: string;
+  brand?: string;
+  note?: string;
+  accord?: string;
+  season?: Season;
+  occasion?: string;
+  kind?: 'original' | 'clone';
+  maxPrice?: number;
+  sort?: 'name' | 'newest' | 'price' | 'popular';
+}
+
+export class Store {
+  db: DatabaseSync;
+  private cache: Cologne[] | null = null;
+
+  constructor(file: string) {
+    if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
+    this.db = new DatabaseSync(file);
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    this.db.exec(SCHEMA);
+  }
+
+  /** Upsert the curated catalog. Keeps enrichment, counters and verified notes. */
+  seed(records: Partial<Cologne>[] = JSON.parse(readFileSync(CATALOG_FILE, 'utf8'))): number {
+    const stmt = this.db.prepare(`
+      INSERT INTO colognes (id, name, brand, year, perfumer, concentration, gender, kind, clone_of,
+        accords, top, heart, base, seasons, time, occasions, longevity, projection, price, size, sizes, reputation)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET
+        name=excluded.name, brand=excluded.brand, year=excluded.year, perfumer=excluded.perfumer,
+        concentration=excluded.concentration, gender=excluded.gender, kind=excluded.kind, clone_of=excluded.clone_of,
+        accords=excluded.accords, seasons=excluded.seasons, time=excluded.time, occasions=excluded.occasions,
+        longevity=excluded.longevity, projection=excluded.projection, price=excluded.price, size=excluded.size,
+        sizes=excluded.sizes, reputation=excluded.reputation,
+        top=CASE WHEN colognes.notes_source='scento' THEN colognes.top ELSE excluded.top END,
+        heart=CASE WHEN colognes.notes_source='scento' THEN colognes.heart ELSE excluded.heart END,
+        base=CASE WHEN colognes.notes_source='scento' THEN colognes.base ELSE excluded.base END`);
+    this.db.exec('BEGIN');
+    try {
+      for (const c of records) {
+        stmt.run(
+          c.id!, c.name!, c.brand!, c.year ?? null, c.perfumer ?? null, c.concentration ?? null, c.gender ?? null,
+          c.kind ?? 'original', c.cloneOf ?? null,
+          ...JSON_COLS.map((k) => JSON.stringify(c[k] ?? [])).slice(0, 5),
+          c.time ?? null, JSON.stringify(c.occasions ?? []), c.longevity ?? null, c.projection ?? null,
+          c.price ?? null, c.size ?? null, JSON.stringify(c.sizes ?? []), c.reputation ?? null,
+        );
+        this.syncNotes(c.id!);
+      }
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    this.cache = null;
+    return records.length;
+  }
+
+  private syncNotes(id: string) {
+    const c = this.db.prepare('SELECT top, heart, base FROM colognes WHERE id = ?').get(id) as Row | undefined;
+    if (!c) return;
+    this.db.prepare('DELETE FROM cologne_notes WHERE cologne_id = ?').run(id);
+    const ins = this.db.prepare('INSERT OR IGNORE INTO cologne_notes (cologne_id, note, tier) VALUES (?,?,?)');
+    for (const tier of ['top', 'heart', 'base'] as const) {
+      for (const n of JSON.parse(c[tier] as string) as string[]) ins.run(id, n, tier);
+    }
+  }
+
+  /** Whole catalog in memory, for fuzzy search and similarity. */
+  all(): Cologne[] {
+    // shortcut: full scan in memory is fine up to ~20k colognes; past that move search to FTS5 and precompute similarity.
+    this.cache ??= (this.db.prepare('SELECT * FROM colognes').all() as Row[]).map(fromRow);
+    return this.cache;
+  }
+
+  get(id: string): Cologne | null {
+    return this.all().find((c) => c.id === id) ?? null;
+  }
+
+  list(f: ListFilters, page: number, limit: number) {
+    let items = this.all().filter((c) =>
+      (!f.brand || normalize(c.brand) === normalize(f.brand)) &&
+      (!f.kind || c.kind === f.kind) &&
+      (!f.season || c.seasons.slice(0, 2).includes(f.season)) &&
+      (!f.occasion || c.occasions.includes(f.occasion)) &&
+      (!f.maxPrice || (c.price != null && c.price <= f.maxPrice)) &&
+      (!f.accord || c.accords.some((a) => normalize(a) === normalize(f.accord!))) &&
+      (!f.note || [...c.top, ...c.heart, ...c.base].some((n) => normalize(n) === normalize(f.note!))),
+    );
+    if (f.q) {
+      const scored = this.search(f.q, items);
+      items = scored.map((s) => s.cologne);
+    } else {
+      const by: Record<string, (a: Cologne, b: Cologne) => number> = {
+        name: (a, b) => a.name.localeCompare(b.name),
+        newest: (a, b) => (b.year ?? 0) - (a.year ?? 0),
+        price: (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9),
+        popular: (a, b) => b.views + 3 * b.saves - (a.views + 3 * a.saves),
+      };
+      items = [...items].sort(by[f.sort ?? 'name'] ?? by.name);
+    }
+    const start = (page - 1) * limit;
+    return { items: items.slice(start, start + limit), page, total: items.length, hasMore: start + limit < items.length };
+  }
+
+  /** Fuzzy search over name, brand and notes. Tolerates typos and missing accents. */
+  search(q: string, pool: Cologne[] = this.all()) {
+    const qt = tokens(q);
+    if (!qt.length) return [];
+    const out: { cologne: Cologne; score: number }[] = [];
+    for (const c of pool) {
+      const nameT = tokens(`${c.name} ${c.brand}`);
+      const noteT = tokens([...c.accords, ...c.top, ...c.heart, ...c.base].join(' '));
+      const nameScore = matchScore(qt, nameT);
+      const score = Math.max(nameScore, matchScore(qt, noteT) * 0.6) + (c.kind === 'original' ? 0.01 : 0);
+      if (score >= 0.6) out.push({ cologne: c, score });
+    }
+    return out.sort((a, b) => b.score - a.score || b.cologne.views - a.cologne.views);
+  }
+
+  clonesOf(id: string) {
+    return this.all().filter((c) => c.cloneOf === id).sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+  }
+
+  facets() {
+    const count = (vals: string[]) => {
+      const m = new Map<string, number>();
+      for (const v of vals) m.set(v, (m.get(v) ?? 0) + 1);
+      return [...m].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, count: n }));
+    };
+    const all = this.all();
+    return {
+      brands: count(all.map((c) => c.brand)).sort((a, b) => a.name.localeCompare(b.name)),
+      accords: count(all.flatMap((c) => c.accords)).slice(0, 40),
+      notes: count(all.flatMap((c) => [...c.top, ...c.heart, ...c.base])).slice(0, 60),
+      total: all.length,
+    };
+  }
+
+  event(id: string, type: 'view' | 'save') {
+    const col = type === 'view' ? 'views' : 'saves';
+    const r = this.db.prepare(`UPDATE colognes SET ${col} = ${col} + 1 WHERE id = ?`).run(id);
+    const c = this.cache?.find((x) => x.id === id);
+    if (c) c[col]++;
+    return r.changes > 0;
+  }
+
+  /** Apply verified data from an outside source (Scento). */
+  enrich(id: string, e: { top?: string[]; heart?: string[]; base?: string[]; description?: string | null; family?: string | null; scentoUrl?: string | null; concentration?: string | null }) {
+    const hasNotes = !!(e.top?.length || e.heart?.length || e.base?.length);
+    this.db.prepare(`UPDATE colognes SET
+      top = CASE WHEN ? THEN ? ELSE top END,
+      heart = CASE WHEN ? THEN ? ELSE heart END,
+      base = CASE WHEN ? THEN ? ELSE base END,
+      notes_source = CASE WHEN ? THEN 'scento' ELSE notes_source END,
+      description = COALESCE(?, description), family = COALESCE(?, family), scento_url = COALESCE(?, scento_url),
+      concentration = COALESCE(concentration, ?),
+      enriched_at = unixepoch(), enrich_tried_at = unixepoch()
+      WHERE id = ?`).run(
+      hasNotes ? 1 : 0, JSON.stringify(e.top ?? []), hasNotes ? 1 : 0, JSON.stringify(e.heart ?? []),
+      hasNotes ? 1 : 0, JSON.stringify(e.base ?? []), hasNotes ? 1 : 0,
+      e.description ?? null, e.family ?? null, e.scentoUrl ?? null, e.concentration ?? null, id,
+    );
+    if (hasNotes) this.syncNotes(id);
+    this.cache = null;
+  }
+
+  markEnrichTried(id: string) {
+    this.db.prepare('UPDATE colognes SET enrich_tried_at = unixepoch() WHERE id = ?').run(id);
+  }
+
+  enrichState(id: string) {
+    return this.db.prepare('SELECT enriched_at, enrich_tried_at FROM colognes WHERE id = ?').get(id) as
+      { enriched_at: number | null; enrich_tried_at: number | null } | undefined;
+  }
+
+  /** Add a cologne found outside the catalog. Returns its id. */
+  insert(c: Omit<Cologne, 'views' | 'saves'>) {
+    this.seed([c]);
+    this.db.prepare('UPDATE colognes SET source = ?, notes_source = ?, description = ?, family = ?, scento_url = ?, enriched_at = unixepoch() WHERE id = ?')
+      .run(c.source, c.notesSource, c.description, c.family, c.scentoUrl, c.id);
+    this.cache = null;
+    return c.id;
+  }
+
+  cacheGet(key: string, maxAgeSec: number): unknown | null {
+    const r = this.db.prepare('SELECT body, fetched_at FROM remote_cache WHERE key = ?').get(key) as { body: string; fetched_at: number } | undefined;
+    if (!r || Date.now() / 1000 - r.fetched_at > maxAgeSec) return null;
+    return JSON.parse(r.body);
+  }
+
+  cachePut(key: string, body: unknown) {
+    this.db.prepare('INSERT INTO remote_cache (key, body, fetched_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET body=excluded.body, fetched_at=excluded.fetched_at')
+      .run(key, JSON.stringify(body));
+  }
+}

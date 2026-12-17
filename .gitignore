@@ -1,0 +1,39 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets/
+credentials*
+
+# Data (the SQLite catalog is rebuilt from backend/catalog at startup)
+*.db
+*.db-*
+*.sqlite*
+data/
+backups/
+*.log
+
+# Dependencies and builds
+node_modules/
+.venv/
+venv/
+dist/
+build/
+web-build/
+.expo/
+frontend/android/
+frontend/ios/
+*.apk
+*.aab
+*.tsbuildinfo
+
+# Local tooling
+.claude/
+skills-lock.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+[
+  { "name": "Notino", "url": "https://www.notino.es/search.asp?exps={q}" },
+  { "name": "Douglas", "url": "https://www.douglas.es/es/search?q={q}" },
+  { "name": "Amazon", "url": "https://www.amazon.es/s?k={q}" },
+  { "name": "Google Shopping", "url": "https://www.google.com/search?tbm=shop&q={q}" }
+]
