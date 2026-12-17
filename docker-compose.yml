@@ -1,0 +1,14 @@
+services:
+  cologne:
+    build: .
+    image: cologne-app
+    ports:
+      - "8787:8787"
+    environment:
+      SCENTO_ENABLED: ${SCENTO_ENABLED:-true}
+    volumes:
+      - cologne-data:/data
+    restart: unless-stopped
+
+volumes:
+  cologne-data:
