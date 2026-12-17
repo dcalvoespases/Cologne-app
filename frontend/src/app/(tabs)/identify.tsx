@@ -53,9 +53,9 @@ export default function Identify() {
       <ScrollView contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl, gap: space.l }]}>
         <T v="title" accessibilityRole="header">{t('identify.title')}</T>
         <T tone="muted">{t('identify.body')}</T>
-        <View style={{ flexDirection: 'row', gap: space.m, marginTop: space.s }}>
-          <Button label={t('identify.take')} onPress={() => pick(true)} busy={st.s === 'reading'} style={{ flex: 1 }} />
-          <Button kind="secondary" label={t('identify.choose')} onPress={() => pick(false)} disabled={st.s === 'reading'} style={{ flex: 1 }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.s }}>
+          <Button label={t('identify.take')} onPress={() => pick(true)} busy={st.s === 'reading'} style={{ flexGrow: 1, minWidth: 150 }} />
+          <Button kind="secondary" label={t('identify.choose')} onPress={() => pick(false)} disabled={st.s === 'reading'} style={{ flexGrow: 1, minWidth: 150 }} />
         </View>
         <T v="small" tone="muted">{t('identify.tips')}</T>
         {denied ? <T v="small" tone="accent" accessibilityLiveRegion="assertive">{t('identify.cameraDenied')}</T> : null}

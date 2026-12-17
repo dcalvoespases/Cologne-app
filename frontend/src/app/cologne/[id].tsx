@@ -105,8 +105,8 @@ function Detail({ c: col }: { c: Cologne }) {
 
       {col.seasons.length || col.time || col.occasions.length ? (
         <Section title={t('cologne.wear')}>
-          {best ? <T v="heading">{t('cologne.bestIn', { season: t(`season.${best}`).toLowerCase() })}</T> : null}
-          {rest.length ? <T tone="muted">{t('cologne.alsoIn', { seasons: rest.map((s) => t(`season.${s}`).toLowerCase()).join(', ') })}</T> : null}
+          {best ? <T v="heading">{t('cologne.bestIn', { when: t(`season.in.${best}`) })}</T> : null}
+          {rest.length ? <T tone="muted">{t('cologne.alsoIn', { seasons: rest.map((s) => t(`season.in.${s}`)).join(', ') })}</T> : null}
           {col.time ? <T tone="muted">{t(`time.${col.time}`)}</T> : null}
           {col.occasions.length ? <T tone="muted">{col.occasions.map((o) => t(`occasion.${o}`)).join(', ')}</T> : null}
         </Section>

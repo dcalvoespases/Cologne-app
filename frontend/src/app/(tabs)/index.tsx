@@ -25,7 +25,7 @@ export default function Home() {
     if (r.type === 'similar' && r.toName) {
       return r.shared?.length ? t('home.reasonSimilar', { name: r.toName, notes: r.shared.join(', ').toLowerCase() }) : t('home.reasonSimilarNoNotes', { name: r.toName });
     }
-    return t('home.reasonSeason', { season: t(`season.${r.season}`).toLowerCase() });
+    return t('home.reasonSeason', { season: t(`season.the.${r.season}`) });
   };
 
   const gaps = insights.data?.gaps.seasons;
@@ -44,9 +44,9 @@ export default function Home() {
           <T tone="muted" style={{ maxWidth: 420 }}>{t(`season.blurb.${season}`)}</T>
         </Animated.View>
 
-        <View style={{ flexDirection: 'row', gap: space.m, marginTop: space.xxl }}>
-          <Button label={t('home.identify')} onPress={() => router.push('/identify')} style={{ flex: 1 }} />
-          <Button kind="secondary" label={t('home.search')} onPress={() => router.push('/search')} style={{ flex: 1 }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.xxl }}>
+          <Button label={t('home.identify')} onPress={() => router.push('/identify')} style={{ flexGrow: 1, minWidth: 190 }} />
+          <Button kind="secondary" label={t('home.search')} onPress={() => router.push('/search')} style={{ flexGrow: 1, minWidth: 110 }} />
         </View>
 
         <Section title={t('home.wardrobe')}>
@@ -56,19 +56,19 @@ export default function Home() {
             <Animated.View entering={reduce ? undefined : FadeIn.duration(400)} style={{ flexDirection: 'row', gap: space.m }}>
               {SEASONS.map((s) => {
                 const g = gaps.find((x) => x.season === s)!;
-                return <Stat key={s} value={String(g.owned.length)} label={g.owned.length ? t(`season.${s}`) : `${t(`season.${s}`)} · ${t('home.missing')}`} faded={!g.owned.length} />;
+                return <Stat key={s} value={String(g.owned.length)} label={t(`season.${s}`)} faded={!g.owned.length} />;
               })}
             </Animated.View>
           ) : null}
           {owned.length > 0 && currentGap?.suggestion ? (
             <TextLink
-              label={t('home.fill', { season: t(`season.${season}`).toLowerCase(), name: currentGap.suggestion.name })}
+              label={t('home.fill', { season: t(`season.the.${season}`), name: currentGap.suggestion.name })}
               href={`/cologne/${currentGap.suggestion.id}` as Href}
             />
           ) : null}
         </Section>
 
-        <Section title={t('home.forSeason', { season: t(`season.${season}`).toLowerCase() })}>
+        <Section title={t('home.forSeason', { when: t(`season.this.${season}`) })}>
           {insights.loading && !insights.data ? <Loading /> : null}
           {insights.error && !insights.data ? <ErrorNotice code={insights.error} onRetry={insights.reload} /> : null}
           <View>
