@@ -53,7 +53,7 @@ export default function Search() {
   };
 
   return (
-    <Page>
+    <Page enter>
       <View style={[contentStyle, styles.top]}>
         <TextInput
           autoFocus

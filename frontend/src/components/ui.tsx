@@ -2,11 +2,12 @@ import { Link, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Card } from '@/lib/api';
 import { money } from '@/i18n';
 import { useTheme } from '@/lib/store';
-import { accordColor, radius, space, type } from '@/lib/theme';
+import { accordColor, ease, radius, space, type } from '@/lib/theme';
 
 type Tone = 'ink' | 'muted' | 'accent';
 
@@ -15,11 +16,32 @@ export function T({ v = 'body', tone = 'ink', style, ...p }: TextProps & { v?: k
   return <Text {...p} style={[type[v], { color: c[tone] }, v === 'display' || v === 'title' || v === 'heading' ? styles.balance : styles.wrap, style]} />;
 }
 
-/** Page frame: background, safe area, readable width. */
-export function Page({ children, top = true, style }: { children: ReactNode; top?: boolean; style?: StyleProp<ViewStyle> }) {
+/**
+ * Page frame: background, safe area, readable width.
+ * `enter`: screens opened on top fade up on the web, where the native slide doesn't exist.
+ */
+export function Page({ children, top = true, enter, style }: { children: ReactNode; top?: boolean; enter?: boolean; style?: StyleProp<ViewStyle> }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  return <View style={[{ flex: 1, backgroundColor: c.bg, paddingTop: top ? insets.top : 0 }, style]}>{children}</View>;
+  const reduce = useReducedMotion();
+  const entering = enter && Platform.OS === 'web' && !reduce ? FadeInDown.duration(360).easing(EXPO_OUT).withInitialValues({ transform: [{ translateY: 14 }] }) : undefined;
+  return <Animated.View entering={entering} style={[{ flex: 1, backgroundColor: c.bg, paddingTop: top ? insets.top : 0 }, style]}>{children}</Animated.View>;
+}
+
+const EXPO_OUT = Easing.bezier(...ease);
+// Hover lift eases on the web instead of snapping.
+const webEase = Platform.OS === 'web' ? ({ transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' } as ViewStyle) : null;
+
+/** Press feedback that eases down and back instead of snapping. */
+export function usePress(to = 0.97) {
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return {
+    style,
+    onPressIn: () => { if (!reduce) scale.set(withTiming(to, { duration: 90 })); },
+    onPressOut: () => { scale.set(withTiming(1, { duration: 280, easing: EXPO_OUT })); },
+  };
 }
 
 export const contentStyle: ViewStyle = { paddingHorizontal: space.xl, width: '100%', maxWidth: 640, alignSelf: 'center' };
@@ -31,8 +53,11 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
   const { c } = useTheme();
   const bg = kind === 'primary' ? c.accent : 'transparent';
   const fg = kind === 'primary' ? c.accentInk : kind === 'secondary' ? c.ink : c.accent;
+  const press = usePress();
   return (
     <Pressable
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
@@ -42,16 +67,16 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
       style={(s) => {
         const { pressed, hovered, focused } = s as typeof s & { hovered?: boolean; focused?: boolean };
         return [
-          styles.button,
-          { backgroundColor: bg, borderColor: kind === 'secondary' ? c.line : 'transparent', opacity: disabled ? 0.45 : 1 },
-          kind === 'quiet' && styles.quiet,
-          hovered && !disabled && { transform: [{ translateY: -1 }] },
-          pressed && { transform: [{ scale: 0.98 }] },
+          { borderRadius: radius.s, opacity: disabled ? 0.45 : 1 },
+          webEase,
+          hovered && !disabled && !pressed && { transform: [{ translateY: -1 }] },
           focused && Platform.OS === 'web' && { outlineColor: c.accent, outlineWidth: 2, outlineOffset: 3, outlineStyle: 'solid' } as ViewStyle,
           style,
         ];
       }}>
-      {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} style={[type.small, { color: fg, fontSize: 15 }]}>{label}</Text>}
+      <Animated.View style={[styles.button, { backgroundColor: bg, borderColor: kind === 'secondary' ? c.line : 'transparent' }, kind === 'quiet' && styles.quiet, press.style]}>
+        {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} style={[type.small, { color: fg, fontSize: 15 }]}>{label}</Text>}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -59,15 +84,20 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
 /** A filter control. Pills are only for things you can tap. */
 export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { c } = useTheme();
+  const press = usePress(0.94);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       hitSlop={6}
-      style={(s) => [styles.chip, { backgroundColor: on ? c.ink : c.surface, borderColor: on ? c.ink : c.line },
+      style={(s) => [{ borderRadius: 18 },
         (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accent, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid' } as ViewStyle]}>
-      <Text numberOfLines={1} style={[type.small, { color: on ? c.bg : c.ink }]}>{label}</Text>
+      <Animated.View style={[styles.chip, { backgroundColor: on ? c.ink : c.surface, borderColor: on ? c.ink : c.line }, press.style]}>
+        <Text numberOfLines={1} style={[type.small, { color: on ? c.bg : c.ink }]}>{label}</Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -106,13 +136,16 @@ export function Swatch({ accords, size = 44, horizontal, style }: { accords: str
 export function CologneRow({ item, detail, right }: { item: Card; detail?: ReactNode; right?: ReactNode }) {
   const { t } = useTranslation();
   const { c } = useTheme();
+  const press = usePress(0.985);
   return (
     <Link href={`/cologne/${item.id}` as Href} asChild>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${item.name}, ${item.brand}${item.kind === 'clone' ? `, ${t('cologne.clone')}` : ''}`}
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, borderRadius: radius.s })}>
-        <View style={styles.row}>
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={{ borderRadius: radius.s }}>
+        <Animated.View style={[styles.row, press.style]}>
           <Swatch accords={item.accords} />
           <View style={{ flex: 1, gap: 2 }}>
             <T v="body" style={{ fontFamily: type.small.fontFamily }} numberOfLines={2}>{item.name}</T>
@@ -123,7 +156,7 @@ export function CologneRow({ item, detail, right }: { item: Card; detail?: React
             {detail ? <T v="small" tone="muted" numberOfLines={2}>{detail}</T> : null}
           </View>
           {right ?? (item.price != null ? <T v="small" tone="muted" style={styles.tabular}>{money(item.price)}</T> : null)}
-        </View>
+        </Animated.View>
       </Pressable>
     </Link>
   );

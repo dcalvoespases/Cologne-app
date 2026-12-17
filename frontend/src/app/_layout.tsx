@@ -21,7 +21,7 @@ function Root() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right' }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'slide_from_right', fullScreenGestureEnabled: true }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
       </Stack>

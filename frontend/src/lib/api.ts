@@ -21,6 +21,8 @@ export interface Cologne extends Card {
   perfumer: string | null; gender: string | null; top: string[]; heart: string[]; base: string[];
   time: 'day' | 'night' | 'both' | null; occasions: string[]; longevity: number | null; projection: number | null;
   sizes: number[]; reputation: string | null; description: string | null; family: string | null;
+  /** Verified notes are still being fetched; ask again shortly. */
+  enriching?: boolean;
   notesSource: 'curated' | 'scento'; source: 'curated' | 'scento'; scentoUrl: string | null;
   original: Card | null; clones: Card[]; similar: (Card & { score: number; shared: string[] })[];
   buy: { name: string; url: string }[];

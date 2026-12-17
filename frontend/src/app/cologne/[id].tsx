@@ -19,10 +19,16 @@ export default function CologneScreen() {
   const { t } = useTranslation();
   const { data, error, loading, reload } = useAsync(() => api.get(id), `${id}`);
   useEffect(() => { api.event(id, 'view'); }, [id]);
+  // The page shows straight away; verified notes swap in quietly once the server has them.
+  useEffect(() => {
+    if (!data?.enriching) return;
+    const timer = setTimeout(reload, 2500);
+    return () => clearTimeout(timer);
+  }, [data, reload]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <Page>
+    <Page enter>
       <View style={[contentStyle, { paddingTop: space.s }]}>
         <View style={{ alignSelf: 'flex-start' }}><Button kind="quiet" label={`← ${t('common.back')}`} onPress={back} /></View>
       </View>

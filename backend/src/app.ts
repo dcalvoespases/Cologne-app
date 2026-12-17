@@ -77,16 +77,19 @@ export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img,
     return id ? c.json({ id }) : err(c, 502, 'import_failed');
   });
 
-  app.get('/api/colognes/:id', async (c) => {
+  const enrichingNow = new Set<string>();
+  app.get('/api/colognes/:id', (c) => {
     const id = c.req.param('id');
-    let col = store.get(id);
+    const col = store.get(id);
     if (!col) return err(c, 404, 'not_found');
     const st = store.enrichState(id);
     const weekAgo = Date.now() / 1000 - 7 * 86400;
-    if (st && !st.enriched_at && (st.enrich_tried_at ?? 0) < weekAgo) {
-      // Wait a moment for verified notes; if Scento is slow the next visit will have them.
-      await Promise.race([enrich(store, col).catch(() => false), new Promise((r) => setTimeout(r, 3000))]);
-      col = store.get(id) ?? col;
+    // Answer at once; verified notes are fetched in the background and the app asks again shortly.
+    let enriching = enrichingNow.has(id);
+    if (!enriching && st && !st.enriched_at && (st.enrich_tried_at ?? 0) < weekAgo) {
+      enriching = true;
+      enrichingNow.add(id);
+      enrich(store, col).catch(() => false).finally(() => enrichingNow.delete(id));
     }
     const original = col.cloneOf ? store.get(col.cloneOf) : null;
     return c.json({
@@ -95,6 +98,7 @@ export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img,
       clones: store.clonesOf(col.id).map(card),
       similar: similar(col, store.all(), 8).map((s) => ({ ...card(s.cologne), score: Math.round(s.score * 100) / 100, shared: s.shared })),
       buy: buyLinks(col),
+      enriching,
     });
   });
 

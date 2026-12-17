@@ -104,7 +104,11 @@ test('api: health, list, detail, insights, events', async () => {
   const bad = await (await app.request('/api/colognes?limit=9999&season=monsoon')).json();
   assert.equal(bad.items.length, 50);
   assert.equal((await app.request('/api/colognes/nope')).status, 404);
+  const started = Date.now();
   const d = await (await app.request('/api/colognes/creed-aventus')).json();
+  // The page must not wait for the online notes: it answers at once and says they're on the way.
+  assert.ok(Date.now() - started < 1000);
+  assert.equal(typeof d.enriching, 'boolean');
   assert.ok(d.clones.length >= 3);
   assert.ok(d.similar.length > 0);
   assert.ok(d.buy[0].url.includes('Creed'));

@@ -4,11 +4,13 @@ What the app does today, screen by screen, and the decisions behind it. The numb
 
 ## The look
 
-Genre: **Quiet** (a tool you open to get something done). A neutral background, one accent color, type doing the work, big numbers with small labels, no decoration. The font is Familjen Grotesk in two weights, a grotesk close in spirit to the navbar reference. The tab bar is text only.
+Genre: **Quiet** (a tool you open to get something done). A neutral background, one accent color, type doing the work, big numbers with small labels, no decoration. The font is Familjen Grotesk in two weights, a grotesk close in spirit to the navbar reference. The bottom bar is five line icons (a sun on the horizon, a shelf, a viewfinder, a bottle, a page); the chosen one fills with the accent color.
 
 **14. Seasonal color.** The accent follows the season by date: dark blue in winter, natural green in spring, sky blue in summer, brownish orange in autumn. Every neutral (background, lines, grey text) leans slightly towards that season's hue. Settings lets you fix one season's color or switch the hemisphere.
 
 **Signature moment: the drydown.** On a cologne page, the note pyramid evaporates as you scroll, in the same order it does on skin: the opening lifts away and fades first, the heart softens, the base stays. A thin rail beside it fills with the accent color. With "reduce motion" turned on in the phone, the notes simply stay still.
+
+**Moving around.** Everything else stays calm and eases out, never bounces. A short accent line glides under the bottom bar to the tab you chose, and the new screen slides in from that side. Buttons, filters and list rows sink slightly while pressed, and phones give a light tick when you change tab. A cologne page opens at once with the notes entered by hand; the verified notes swap in a moment later if they weren't fetched yet. "Reduce motion" turns the slides off.
 
 Since there is no free source of bottle photos, each cologne is shown as a **swatch**: flat bands of color, one per main accord (citrus yellow, woody brown, aquatic blue and so on).
 

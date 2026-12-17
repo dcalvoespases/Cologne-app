@@ -12,7 +12,7 @@ export default function Settings() {
   const { t } = useTranslation();
   const { settings, setSettings } = useStore();
   return (
-    <Page>
+    <Page enter>
       <ScrollView contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}>
         <View style={{ alignSelf: 'flex-start', marginTop: space.s }}>
           <Button kind="quiet" label={`← ${t('common.back')}`} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
