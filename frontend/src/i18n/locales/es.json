@@ -1,0 +1,97 @@
+{
+  "tabs": { "home": "Today", "browse": "Browse", "identify": "Identify", "collection": "Collection", "news": "News" },
+  "common": {
+    "back": "Back", "settings": "Settings", "retry": "Try again", "clear": "Clear", "seeAll": "See all", "close": "Close",
+    "offlineTitle": "Can't reach the server", "offlineBody": "Your collection is still here. Check that the backend is running and try again.",
+    "errorTitle": "Something went wrong", "errorBody": "The server answered with an error. Try again in a moment."
+  },
+  "season": {
+    "winter": "Winter", "spring": "Spring", "summer": "Summer", "autumn": "Autumn",
+    "blurb": {
+      "winter": "Cold air holds warm scents close: vanilla, tobacco, spice and dark woods.",
+      "spring": "Green, floral and bright citrus wake up with the season.",
+      "summer": "Heat makes everything louder. Citrus, sea and light woods stay pleasant.",
+      "autumn": "Leather, amber and dry woods for shorter days."
+    }
+  },
+  "occasion": { "work": "Work", "casual": "Casual", "date": "Date", "night_out": "Night out", "formal": "Formal", "sport": "Sport" },
+  "time": { "day": "Daytime", "night": "Evening", "both": "Day and evening" },
+  "home": {
+    "identify": "Identify a bottle", "search": "Search",
+    "wardrobe": "Your wardrobe by season", "wardrobeEmpty": "Add the colognes you own to see which seasons you cover.",
+    "missing": "Missing", "fill": "Fill {{season}} with {{name}}",
+    "forSeason": "For this {{season}}", "forSeasonEmpty": "Seasonal picks appear when the server is reachable.",
+    "cheaper": "Cheaper versions of what you saved", "cheaperOf": "Clone of {{name}}",
+    "trending": "Trending",
+    "reasonSimilar": "Like {{name}}: {{notes}}", "reasonSimilarNoNotes": "Close to {{name}}", "reasonSeason": "Made for {{season}}",
+    "cloneFrom": "Clone available"
+  },
+  "browse": {
+    "title": "Browse", "searchPlaceholder": "Name, brand or note", "results_one": "{{count}} cologne", "results_other": "{{count}} colognes",
+    "all": "All", "originals": "Originals", "clones": "Clones", "anySeason": "Any season", "anyOccasion": "Any occasion",
+    "underPrice": "Under {{price}}", "brand": "Brand", "note": "Note", "anyBrand": "Any brand", "anyNote": "Any note",
+    "sort": "Sort", "sortName": "A to Z", "sortNewest": "Newest", "sortPrice": "Cheapest", "sortPopular": "Popular",
+    "noResults": "Nothing matches these filters", "noResultsBody": "Remove a filter or search by another note.",
+    "pickBrand": "Choose a brand", "pickNote": "Choose a note"
+  },
+  "search": {
+    "placeholder": "Type a name, brand or note", "label": "Search colognes",
+    "inCatalog": "In your catalog", "elsewhere": "Not in the catalog yet", "elsewhereBody": "Found in the free Scento database. Tap one to add it.",
+    "adding": "Adding", "addFailed": "Couldn't add it. Try again later.", "nothing": "No matches yet", "nothingBody": "Check the spelling or try the brand name.",
+    "hint": "Typos and missing accents are fine."
+  },
+  "identify": {
+    "title": "Identify a bottle", "body": "Photograph the front of the bottle or box. The app reads the brand and name and looks them up.",
+    "take": "Take a photo", "choose": "Choose a photo", "reading": "Reading the label",
+    "found": "Found it", "open": "Open {{name}}", "which": "Is it one of these?",
+    "searchWords": "Search for \"{{words}}\"", "nothingTitle": "No match on the label", "nothingBody": "Stylized lettering is hard to read. Try a straighter photo with more light, or search by name.",
+    "noTextTitle": "No readable text", "searchInstead": "Search by name instead",
+    "cameraDenied": "Camera access is off. Allow it in your phone's settings or choose a photo instead.",
+    "tips": "Fill the frame with the name. Avoid reflections.", "another": "Try another photo"
+  },
+  "cologne": {
+    "clone": "Clone", "cloneOf": "Clone of {{name}} by {{brand}}", "saves": "Costs {{price}} less than the original",
+    "cloneNote": "Clones are cheaper and quick to buy. They usually last less on skin than the original.",
+    "save": "Save", "saved": "Saved", "own": "I own it", "owned": "Owned", "wish": "Wishlist", "wished": "On wishlist", "buy": "Where to buy",
+    "drydown": "How it dries down", "top": "Opening", "topTime": "first 15 minutes", "heart": "Heart", "heartTime": "15 minutes to 2 hours",
+    "base": "Base", "baseTime": "2 hours and after",
+    "notesVerified": "Notes verified by Scento", "notesCurated": "Notes curated by hand, may be incomplete",
+    "wear": "When to wear it", "bestIn": "Best in {{season}}", "alsoIn": "Also {{seasons}}",
+    "performance": "Performance", "longevity": "Longevity", "projection": "Projection", "outOf": "{{value}} of 5",
+    "price": "Price", "approx": "Approximate retail price for {{size}} ml", "sizes": "Sizes: {{sizes}} ml",
+    "opinion": "What people think", "curatedOpinion": "Curated summary of the general consensus",
+    "fromScento": "Character, from Scento",
+    "clones": "Cheaper clones", "clonesBody": "Same idea, smaller price.", "cheaperBy": "{{price}} less",
+    "similar": "Similar to this", "shares": "Shares {{notes}}",
+    "mine": "My bottle", "rating": "My rating", "rate": "Rate {{n}} of 5", "wore": "Wore it today", "woreCount_one": "Worn {{count}} time", "woreCount_other": "Worn {{count}} times",
+    "lastWorn": "Last worn {{date}}", "compliment": "Got a compliment", "compliments_one": "{{count}} compliment", "compliments_other": "{{count}} compliments",
+    "note": "Personal note", "notePlaceholder": "How it wears on you, where you wore it",
+    "bottleSize": "Bottle size (ml)", "pricePaid": "Price paid (€)", "wishPrice": "Price I'd pay (€)",
+    "notFound": "This cologne isn't in the catalog", "perfumer": "by {{name}}", "concentration": "Concentration",
+    "family": "Family", "openScento": "Read more on Scento"
+  },
+  "collection": {
+    "title": "Collection", "owned": "Owned", "saved": "Saved", "wishlist": "Wishlist",
+    "emptyOwned": "Nothing here yet", "emptyOwnedBody": "Open a cologne you have and tap \"I own it\".",
+    "emptySaved": "No saved colognes", "emptySavedBody": "Save colognes you want to remember. They shape your recommendations.",
+    "emptyWish": "Your wishlist is empty", "emptyWishBody": "Add colognes you plan to buy to keep spending in check.",
+    "profile": "Your scent profile", "profileBody": "You lean towards {{accords}}.", "profileNotes": "Notes you keep coming back to: {{notes}}.",
+    "profileEmpty": "Own or save a few colognes and your profile appears here.",
+    "gaps": "Gaps in your collection", "covered": "Covered", "occasions": "By occasion",
+    "spending": "Wishlist budget", "spendingOf": "{{total}} of {{cap}}", "spendingOver": "{{amount}} over your limit", "spendingLeft": "{{amount}} left",
+    "spendingNoCap": "Total {{total}}. Set a monthly limit in Settings.",
+    "moveOwned": "Move to owned", "remove": "Remove", "worn": "Worn {{count}}×"
+  },
+  "news": {
+    "title": "News", "releases": "Latest in catalog", "trending": "Trending", "reading": "Reading",
+    "trendingBody": "Based on what gets opened and saved in this app.", "readingBody": "Articles from the Scento journal.",
+    "noArticles": "No articles right now", "noArticlesBody": "The journal couldn't be reached. Try again later."
+  },
+  "settings": {
+    "title": "Settings", "language": "Language", "followPhone": "Same as phone",
+    "color": "Accent color", "auto": "Follows the season", "hemisphere": "Hemisphere", "north": "North", "south": "South",
+    "cap": "Wishlist spending limit (€)", "capHint": "Leave empty for no limit",
+    "data": "Data sources", "dataBody": "Catalog curated for this app. Verified note pyramids and articles from the free Scento Perfume API. Prices are approximate.",
+    "server": "Server", "version": "Version {{v}}"
+  }
+}

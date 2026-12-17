@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Cologne",
+    "slug": "cologne-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "cologne",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "app.cologne.personal",
+      "supportsTablet": false
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F2F4F8",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.cologne.personal"
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Cologne",
+      "shortName": "Cologne",
+      "themeColor": "#1E3A6E",
+      "backgroundColor": "#F2F4F8",
+      "lang": "en",
+      "description": "A personal cologne companion: identify bottles, track your collection, find cheaper clones."
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F2F4F8",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "The camera is used to photograph a cologne bottle so the app can read its name.",
+          "photosPermission": "Pick a photo of a cologne bottle so the app can read its name.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-localization",
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "description": "A personal cologne companion: identify bottles, track your collection, find cheaper clones."
+  }
+}
