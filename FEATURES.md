@@ -1,0 +1,129 @@
+# Features
+
+What the app does today, screen by screen, and the decisions behind it. The numbers match the feature list in the original brief.
+
+## The look
+
+Genre: **Quiet** (a tool you open to get something done). A neutral background, one accent color, type doing the work, big numbers with small labels, no decoration. The font is Familjen Grotesk in two weights, a grotesk close in spirit to the navbar reference. The tab bar is text only.
+
+**14. Seasonal color.** The accent follows the season by date: dark blue in winter, natural green in spring, sky blue in summer, brownish orange in autumn. Every neutral (background, lines, grey text) leans slightly towards that season's hue. Settings lets you fix one season's color or switch the hemisphere.
+
+**Signature moment: the drydown.** On a cologne page, the note pyramid evaporates as you scroll, in the same order it does on skin: the opening lifts away and fades first, the heart softens, the base stays. A thin rail beside it fills with the accent color. With "reduce motion" turned on in the phone, the notes simply stay still.
+
+Since there is no free source of bottle photos, each cologne is shown as a **swatch**: flat bands of color, one per main accord (citrus yellow, woody brown, aquatic blue and so on).
+
+## Screens
+
+### 1. Today (home feed)
+
+Decision: the **mix** option.
+
+- The season name, large, with one line about what suits it.
+- Two main actions: Identify a bottle and Search.
+- Your wardrobe by season: how many of your colognes cover each season, with empty seasons faded, and a link to fill the current gap.
+- "For this winter" (or the current season): personal picks, each with its reason ("Like Sauvage: bergamot, ambroxan" or "Made for winter") and a note when a cheaper clone exists.
+- Cheaper versions of colognes you saved.
+- Trending.
+
+### 2. Identify (camera)
+
+1. Take a photo or pick one from the gallery.
+2. The app shrinks it and sends it to the server.
+3. The server reads the label with Tesseract (free, open source, runs on the server, so it also works in Expo Go and in the browser).
+4. The words are matched against the catalog: brand and name both count, typos are tolerated, generic words like "eau de parfum" don't decide a match, and short forms like YSL, JPG or MFK are understood.
+5. Sure of the match: it opens the cologne page. Not sure: it shows the candidates. Nothing found: it offers a search with the words it read already filled in.
+
+Known limit: stylized lettering is hard to read. A straight photo with good light works best.
+
+### 3. Search
+
+Results appear as you type, tolerating typos and missing accents ("sauvge", "egoiste"). It searches names, brands and notes. Below, "Not in the catalog yet" lists matches from the Scento database; tapping one adds it to the catalog and opens it. That is how the catalog grows.
+
+### 4. Cologne page
+
+Shown only when the data exists (empty fields are hidden):
+
+- Identity: brand, name, concentration, year, perfumer.
+- Main accords as a swatch.
+- For clones: which original it copies, how much cheaper it is, and a reminder that clones usually last less on skin.
+- Actions: I own it, Save, Wishlist, Where to buy.
+- How it dries down: opening, heart and base notes, with whether the notes are verified by Scento or curated by hand.
+- When to wear it: best season, other seasons, day or evening, occasions.
+- Performance: longevity and projection out of 5.
+- Price: approximate retail price and bottle sizes.
+- What people think: a curated one-line summary of the general consensus (marked as such, it is not a rating count), plus Scento's description of the scent's character when available.
+- Cheaper clones, and similar colognes with the notes they share.
+
+### 5. Saved, and 6. Owned
+
+Three separate lists on the phone: **Owned** (I have it), **Saved** (I'm interested) and **Wishlist** (I plan to buy). One tap moves a cologne between them. They are stored on the phone, so they work offline and never leave it; only the cologne IDs are sent to the server when asking for recommendations.
+
+For colognes you own: your own rating, "wore it today" with a count and last date, compliments received, bottle size, price paid and a personal note.
+
+The Collection screen also shows your **scent profile** (the accords and notes you lean towards), **gaps** by season and by occasion with a suggestion for each gap, and the **wishlist budget** against the spending limit set in Settings.
+
+### 7. Similar colognes
+
+Similarity compares accords and notes, with base notes weighing more than top notes because they are what stays on skin. Each result says which notes it shares. It is calculated on the fly, which is instant at this catalog size.
+
+### 8. Clones
+
+Clones are part of the catalog, each linked to the original it copies. The original's page lists its clones with the saving; the clone's page links back. Browse has an Originals / Clones filter. The app calls them clones and links only to inspired-by alternatives, never to counterfeits that copy a brand's packaging.
+
+### 9. Where to buy
+
+Each cologne links to a search for it at Notino, Douglas, Amazon and Google Shopping. No payments in the app. The store list is a small file (`backend/catalog/stores.json`) you can edit. There is no free source of live prices, so prices are approximate retail prices from the catalog.
+
+### 10. News
+
+Three tabs: **Latest in catalog** (newest releases first), **Trending** (what gets opened and saved most in the app) and **Reading** (articles from the Scento journal about the current season and new releases, cached for 12 hours).
+
+### 11. Seasonal recommendations
+
+1. The season comes from the date (and hemisphere).
+2. Your taste is built from the accords and notes of what you own (full weight) and saved (a bit less).
+3. Every cologne you don't have is scored: 65 % taste match, 35 % how well it suits the season.
+4. Each pick shows its reason and whether a cheaper clone exists.
+
+With an empty collection it suggests the best seasonal colognes.
+
+### 12. Browse with filters
+
+Filters you can combine and clear in one tap: originals or clones, season, occasion, price ceiling, brand and note. Four sort orders. Results load 20 at a time as you scroll; the app never downloads the whole catalog.
+
+### 13. The database
+
+**What I looked for first.** There is no free public dataset that covers everything:
+
+| Source | Result |
+|---|---|
+| Fragrantica | No official API and protected against scraping. Used only as the reference experience. |
+| Parfumo (Kaggle / TidyTuesday dataset) | Removed in 2026 at Parfumo's request. Not usable. |
+| FragDB on Hugging Face | Only a 10-row free sample, non-commercial licence; the full data is paid. |
+| Aromatheca | Open licence, but still an early prototype with little data. |
+| **Scento Perfume API** | Free, no key, about 1,400 perfumes with verified note pyramids, family, seasons and day or evening. Its terms allow apps that read from it, ask for caching and polite request rates, and forbid copying it wholesale. |
+
+**What the app does.** Its own SQLite database, built from two sources:
+
+1. **Curated catalog** (`backend/catalog/colognes.json`): 93 colognes from 48 houses, 20 of them clones. It holds what no free source has: clone-to-original links, seasons ranked, occasions, longevity, projection, approximate price, bottle sizes and a consensus line.
+2. **Scento**, on demand: when a cologne is opened, its verified note pyramid and description are fetched once and stored. A search for something not in the catalog can add it. `npm run enrich` fills the whole curated catalog in about two minutes. Requests are spaced about one second apart and every answer is cached.
+
+The database file is rebuilt from the catalog at start and never committed; your additions and the cached data live in the `data/` folder or the Docker volume. Adding a cologne by hand means adding one line to `colognes.json`.
+
+## Languages
+
+English by default. Spanish and Catalan are included; Settings switches language instantly and remembers it. Adding a language means adding one JSON file in `frontend/src/i18n/locales/`.
+
+## Ideas from the brief, status
+
+- Collection gaps: done (Today and Collection).
+- Wishlist with prices and a spending cap: done.
+- Personal notes, rating, wear log and compliments: done.
+- Scent profile: done.
+
+## Not covered yet
+
+- Live prices: no free source found.
+- Community ratings: no free source; the app shows a curated consensus line instead and does not invent numbers.
+- Bottle photos: no free source; swatches stand in.
+- Notifications and a home screen widget.
