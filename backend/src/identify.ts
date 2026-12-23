@@ -4,6 +4,9 @@ import { modelFile } from './models.ts';
 import { picture } from './pictures.ts';
 import { editDistance, matchScore, normalize, tokens } from './text.ts';
 
+// The recognition engine would otherwise send usage statistics to Microsoft. Read when it loads, further down.
+process.env.ORT_DISABLE_TELEMETRY = '1';
+
 /** What a photo tells us: the words on it, and how much it looks like each cologne's picture (0..1). */
 export interface Reading { text: string; looks: Map<string, number> }
 

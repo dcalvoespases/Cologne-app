@@ -15,7 +15,7 @@ You need Node 24 or newer. Start the server and the app in two terminals.
 
 The first start downloads the recognition models (about 130 MB) and the pictures into `backend/data`, and takes a minute or two to prepare them. The app already works meanwhile. After that it starts in seconds.
 
-**Server in Docker instead** (no Node needed for the server): from the project folder run the command below. It serves the API on port 8787, keeps its data in a Docker volume and restarts when you edit files in `backend/src` or `backend/catalog`. Then run only the app (`cd frontend && npx expo start`).
+**Server in Docker instead** (no Node needed for the server): from the project folder run the command below. It serves the API on port 8787, keeps its data in a Docker volume and uses the files in `backend/src` and `backend/catalog` directly: after editing them, run `docker compose restart` (on Linux and Mac it restarts by itself). Then run only the app (`cd frontend && npx expo start`).
 
 ```bash
 docker compose up --build -d
