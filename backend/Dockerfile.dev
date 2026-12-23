@@ -1,12 +1,15 @@
 # Development image: all dependencies, code is mounted from the host and restarts on change.
-FROM node:24-alpine
+# Debian slim, not Alpine: the photo recognition engine has no Alpine build.
+FROM node:24-slim
 ENV PORT=8787 DATA_DIR=/data
 WORKDIR /app/backend
 COPY package.json package-lock.json ./
+# Skip the graphics card add-on, hundreds of MB we do not use.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 RUN npm ci --no-audit --no-fund
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data
 EXPOSE 8787
-HEALTHCHECK --interval=15s --timeout=5s --start-period=10s CMD wget -qO- http://127.0.0.1:8787/api/health || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s CMD ["node", "-e", "fetch('http://127.0.0.1:8787/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "--watch", "src/server.ts"]

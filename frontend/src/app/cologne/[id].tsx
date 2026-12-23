@@ -7,7 +7,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { Drydown } from '@/components/drydown';
 import { ErrorNotice } from '@/components/states';
-import { Button, CologneRow, Loading, Notice, NumberField, Page, Section, Stat, Swatch, T, TextLink, contentStyle } from '@/components/ui';
+import { Button, CologneRow, Loading, Notice, NumberField, Page, Picture, Section, Stat, Swatch, T, TextLink, contentStyle } from '@/components/ui';
 import { money, shortDate } from '@/i18n';
 import { api, type Cologne } from '@/lib/api';
 import { useStore, useTheme, type Status } from '@/lib/store';
@@ -65,10 +65,14 @@ function Detail({ c: col }: { c: Cologne }) {
 
   return (
     <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl * 2 }]}>
-      <View style={{ gap: space.s, marginTop: space.l }}>
-        <T v="small" tone="muted">{col.brand}</T>
-        <T v="title" accessibilityRole="header">{col.name}</T>
-        {meta ? <T v="small" tone="muted">{meta}</T> : null}
+      <View style={styles.head}>
+        <Picture item={col} size={120} />
+        <View style={{ flex: 1, minWidth: 180, gap: space.s }}>
+          <T v="small" tone="muted">{col.brand}</T>
+          <T v="title" accessibilityRole="header">{col.name}</T>
+          {meta ? <T v="small" tone="muted">{meta}</T> : null}
+          {col.officialUrl ? <TextLink label={`${t('cologne.official')} ↗`} onPress={() => WebBrowser.openBrowserAsync(col.officialUrl!)} /> : null}
+        </View>
       </View>
 
       {col.accords.length ? (
@@ -249,6 +253,7 @@ function MyBottle({ id }: { id: string }) {
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.l, marginTop: space.l },
   cloneBox: { marginTop: space.xl, padding: space.l, borderRadius: radius.m, gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xl, alignItems: 'center' },
   toggle: { minHeight: 44, paddingHorizontal: space.l, borderRadius: radius.s, borderWidth: 1, justifyContent: 'center' },

@@ -117,20 +117,20 @@
   },
   "identify": {
     "title": "Identifica un flascó",
-    "body": "Fes una foto de la part davantera del flascó o de la capsa. L'app llegeix la marca i el nom i els cerca.",
+    "body": "Fes una foto del flascó o de la capsa. L'app llegeix l'etiqueta i compara el seu aspecte amb totes les colònies que coneix.",
     "take": "Fes una foto",
     "choose": "Tria una foto",
-    "reading": "Llegint l'etiqueta",
+    "reading": "Mirant el flascó",
     "found": "Trobada",
     "open": "Obre {{name}}",
     "which": "És alguna d'aquestes?",
     "searchWords": "Cerca \"{{words}}\"",
-    "nothingTitle": "Res no coincideix amb l'etiqueta",
-    "nothingBody": "Les lletres decoratives costen de llegir. Prova una foto més recta i amb més llum, o cerca pel nom.",
-    "noTextTitle": "No hi ha text llegible",
+    "nothingTitle": "Cap coincidència",
+    "nothingBody": "Potser encara no és al catàleg. Prova una foto més propera i amb més llum, o cerca pel nom.",
+    "noTextTitle": "No es reconeix el flascó",
     "searchInstead": "Cerca pel nom",
     "cameraDenied": "L'accés a la càmera està desactivat. Activa'l als ajustos del mòbil o tria una foto.",
-    "tips": "Que el nom ompli l'enquadrament. Evita els reflexos.",
+    "tips": "Un sol flascó, de prop i de cara. N'hi ha prou amb la llum justa per veure'l bé.",
     "another": "Prova una altra foto"
   },
   "cologne": {
@@ -191,6 +191,7 @@
     "perfumer": "de {{name}}",
     "concentration": "Concentració",
     "family": "Família",
+    "official": "Web oficial",
     "openScento": "Llegeix-ne més a Scento"
   },
   "collection": {

@@ -117,20 +117,20 @@
   },
   "identify": {
     "title": "Identificar un frasco",
-    "body": "Haz una foto de la parte delantera del frasco o la caja. La app lee la marca y el nombre y los busca.",
+    "body": "Haz una foto del frasco o de la caja. La app lee la etiqueta y compara su aspecto con todas las colonias que conoce.",
     "take": "Hacer una foto",
     "choose": "Elegir una foto",
-    "reading": "Leyendo la etiqueta",
+    "reading": "Mirando el frasco",
     "found": "Encontrada",
     "open": "Abrir {{name}}",
     "which": "¿Es una de estas?",
     "searchWords": "Buscar \"{{words}}\"",
-    "nothingTitle": "Nada coincide con la etiqueta",
-    "nothingBody": "Las letras decorativas cuestan de leer. Prueba una foto más recta y con más luz, o busca por nombre.",
-    "noTextTitle": "No hay texto legible",
+    "nothingTitle": "Sin coincidencias",
+    "nothingBody": "Puede que aún no esté en el catálogo. Prueba una foto más cercana y con más luz, o busca por nombre.",
+    "noTextTitle": "No se reconoce el frasco",
     "searchInstead": "Buscar por nombre",
     "cameraDenied": "El acceso a la cámara está desactivado. Actívalo en los ajustes del móvil o elige una foto.",
-    "tips": "Que el nombre llene el encuadre. Evita reflejos.",
+    "tips": "Un solo frasco, de cerca y de frente. Basta con la luz justa para verlo bien.",
     "another": "Probar otra foto"
   },
   "cologne": {
@@ -191,6 +191,7 @@
     "perfumer": "de {{name}}",
     "concentration": "Concentración",
     "family": "Familia",
+    "official": "Web oficial",
     "openScento": "Leer más en Scento"
   },
   "collection": {

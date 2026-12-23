@@ -23,7 +23,7 @@ export interface Cologne extends Card {
   sizes: number[]; reputation: string | null; description: string | null; family: string | null;
   /** Verified notes are still being fetched; ask again shortly. */
   enriching?: boolean;
-  notesSource: 'curated' | 'scento'; source: 'curated' | 'scento'; scentoUrl: string | null;
+  notesSource: 'curated' | 'scento'; source: 'curated' | 'scento'; scentoUrl: string | null; officialUrl: string | null;
   original: Card | null; clones: Card[]; similar: (Card & { score: number; shared: string[] })[];
   buy: { name: string; url: string }[];
 }
@@ -62,6 +62,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 const qs = (o: Record<string, string | number | undefined>) =>
   Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
+
+/** Small square picture of a cologne; 404 when there is none. */
+export const pictureUrl = (id: string) => `${API}/api/colognes/${encodeURIComponent(id)}/image`;
 
 export const api = {
   list: (f: Record<string, string | number | undefined>) => call<Page>(`/api/colognes?${qs(f)}`),

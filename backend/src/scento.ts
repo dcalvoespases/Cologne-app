@@ -107,7 +107,7 @@ export async function importRemote(store: Store, name: string, house: string): P
     time: hours.includes('day') && hours.length > 1 ? 'both' : hours.includes('day') ? 'day' : hours.length ? 'night' : null,
     occasions: [], longevity: null, projection: null, price: null, size: null, sizes: [], reputation: null,
     description: d.character ?? null, family: d.family ?? null,
-    notesSource: d.pyramid ? 'scento' : 'curated', source: 'scento', scentoUrl: found.url,
+    notesSource: d.pyramid ? 'scento' : 'curated', source: 'scento', scentoUrl: found.url, officialUrl: null, imageUrl: null,
   });
 }
 

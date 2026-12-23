@@ -117,20 +117,20 @@
   },
   "identify": {
     "title": "Identify a bottle",
-    "body": "Photograph the front of the bottle or box. The app reads the brand and name and looks them up.",
+    "body": "Photograph the bottle or the box. The app reads the label and compares how it looks with every cologne it knows.",
     "take": "Take a photo",
     "choose": "Choose a photo",
-    "reading": "Reading the label",
+    "reading": "Looking at the bottle",
     "found": "Found it",
     "open": "Open {{name}}",
     "which": "Is it one of these?",
     "searchWords": "Search for \"{{words}}\"",
-    "nothingTitle": "No match on the label",
-    "nothingBody": "Stylized lettering is hard to read. Try a straighter photo with more light, or search by name.",
-    "noTextTitle": "No readable text",
+    "nothingTitle": "No match found",
+    "nothingBody": "It may not be in the catalog yet. Try a closer photo with more light, or search by name.",
+    "noTextTitle": "Couldn't recognize the bottle",
     "searchInstead": "Search by name instead",
     "cameraDenied": "Camera access is off. Allow it in your phone's settings or choose a photo instead.",
-    "tips": "Fill the frame with the name. Avoid reflections.",
+    "tips": "One bottle, close up, from the front. Any light that lets you see it well will do.",
     "another": "Try another photo"
   },
   "cologne": {
@@ -191,6 +191,7 @@
     "perfumer": "by {{name}}",
     "concentration": "Concentration",
     "family": "Family",
+    "official": "Official website",
     "openScento": "Read more on Scento"
   },
   "collection": {

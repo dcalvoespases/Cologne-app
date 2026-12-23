@@ -8,11 +8,12 @@ import { join, relative } from 'node:path';
 import { OCCASIONS, SEASONS, type Cologne, type Season, type Store } from './db.ts';
 import { currentSeason, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
-import { matchText, readText } from './identify.ts';
+import { identifyPhoto, matchPhoto } from './identify.ts';
+import { picture } from './pictures.ts';
 import { normalize } from './text.ts';
 import stores from '../catalog/stores.json' with { type: 'json' };
 
-export interface AppOptions { store: Store; dataDir: string; webDir?: string; ocr?: (img: Uint8Array) => Promise<string> }
+export interface AppOptions { store: Store; dataDir: string; webDir?: string; identify?: (img: Uint8Array) => ReturnType<typeof identifyPhoto> }
 
 const int = (v: string | undefined, def: number, min: number, max: number) => {
   const n = Number.parseInt(v ?? '', 10);
@@ -33,7 +34,7 @@ const buyLinks = (c: Cologne) => {
   return stores.map((s) => ({ name: s.name, url: s.url.replace('{q}', q) }));
 };
 
-export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img, dataDir) }: AppOptions) {
+export function createApp({ store, dataDir, webDir, identify = (img) => identifyPhoto(img, store, dataDir) }: AppOptions) {
   const app = new Hono();
   const err = (c: Context, status: 400 | 404 | 413 | 422 | 502, code: string) => c.json({ error: code }, status);
 
@@ -102,6 +103,13 @@ export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img,
     });
   });
 
+  app.get('/api/colognes/:id/image', async (c) => {
+    const col = store.get(c.req.param('id'));
+    const img = col && (await picture(col, dataDir));
+    if (!img) return err(c, 404, 'not_found');
+    return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400' });
+  });
+
   app.post('/api/colognes/:id/events', async (c) => {
     const body = await jsonBody(c);
     const type = oneOf(body.type, ['view', 'save'] as const);
@@ -144,17 +152,16 @@ export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img,
       bytes = new Uint8Array(await c.req.arrayBuffer());
     } else if (type.startsWith('application/json')) {
       const body = await jsonBody(c);
-      if (typeof body.text === 'string') return c.json({ text: body.text, ...summarize(matchText(store, body.text.slice(0, 2000))) });
+      if (typeof body.text === 'string') return c.json({ text: body.text, ...summarize(matchPhoto(store, { text: body.text.slice(0, 2000), looks: new Map() })) });
       if (typeof body.image === 'string') bytes = new Uint8Array(Buffer.from(body.image.replace(/^data:[^,]*,/, ''), 'base64'));
     }
     if (!bytes?.length) return err(c, 400, 'no_image');
-    let text: string;
     try {
-      text = await ocr(bytes);
+      const m = await identify(bytes);
+      return c.json({ text: m.text, ...summarize(m) });
     } catch {
       return err(c, 422, 'unreadable_image');
     }
-    return c.json({ text, ...summarize(matchText(store, text)) });
   });
 
   app.all('/api/*', (c) => err(c, 404, 'not_found'));
@@ -172,7 +179,7 @@ export function createApp({ store, dataDir, webDir, ocr = (img) => readText(img,
   return app;
 }
 
-function summarize(m: ReturnType<typeof matchText>) {
+function summarize(m: ReturnType<typeof matchPhoto>) {
   return { words: m.words.slice(0, 30), confident: m.confident, candidates: m.candidates.map((x) => ({ ...card(x.cologne), score: x.score })) };
 }
 

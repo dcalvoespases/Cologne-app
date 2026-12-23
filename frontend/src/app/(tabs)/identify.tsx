@@ -30,14 +30,16 @@ export default function Identify() {
     }
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 };
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (r.canceled || !r.assets?.[0]) return;
-    const uri = r.assets[0].uri;
+    if (!r.canceled && r.assets?.[0]) await identify(r.assets[0]);
+  };
+
+  const identify = async ({ uri, width, height }: ImagePicker.ImagePickerAsset) => {
     setSt({ s: 'reading', uri });
     try {
-      // Smaller image = faster upload and OCR; 1400 px keeps the lettering readable.
+      // 1600 px on the long side keeps small lettering readable and the upload quick.
       const ctx = ImageManipulator.manipulate(uri);
-      if ((r.assets[0].width ?? 0) > 1400) ctx.resize({ width: 1400 });
-      const img = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+      if (Math.max(width, height) > 1600) ctx.resize(width > height ? { width: 1600 } : { height: 1600 });
+      const img = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
       const res = await api.identify(img.base64!);
       setSt({ s: 'done', uri, res });
       if (res.confident) router.push(`/cologne/${res.candidates[0].id}`);
@@ -45,6 +47,12 @@ export default function Identify() {
       setSt({ s: 'error', uri, code: e instanceof ApiError ? e.code : 'server' });
     }
   };
+
+  // Android may close the app while the camera is open; the photo is then waiting for us here.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    ImagePicker.getPendingResultAsync().then((r) => { if (r && 'assets' in r && r.assets?.[0]) identify(r.assets[0]); }).catch(() => undefined);
+  }, []);
 
   const words = st.s === 'done' ? st.res.words.filter((w) => w.length > 2).slice(0, 4).join(' ') : '';
 

@@ -36,6 +36,8 @@ export interface Cologne {
   notesSource: 'curated' | 'scento';
   source: 'curated' | 'scento';
   scentoUrl: string | null;
+  officialUrl: string | null;
+  imageUrl: string | null;
   views: number;
   saves: number;
 }
@@ -74,6 +76,8 @@ CREATE TABLE IF NOT EXISTS colognes (
   notes_source TEXT NOT NULL DEFAULT 'curated',
   source TEXT NOT NULL DEFAULT 'curated',
   scento_url TEXT,
+  official_url TEXT,
+  image_url TEXT,
   enriched_at INTEGER,
   enrich_tried_at INTEGER,
   views INTEGER NOT NULL DEFAULT 0,
@@ -129,6 +133,8 @@ function fromRow(r: Row): Cologne {
     notesSource: r.notes_source as Cologne['notesSource'],
     source: r.source as Cologne['source'],
     scentoUrl: (r.scento_url as string) ?? null,
+    officialUrl: (r.official_url as string) ?? null,
+    imageUrl: (r.image_url as string) ?? null,
     views: r.views as number,
     saves: r.saves as number,
   };
@@ -155,20 +161,25 @@ export class Store {
     this.db = new DatabaseSync(file);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
+    // Databases made before pictures existed get the new columns.
+    const cols = (this.db.prepare('PRAGMA table_info(colognes)').all() as Row[]).map((r) => r.name);
+    for (const col of ['official_url', 'image_url']) if (!cols.includes(col)) this.db.exec(`ALTER TABLE colognes ADD COLUMN ${col} TEXT`);
   }
 
   /** Upsert the curated catalog. Keeps enrichment, counters and verified notes. */
   seed(records: Partial<Cologne>[] = JSON.parse(readFileSync(CATALOG_FILE, 'utf8'))): number {
     const stmt = this.db.prepare(`
       INSERT INTO colognes (id, name, brand, year, perfumer, concentration, gender, kind, clone_of,
-        accords, top, heart, base, seasons, time, occasions, longevity, projection, price, size, sizes, reputation)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        accords, top, heart, base, seasons, time, occasions, longevity, projection, price, size, sizes, reputation,
+        official_url, image_url)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET
         name=excluded.name, brand=excluded.brand, year=excluded.year, perfumer=excluded.perfumer,
         concentration=excluded.concentration, gender=excluded.gender, kind=excluded.kind, clone_of=excluded.clone_of,
         accords=excluded.accords, seasons=excluded.seasons, time=excluded.time, occasions=excluded.occasions,
         longevity=excluded.longevity, projection=excluded.projection, price=excluded.price, size=excluded.size,
         sizes=excluded.sizes, reputation=excluded.reputation,
+        official_url=excluded.official_url, image_url=excluded.image_url,
         top=CASE WHEN colognes.notes_source='scento' THEN colognes.top ELSE excluded.top END,
         heart=CASE WHEN colognes.notes_source='scento' THEN colognes.heart ELSE excluded.heart END,
         base=CASE WHEN colognes.notes_source='scento' THEN colognes.base ELSE excluded.base END`);
@@ -181,6 +192,7 @@ export class Store {
           ...JSON_COLS.map((k) => JSON.stringify(c[k] ?? [])).slice(0, 5),
           c.time ?? null, JSON.stringify(c.occasions ?? []), c.longevity ?? null, c.projection ?? null,
           c.price ?? null, c.size ?? null, JSON.stringify(c.sizes ?? []), c.reputation ?? null,
+          c.officialUrl ?? null, c.imageUrl ?? null,
         );
         this.syncNotes(c.id!);
       }

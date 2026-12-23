@@ -1,10 +1,11 @@
+import { Image } from 'expo-image';
 import { Link, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Card } from '@/lib/api';
+import { pictureUrl, type Card } from '@/lib/api';
 import { money } from '@/i18n';
 import { useTheme } from '@/lib/store';
 import { accordColor, ease, radius, space, type } from '@/lib/theme';
@@ -120,7 +121,7 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
   );
 }
 
-/** The cologne's accords as flat bands of color: our stand-in for a bottle photo. */
+/** The cologne's accords as flat bands of color. */
 export function Swatch({ accords, size = 44, horizontal, style }: { accords: string[]; size?: number; horizontal?: boolean; style?: StyleProp<ViewStyle> }) {
   const list = accords.length ? accords.slice(0, 4) : ['unknown'];
   return (
@@ -129,6 +130,18 @@ export function Swatch({ accords, size = 44, horizontal, style }: { accords: str
       importantForAccessibility="no-hide-descendants"
       style={[{ flexDirection: horizontal ? 'row' : 'column', width: horizontal ? '100%' : size * 0.62, height: horizontal ? 10 : size, borderRadius: radius.s, overflow: 'hidden' }, style]}>
       {list.map((a, i) => <View key={a + i} style={{ flex: list.length - i + 1, backgroundColor: accordColor(a) }} />)}
+    </View>
+  );
+}
+
+/** What the bottle looks like; its accord colors when there is no picture or no connection. */
+export function Picture({ item, size = 56 }: { item: Pick<Card, 'id' | 'accords'>; size?: number }) {
+  const [missing, setMissing] = useState(false);
+  return (
+    <View style={{ width: size, height: size, borderRadius: radius.s, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+      {missing
+        ? <Swatch accords={item.accords} size={size * 0.8} />
+        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setMissing(true)} contentFit="cover" accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
     </View>
   );
 }
@@ -146,7 +159,7 @@ export function CologneRow({ item, detail, right }: { item: Card; detail?: React
         onPressOut={press.onPressOut}
         style={{ borderRadius: radius.s }}>
         <Animated.View style={[styles.row, press.style]}>
-          <Swatch accords={item.accords} />
+          <Picture item={item} />
           <View style={{ flex: 1, gap: 2 }}>
             <T v="body" style={{ fontFamily: type.small.fontFamily }} numberOfLines={2}>{item.name}</T>
             <T v="small" tone="muted" numberOfLines={1}>

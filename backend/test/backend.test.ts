@@ -1,16 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 process.env.SCENTO_ENABLED = 'false'; // tests never call the network
 const { Store } = await import('../src/db.ts');
 const { matchScore, normalize, tokens } = await import('../src/text.ts');
 const { currentSeason, insights, similar } = await import('../src/recommend.ts');
-const { matchText } = await import('../src/identify.ts');
+const { matchPhoto } = await import('../src/identify.ts');
 const { createApp } = await import('../src/app.ts');
+const { squarePicture } = await import('../src/pictures.ts');
+const { createCanvas, loadImage } = await import('@napi-rs/canvas');
 
 const store = new Store(':memory:');
 store.seed();
-const app = createApp({ store, dataDir: '.', ocr: async () => 'ARMAF\nCLUB DE NUIT\nINTENSE MAN\n105ml' });
+const read = (text: string, looks: Record<string, number> = {}) => matchPhoto(store, { text, looks: new Map(Object.entries(looks)) });
+const label = 'ARMAF\nCLUB DE NUIT\nINTENSE MAN\n105ml';
+const app = createApp({ store, dataDir: '.', identify: async () => ({ text: label, ...read(label) }) });
 
 test('text: accents, case and typos', () => {
   assert.equal(normalize('Égoïste Platinum!'), 'egoiste platinum');
@@ -74,14 +81,58 @@ test('insights: recommendations skip what I have, gaps and dupes make sense', ()
   assert.ok(insights(store, { owned: [], saved: [], season: 'summer' }).recommendations.length > 0);
 });
 
-test('identify: bottle text matches the right cologne', () => {
-  const a = matchText(store, 'DIOR\nSAUVAGE\nEAU DE TOILETTE');
+test('identify: words on the bottle find the right cologne', () => {
+  const a = read('DIOR\nSAUVAGE\nEAU DE TOILETTE');
   assert.ok(a.confident);
   assert.equal(a.candidates[0].cologne.id, 'dior-sauvage-edt');
-  const b = matchText(store, 'SAUVAGE');
+  const b = read('SAUVAGE');
   assert.equal(b.confident, false);
   assert.equal(b.candidates[0].cologne.name, 'Sauvage');
-  assert.equal(matchText(store, '!!!').candidates.length, 0);
+  assert.equal(read('!!!').candidates.length, 0);
+  // Letters read together or slightly wrong, as happens with real photos.
+  assert.equal(read('BLEUDECHANEL').candidates[0].cologne.id, 'chanel-bleu-de-chanel-edp');
+  assert.equal(read('TrerNuit').candidates[0].cologne.id, 'armaf-tres-nuit');
+  assert.ok(read('MONT LEGEND BLANC').confident);
+  assert.equal(read('ANUTDELHOMME').candidates[0].cologne.id, 'ysl-la-nuit-de-lhomme');
+});
+
+test('identify: looks help when the label says little, and a guess is never called certain', () => {
+  const bare = read('rabanne', { 'paco-rabanne-invictus': 0.95, 'paco-rabanne-1-million': 0.2 });
+  assert.equal(bare.candidates[0].cologne.id, 'paco-rabanne-invictus');
+  assert.ok(bare.confident);
+  assert.equal(read('VERSACE', { 'versace-pour-homme': 0.6 }).confident, false);
+  assert.equal(read("L'INTERDIT GIVENCHY EAU DE PARFUM", { 'givenchy-gentleman-edp': 0.7 }).confident, false);
+  assert.ok(read('VERSACE').candidates.length > 1); // brand only: offer that brand's colognes
+});
+
+test('pictures: every link is https, and the empty background is trimmed away', async () => {
+  for (const c of store.all()) for (const u of [c.officialUrl, c.imageUrl]) if (u) assert.match(u, /^https:\/\//, c.id);
+  assert.ok(store.all().filter((c) => c.imageUrl).length >= 90);
+  const canvas = createCanvas(400, 200);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 400, 200);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(300, 80, 20, 40);
+  const out = createCanvas(480, 480).getContext('2d');
+  out.drawImage(await loadImage(await squarePicture(canvas.toBuffer('image/png'))), 0, 0);
+  assert.ok(out.getImageData(240, 60, 1, 1).data[0] < 40, 'the small bottle now fills the height');
+  assert.ok(out.getImageData(20, 240, 1, 1).data[0] > 215);
+  assert.equal((await app.request('/api/colognes/chanel-egoiste-platinum/image')).status, 404);
+});
+
+test('a database from before pictures existed is upgraded and keeps its data', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'cologne-')), 'old.db');
+  const old = new Store(file);
+  old.seed();
+  old.event('dior-sauvage-edt', 'view');
+  old.db.exec('ALTER TABLE colognes DROP COLUMN image_url; ALTER TABLE colognes DROP COLUMN official_url;');
+  old.db.close();
+  const s = new Store(file);
+  s.seed();
+  assert.equal(s.get('dior-sauvage-edt')!.views, 1);
+  assert.ok(s.get('dior-sauvage-edt')!.imageUrl);
+  s.db.close();
 });
 
 test('seed keeps verified notes and counters', () => {
