@@ -6,13 +6,13 @@ What the app does today, screen by screen, and the decisions behind it. The numb
 
 Genre: **Quiet** (a tool you open to get something done). A neutral background, one accent color, type doing the work, big numbers with small labels, no decoration. The font is Familjen Grotesk in two weights, a grotesk close in spirit to the navbar reference. The bottom bar is five line icons (a sun on the horizon, a shelf, a viewfinder, a bottle, a page); the chosen one fills with the accent color.
 
-**14. Seasonal color.** The accent follows the season by date: dark blue in winter, natural green in spring, sky blue in summer, brownish orange in autumn. Every neutral (background, lines, grey text) leans slightly towards that season's hue. Settings lets you fix one season's color or switch the hemisphere.
+**14. Seasonal color.** The accent follows the season by date: ice blue in winter (`#0288D1`), emerald in spring (`#2ECC71`), amber in summer (`#FFB300`) and burnt orange in autumn (`#E65100`). These fill buttons, the chosen tab and the lines; labels on them are dark, and colored text uses a deeper shade of the same color, because amber or emerald letters on a light background can't be read (every text is at least 4.5:1). Every neutral (background, lines, grey text) leans slightly towards that season's hue. Settings lets you fix one season's color or switch the hemisphere.
 
 **Signature moment: the drydown.** On a cologne page, the note pyramid evaporates as you scroll, in the same order it does on skin: the opening lifts away and fades first, the heart softens, the base stays. A thin rail beside it fills with the accent color. With "reduce motion" turned on in the phone, the notes simply stay still.
 
 **Moving around.** Everything else stays calm and eases out, never bounces. A short accent line glides under the bottom bar to the tab you chose, and the new screen slides in from that side. Buttons, filters and list rows sink slightly while pressed, and phones give a light tick when you change tab. A cologne page opens at once with the notes entered by hand; the verified notes swap in a moment later if they weren't fetched yet. "Reduce motion" turns the slides off.
 
-**Pictures.** Every cologne in a list has a small picture of its bottle, and a larger one on its own page. The server fetches each picture once, trims the empty background and keeps a small copy. When there is no picture (Égoïste Platinum, or colognes added from Scento), a **swatch** takes its place: flat bands of color, one per main accord (citrus yellow, woody brown, aquatic blue and so on).
+**Pictures.** Every cologne in a list has a small picture of its bottle, and a larger one on its own page. The server fetches each picture once, trims the empty background and keeps a small copy. When there is no picture, a **drawn bottle** takes its place, filled with one band of color per main accord (citrus yellow, woody brown, aquatic blue and so on), so every cologne has an icon.
 
 ## Screens
 
@@ -36,9 +36,9 @@ Decision: the **mix** option.
 5. If the first look isn't enough, it looks closer at the middle of the photo and then tries it turned on its side.
 6. Sure of the match: it opens the cologne page. Not sure: it shows the closest candidates with their pictures. Nothing found: it offers a search with the words it read already filled in.
 
-Measured on 51 real photos taken by shoppers (Open Beauty Facts): the right cologne came first in all of them, and 48 opened directly. The matching was tuned on those same photos, so expect somewhat less on new ones.
+Measured on 51 real photos taken by shoppers (Open Beauty Facts) against the whole catalog: the right cologne came first in 49 and was among the choices in 50; 44 opened directly, none of them wrong. The matching was tuned on those same photos, so expect somewhat less on new ones.
 
-Known limits: only colognes in the catalog can be recognized. A different version of one that is (Cool Water for women, Colonia Pura) can be taken for the one in the catalog.
+Known limits: only colognes in the catalog can be recognized, and those without a picture only by their label. Two versions whose labels say the same (Cool Water for men and for women) can be confused. When the label's house can't be read and several houses sell that name ("Legend"), it asks instead of guessing. Houses that sell hundreds of versions in one same bottle (divain, for example) are recognized by the number or name on it, not by its shape.
 
 ### 3. Search
 
@@ -51,11 +51,11 @@ Shown only when the data exists (empty fields are hidden):
 - Picture of the bottle, brand, name, concentration, year, perfumer.
 - Official website: opens the brand's own page for the cologne, to see it larger. Three (Rasasi and Fragrance World) go to the brand's home page, and Maison Alhambra has no link because no working official site was found.
 - Main accords as a swatch.
-- For clones: which original it copies, how much cheaper it is, and a reminder that clones usually last less on skin.
+- For clones: which original it copies, how much cheaper it is, and a reminder that clones usually last less on skin. When the house doesn't say which one it follows, the page says so.
 - Actions: I own it, Save, Wishlist, Where to buy.
-- How it dries down: opening, heart and base notes, with whether the notes are verified by Scento or curated by hand.
+- How it dries down: opening, heart and base notes, with who lists them: Scento, the brand itself, or entered by hand. Colognes without a published pyramid show only their main accords.
 - When to wear it: best season, other seasons, day or evening, occasions.
-- Performance: longevity and projection out of 5.
+- Performance: longevity and projection out of 5 (only the colognes described by hand).
 - Price: approximate retail price and bottle sizes.
 - What people think: a curated one-line summary of the general consensus (marked as such, it is not a rating count), plus Scento's description of the scent's character when available.
 - Cheaper clones, and similar colognes with the notes they share.
@@ -70,11 +70,11 @@ The Collection screen also shows your **scent profile** (the accords and notes y
 
 ### 7. Similar colognes
 
-Similarity compares accords and notes, with base notes weighing more than top notes because they are what stays on skin. Each result says which notes it shares. It is calculated on the fly, which is instant at this catalog size.
+Similarity compares accords and notes, with base notes weighing more than top notes because they are what stays on skin. Each result says which notes it shares, and colognes whose notes are listed rank above those we only know the accords of.
 
 ### 8. Clones
 
-Clones are part of the catalog, each linked to the original it copies. The original's page lists its clones with the saving; the clone's page links back. Browse has an Originals / Clones filter. The app calls them clones and links only to inspired-by alternatives, never to counterfeits that copy a brand's packaging.
+Clones are part of the catalog: 4,491, of which 823 are linked to the original they copy. The rest come from houses that only make their own versions of known perfumes; they are never recommended as originals. The original's page lists its clones with the saving; the clone's page links back. Browse has an Originals / Clones filter. The app calls them clones and links only to inspired-by alternatives, never to counterfeits that copy a brand's packaging.
 
 ### 9. Where to buy
 
@@ -88,31 +88,33 @@ Three tabs: **Latest in catalog** (newest releases first), **Trending** (what ge
 
 1. The season comes from the date (and hemisphere).
 2. Your taste is built from the accords and notes of what you own (full weight) and saved (a bit less).
-3. Every cologne you don't have is scored: 65 % taste match, 35 % how well it suits the season.
+3. Every cologne you don't have is scored: 65 % taste match, 35 % how well it suits the season, plus a head start for well-known ones.
 4. Each pick shows its reason and whether a cheaper clone exists.
 
 With an empty collection it suggests the best seasonal colognes.
 
 ### 12. Browse with filters
 
-Filters you can combine and clear in one tap: originals or clones, season, occasion, price ceiling, brand and note. Four sort orders. Results load 20 at a time as you scroll; the app never downloads the whole catalog.
+Filters you can combine and clear in one tap: originals or clones, season, occasion, price ceiling, brand and note (type to find one in the list). Four sort orders, most popular first. Results load 20 at a time as you scroll; the app never downloads the whole catalog.
 
 ### 13. The database
 
-**What I looked for first.** There is no free public dataset that covers everything:
+**What I looked for first.** There is no free public dataset that covers every perfume ever sold, and the biggest ones can't be used:
 
 | Source | Result |
 |---|---|
 | Fragrantica | No official API and protected against scraping. Used only as the reference experience. |
-| Parfumo (Kaggle / TidyTuesday dataset) | Removed in 2026 at Parfumo's request. Not usable. |
+| Parfumo (Kaggle / TidyTuesday dataset) | 59,000 perfumes, but removed in 2026 at Parfumo's request. Not used, nor copies of it. |
 | FragDB on Hugging Face | Only a 10-row free sample, non-commercial licence; the full data is paid. |
 | Aromatheca | Open licence, but still an early prototype with little data. |
 | **Scento Perfume API** | Free, no key, about 1,400 perfumes with verified note pyramids, family, seasons and day or evening. Its terms allow apps that read from it, ask for caching and polite request rates, and forbid copying it wholesale. |
 
-**What the app does.** Its own SQLite database, built from two sources:
+**What the app does.** Its own SQLite database with 14,123 colognes from 517 houses, built from four sources:
 
 1. **Curated catalog** (`backend/catalog/colognes.json`): 93 colognes from 48 houses, 20 of them clones. It holds what no free source has: clone-to-original links, seasons ranked, occasions, longevity, projection, approximate price, bottle sizes and a consensus line.
-2. **Scento**, on demand: when a cologne is opened, its verified note pyramid and description are fetched once and stored. A search for something not in the catalog can add it. `npm run enrich` fills the whole curated catalog in about two minutes. Requests are spaced about one second apart and every answer is cached.
+2. **Brand shops** (`market.json`): 11,202 perfumes of 227 houses that openly publish the product list of their own online shop. `npm run catalog` reads them again and refreshes names, prices, sizes, links and pictures; the list of shops is `shops.json`. Only facts are taken, never their texts. The best seasons are worked out from the accords.
+3. **Big houses** (`houses.json`): 2,828 perfumes of houses that don't publish one (Dior, Chanel, Armani, Tom Ford, Guerlain...), from Wikipedia, Wikidata, Scento's open dataset and a list made by hand. The hand-made part gives name, who it's for and main accords from general knowledge, so details can be off; the year is only there when a source confirms it.
+4. **Scento**, on demand: when a cologne is opened, its verified note pyramid and description are fetched once and stored. A search for something not in the catalog can add it. Requests are spaced about one second apart and every answer is cached.
 
 The database file is rebuilt from the catalog at start and never committed; your additions and the cached data live in the `data/` folder or the Docker volume. Adding a cologne by hand means adding one line to `colognes.json`.
 
@@ -131,5 +133,6 @@ English by default. Spanish and Catalan are included; Settings switches language
 
 - Live prices: no free source found.
 - Community ratings: no free source; the app shows a curated consensus line instead and does not invent numbers.
-- Pictures for colognes added from Scento, and for Égoïste Platinum: they show a swatch.
+- Every perfume in the world: new ones come out daily, and discontinued ones and houses without an open shop are only partly covered. Search adds missing ones from Scento.
+- Real pictures for most colognes of the big houses: they show the drawn bottle, and the camera can only recognize them by their label.
 - Notifications and a home screen widget.
