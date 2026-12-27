@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/lib/store';
 import { accordColor, type Family } from '@/lib/theme';
@@ -21,17 +22,19 @@ export function BottleIcon({ id, accords, size, bare }: { id: string; accords: s
   const part = h / Math.max(1, before(bands.length));
   const clip = `bottle-${id}`;
   return (
-    <Svg width={size} height={size} viewBox="0 0 56 56" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Defs><ClipPath id={clip}><Rect x={x} y={y} width={w} height={h} rx={r} /></ClipPath></Defs>
-      {bare ? null : <Rect width={56} height={56} fill={c.surface} />}
-      <G clipPath={`url(#${clip})`}>
-        <Rect x={x} y={y} width={w} height={h} fill={bare ? c.surface : c.accentSoft} />
-        {bands.map((a, i) => <Rect key={a} x={x} y={y + before(i) * part} width={w} height={h} fill={accordColor(a)} />)}
-      </G>
-      <Rect x={x} y={y} width={w} height={h} rx={r} fill="none" stroke={c.ink} strokeWidth={1.6} />
-      <Rect x={25} y={y - 4} width={6} height={4} fill={c.ink} />
-      <Rect x={22} y={y - 11} width={12} height={7} rx={1.5} fill={c.ink} />
-    </Svg>
+    <View aria-hidden>
+      <Svg width={size} height={size} viewBox="0 0 56 56">
+        <Defs><ClipPath id={clip}><Rect x={x} y={y} width={w} height={h} rx={r} /></ClipPath></Defs>
+        {bare ? null : <Rect width={56} height={56} fill={c.surface} />}
+        <G clipPath={`url(#${clip})`}>
+          <Rect x={x} y={y} width={w} height={h} fill={bare ? c.surface : c.accentSoft} />
+          {bands.map((a, i) => <Rect key={a} x={x} y={y + before(i) * part} width={w} height={h} fill={accordColor(a)} />)}
+        </G>
+        <Rect x={x} y={y} width={w} height={h} rx={r} fill="none" stroke={c.ink} strokeWidth={1.6} />
+        <Rect x={25} y={y - 4} width={6} height={4} fill={c.ink} />
+        <Rect x={22} y={y - 11} width={12} height={7} rx={1.5} fill={c.ink} />
+      </Svg>
+    </View>
   );
 }
 
@@ -43,12 +46,12 @@ export function FamilyIcon({ name, size = 72 }: { name: Family; size?: number })
       <>
         <Circle cx={32} cy={32} r={26} fill="#FFD93B" />
         <Circle cx={32} cy={32} r={22} fill="#FFFBE6" />
-        {[0, 60, 120, 180, 240, 300].map((a) => <Path key={a} d="M32 29.5L24.5 14.5a18.5 18.5 0 0 1 15 0z" fill="#FFE568" rotation={a} origin="32, 32" />)}
+        {[0, 60, 120, 180, 240, 300].map((a) => <Path key={a} d="M32 29.5L24.5 14.5a18.5 18.5 0 0 1 15 0z" fill="#FFE568" transform={`rotate(${a} 32 32)`} />)}
       </>
     ),
     floral: (
       <>
-        {[0, 72, 144, 216, 288].map((a) => <Ellipse key={a} cx={32} cy={17} rx={10} ry={13} fill="#FFF6FA" rotation={a} origin="32, 32" />)}
+        {[0, 72, 144, 216, 288].map((a) => <Ellipse key={a} cx={32} cy={17} rx={10} ry={13} fill="#FFF6FA" transform={`rotate(${a} 32 32)`} />)}
         <Circle cx={32} cy={32} r={7.5} fill="#FFC21F" />
       </>
     ),
@@ -86,9 +89,11 @@ export function FamilyIcon({ name, size = 72 }: { name: Family; size?: number })
     ),
   };
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {shapes[name]}
-    </Svg>
+    <View aria-hidden>
+      <Svg width={size} height={size} viewBox="0 0 64 64">
+        {shapes[name]}
+      </Svg>
+    </View>
   );
 }
 
