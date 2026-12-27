@@ -130,7 +130,13 @@ test('pictures: every link is https, and the empty background is trimmed away', 
   const out = createCanvas(480, 480).getContext('2d');
   out.drawImage(await loadImage(await squarePicture(canvas.toBuffer('image/png'))), 0, 0);
   assert.ok(out.getImageData(240, 60, 1, 1).data[0] < 40, 'the small bottle now fills the height');
-  assert.ok(out.getImageData(20, 240, 1, 1).data[0] > 215);
+  assert.ok(out.getImageData(240, 60, 1, 1).data[3] > 215);
+  assert.ok(out.getImageData(20, 240, 1, 1).data[3] < 10, 'and the white around it is see-through');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(302, 82, 16, 36);
+  const glass = createCanvas(480, 480).getContext('2d');
+  glass.drawImage(await loadImage(await squarePicture(canvas.toBuffer('image/png'))), 0, 0);
+  assert.ok(glass.getImageData(240, 240, 1, 1).data[3] > 150, 'a white bottle does not vanish with the background');
   assert.equal((await app.request('/api/colognes/chanel-egoiste-platinum/image')).status, 404);
 });
 
@@ -198,4 +204,10 @@ test('api: identify from an image upload and from text', async () => {
   const b64 = await (await app.request('/api/identify', { method: 'POST', body: JSON.stringify({ image: 'data:image/jpeg;base64,AQID' }), headers: { 'content-type': 'application/json' } })).json();
   assert.equal(b64.candidates[0].id, 'armaf-cdni-man');
   assert.equal((await app.request('/api/identify', { method: 'POST' })).status, 400);
+});
+
+test('a smell family lists colognes whose main accord belongs to it', () => {
+  const { items, total } = store.list({ accord: 'vanilla,sweet' }, 1, 50);
+  assert.ok(total > 20 && total < store.all().length);
+  for (const c of items) assert.ok(['vanilla', 'sweet'].includes(c.accords[0]), c.id);
 });

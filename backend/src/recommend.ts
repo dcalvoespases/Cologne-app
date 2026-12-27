@@ -112,7 +112,7 @@ export function insights(store: Store, input: InsightsInput) {
     .map((c) => ({ c, s: score(c, season) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s)
-    .slice(0, 10)
+    .slice(0, 20)
     .map(({ c, s }) => ({ cologne: c, score: Math.round(s * 100) / 100, reason: reasonFor(c), cheaperClone: cheapestClone(c.id) }));
 
   const bestFor = (pred: (c: Cologne) => boolean, s: Season) =>

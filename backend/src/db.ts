@@ -166,6 +166,7 @@ export interface ListFilters {
   q?: string;
   brand?: string;
   note?: string;
+  /** One or more, separated by commas: the main accord must be one of them. */
   accord?: string;
   season?: Season;
   occasion?: string;
@@ -260,13 +261,14 @@ export class Store {
   }
 
   list(f: ListFilters, page: number, limit: number) {
+    const accords = f.accord ? new Set(f.accord.split(',').map(normalize)) : null;
     let items = this.all().filter((c) =>
       (!f.brand || normalize(c.brand) === normalize(f.brand)) &&
       (!f.kind || c.kind === f.kind) &&
       (!f.season || c.seasons.slice(0, 2).includes(f.season)) &&
       (!f.occasion || c.occasions.includes(f.occasion)) &&
       (!f.maxPrice || (c.price != null && c.price <= f.maxPrice)) &&
-      (!f.accord || c.accords.some((a) => normalize(a) === normalize(f.accord!))) &&
+      (!accords || (c.accords.length > 0 && accords.has(normalize(c.accords[0])))) &&
       (!f.note || [...c.top, ...c.heart, ...c.base].some((n) => normalize(n) === normalize(f.note!))),
     );
     if (f.q) {

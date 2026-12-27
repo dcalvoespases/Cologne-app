@@ -28,7 +28,8 @@ export function picture(c: Pick<Cologne, 'imageUrl'>, dataDir: string): Promise<
 
 async function load(url: string, dataDir: string): Promise<Buffer> {
   const dir = join(dataDir, 'pictures');
-  const file = join(dir, `${createHash('sha256').update(url).digest('hex').slice(0, 24)}.webp`);
+  // The number goes up when squarePicture changes, so pictures kept from before are made again.
+  const file = join(dir, `${createHash('sha256').update(`2|${url}`).digest('hex').slice(0, 24)}.webp`);
   const kept = await readFile(file).catch(() => null);
   if (kept) return kept;
   const res = await fetch(url, { headers: { 'user-agent': 'CologneApp/1.0 (personal, non-commercial)', accept: 'image/*' }, signal: AbortSignal.timeout(15000) });
@@ -39,7 +40,26 @@ async function load(url: string, dataDir: string): Promise<Buffer> {
   return small;
 }
 
-/** Trim the empty studio background and center the bottle on a square of the same color. */
+/** Which pixels are the bottle: everything the background can't reach from the edge through pixels fainter than `limit`. */
+function inside(d: Uint8ClampedArray, limit: number): { mask: Uint8Array; area: number } {
+  const mask = new Uint8Array(SIZE * SIZE).fill(1);
+  const todo: number[] = [];
+  const visit = (p: number) => { if (mask[p] && d[p * 4 + 3] < limit) { mask[p] = 0; todo.push(p); } };
+  for (let i = 0; i < SIZE; i++) for (const p of [i, i * SIZE, (SIZE - 1) * SIZE + i, i * SIZE + SIZE - 1]) visit(p);
+  let area = mask.length;
+  for (let p = todo.pop(); p !== undefined; p = todo.pop()) {
+    area--;
+    const x = p % SIZE;
+    if (x > 0) visit(p - 1);
+    if (x < SIZE - 1) visit(p + 1);
+    if (p >= SIZE) visit(p - SIZE);
+    if (p < mask.length - SIZE) visit(p + SIZE);
+  }
+  return { mask, area };
+}
+
+/** Trim the empty studio background and center the bottle on a square of the same color.
+ * A white or light gray background becomes see-through, so the bottle can stand on any color. */
 export async function squarePicture(bytes: Buffer): Promise<Buffer> {
   const img = await loadImage(bytes);
   const k = Math.min(1, 1000 / Math.max(img.width, img.height));
@@ -70,5 +90,30 @@ export async function squarePicture(bytes: Buffer): Promise<Buffer> {
   o.fillStyle = `rgb(${bg.join(',')})`;
   o.fillRect(0, 0, SIZE, SIZE);
   o.drawImage(src, x0, y0, bw, bh, (SIZE - bw * fit) / 2, (SIZE - bh * fit) / 2, bw * fit, bh * fit);
+  if (Math.min(...bg) >= 205) {
+    // Take the white out of every pixel: on white the picture looks the same as before, elsewhere the color shows through.
+    const all = o.getImageData(0, 0, SIZE, SIZE);
+    const d = all.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const rgb = bg.map((b, k) => Math.min(255, (d[i + k] * 255) / (b - 4)));
+      const white = Math.min(...rgb);
+      const alpha = 255 - white;
+      for (let k = 0; k < 3; k++) d[i + k] = alpha ? ((rgb[k] - white) * 255) / alpha : 0;
+      d[i + 3] = alpha;
+    }
+    // Clear glass and white bottles would vanish on a color, so they keep most of their white. Soft shadows stay outside,
+    // unless the outline is so faint that most of the bottle would be lost with them.
+    const firm = inside(d, 40), faint = inside(d, 8);
+    const { mask } = firm.area > faint.area * 0.6 ? firm : faint;
+    const body = createCanvas(SIZE, SIZE);
+    const b = body.getContext('2d');
+    const under = b.createImageData(SIZE, SIZE);
+    for (let p = 0; p < mask.length; p++) if (mask[p]) under.data.set([255, 255, 255, 190], p * 4);
+    b.putImageData(under, 0, 0);
+    o.putImageData(all, 0, 0);
+    o.globalCompositeOperation = 'destination-over';
+    o.filter = 'blur(1.5px)';
+    o.drawImage(body, 0, 0);
+  }
   return out.encode('webp', 84);
 }

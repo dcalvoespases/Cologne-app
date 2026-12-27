@@ -46,7 +46,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
   app.get('/api/colognes', (c) => {
     const q = c.req.query();
     const res = store.list({
-      q: str(q.q), brand: str(q.brand), note: str(q.note), accord: str(q.accord),
+      q: str(q.q), brand: str(q.brand), note: str(q.note), accord: str(q.accord, 400),
       season: oneOf(q.season, SEASONS), occasion: oneOf(q.occasion, OCCASIONS),
       kind: oneOf(q.kind, ['original', 'clone'] as const),
       maxPrice: q.maxPrice ? int(q.maxPrice, 0, 1, 100000) : undefined,
