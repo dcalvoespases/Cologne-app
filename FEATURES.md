@@ -4,28 +4,27 @@ What the app does today, screen by screen, and the decisions behind it. The numb
 
 ## The look
 
-Genre: **Quiet** (a tool you open to get something done). A neutral background, one accent color, type doing the work, big numbers with small labels, no decoration. The font is Familjen Grotesk in two weights, a grotesk close in spirit to the navbar reference. The bottom bar is five line icons (a sun on the horizon, a shelf, a viewfinder, a bottle, a page); the chosen one fills with the accent color.
+One idea per screen: a big headline, one sentence, one main button, then flat color cards with one bottle each. The font is Familjen Grotesk in two weights. The bottom bar is five line icons (a sun on the horizon, a shelf, a viewfinder, a bottle, a page); the chosen one fills with the accent color.
+
+**The color of a card is its smell.** Every cologne belongs to one of six plain families, by its main accord: Fresh (turquoise), Floral (pink), Fruity (lilac), Sweet (yellow), Warm (orange) and Woody (green). After a few cards you can tell the smell before reading.
+
+**Simple and Expert.** A switch on every cologne page (also in Settings) decides how much you see, and the app remembers it. It starts in **Simple**, which uses everyday words only: "Smells like black pepper, lemon and orange", "Lasts long", "Others notice it: across a table". **Expert** adds the note pyramid, scores out of 5, strength (EDT, EDP...), main accords, perfumer, year, sizes, Scento's description, every clone and the notes shared with similar ones, and in the collection the gaps by season and occasion. Nothing was removed for people who know: it is one tap away, with a short explanation of each term.
 
 **14. Seasonal color.** The accent follows the season by date: ice blue in winter (`#0288D1`), emerald in spring (`#2ECC71`), amber in summer (`#FFB300`) and burnt orange in autumn (`#E65100`). These fill buttons, the chosen tab and the lines; labels on them are dark, and colored text uses a deeper shade of the same color, because amber or emerald letters on a light background can't be read (every text is at least 4.5:1). Every neutral (background, lines, grey text) leans slightly towards that season's hue. Settings lets you fix one season's color or switch the hemisphere.
 
-**Signature moment: the drydown.** On a cologne page, the note pyramid evaporates as you scroll, in the same order it does on skin: the opening lifts away and fades first, the heart softens, the base stays. A thin rail beside it fills with the accent color. With "reduce motion" turned on in the phone, the notes simply stay still.
+**Signature moment: the drydown.** On a cologne page in Expert, the note pyramid evaporates as you scroll, in the same order it does on skin: the opening lifts away and fades first, the heart softens, the base stays. A thin rail beside it fills with the accent color. With "reduce motion" turned on in the phone, the notes simply stay still.
 
 **Moving around.** Everything else stays calm and eases out, never bounces. A short accent line glides under the bottom bar to the tab you chose, and the new screen slides in from that side. Buttons, filters and list rows sink slightly while pressed, and phones give a light tick when you change tab. A cologne page opens at once with the notes entered by hand; the verified notes swap in a moment later if they weren't fetched yet. "Reduce motion" turns the slides off.
 
-**Pictures.** Every cologne in a list has a small picture of its bottle, and a larger one on its own page. The server fetches each picture once, trims the empty background and keeps a small copy. When there is no picture, a **drawn bottle** takes its place, filled with one band of color per main accord (citrus yellow, woody brown, aquatic blue and so on), so every cologne has an icon.
+**Pictures.** Every cologne in a list has a small picture of its bottle, and a larger one on its own page. The server fetches each picture once, trims it, takes out its white background so the bottle can stand on a color card, and keeps a small copy. Photos taken on a dark or colored background keep it. When there is no picture, a **drawn bottle** takes its place, filled with one band of color per main accord (citrus yellow, woody brown, aquatic blue and so on), so every cologne has an icon.
 
 ## Screens
 
 ### 1. Today (home feed)
 
-Decision: the **mix** option.
-
-- The season name, large, with one line about what suits it.
-- Two main actions: Identify a bottle and Search.
-- Your wardrobe by season: how many of your colognes cover each season, with empty seasons faded, and a link to fill the current gap.
-- "For this winter" (or the current season): personal picks, each with its reason ("Like Sauvage: bergamot, ambroxan" or "Made for winter") and a note when a cheaper clone exists.
-- Cheaper versions of colognes you saved.
-- Trending.
+- A headline for the season ("Smell good this winter") and one line about what suits it.
+- One main button, Identify a bottle, and below it Search by name.
+- Five picks as color cards, each with what it smells like or which of yours it is close to. No more than two of the same smell while there are others.
 
 ### 2. Identify (camera)
 
@@ -42,31 +41,36 @@ Known limits: only colognes in the catalog can be recognized, and those without 
 
 ### 3. Search
 
-Results appear as you type, tolerating typos and missing accents ("sauvge", "egoiste"). It searches names, brands and notes. Below, "Not in the catalog yet" lists matches from the Scento database; tapping one adds it to the catalog and opens it. That is how the catalog grows.
+Results appear as you type, tolerating typos and missing accents ("sauvge", "egoiste"). It searches names, brands and notes, although the field only mentions the first two to keep it simple. Below, "Not in the catalog yet" lists matches from the Scento database; tapping one adds it to the catalog and opens it. That is how the catalog grows.
 
 ### 4. Cologne page
 
 Shown only when the data exists (empty fields are hidden):
 
-- Picture of the bottle, brand, name, concentration, year, perfumer.
-- Official website: opens the brand's own page for the cologne, to see it larger. Three (Rasasi and Fragrance World) go to the brand's home page, and Maison Alhambra has no link because no working official site was found.
-- Main accords as a swatch.
-- For clones: which original it copies, how much cheaper it is, and a reminder that clones usually last less on skin. When the house doesn't say which one it follows, the page says so.
-- Actions: I own it, Save, Wishlist, Where to buy.
-- How it dries down: opening, heart and base notes, with who lists them: Scento, the brand itself, or entered by hand. Colognes without a published pyramid show only their main accords.
-- When to wear it: best season, other seasons, day or evening, occasions.
-- Performance: longevity and projection out of 5 (only the colognes described by hand).
-- Price: approximate retail price and bottle sizes.
-- What people think: a curated one-line summary of the general consensus (marked as such, it is not a rating count), plus Scento's description of the scent's character when available.
-- Cheaper clones, and similar colognes with the notes they share.
+Simple shows:
+
+- The bottle on its color, brand, name, and what it smells like in everyday words, translated to the app's language.
+- Two buttons: I own it and Save. Once saved, "I plan to buy it" adds the price you would pay.
+- For cheaper versions (clones): which original it copies, how much less it costs, and that it usually fades sooner.
+- Best season, day or evening, how long it lasts, from how far others notice it, and the approximate price. The last ones only for the colognes described by hand.
+- What people think: one line that sums up the general opinion (written by hand, in English, not a rating count).
+- Where to buy, starting with the official website. Three (Rasasi and Fragrance World) go to the brand's home page, and Maison Alhambra has no link because no working official site was found.
+- Up to three cheaper versions and three similar colognes.
+
+Expert adds to that:
+
+- Longevity and projection out of 5, all its seasons and occasions, bottle sizes, strength, main accords, perfumer and year.
+- How it changes on you: opening, heart and base notes, with who lists them: Scento, the brand itself, or entered by hand. Colognes without a published pyramid don't show it.
+- Scento's description, every cheaper version, and which notes similar ones share.
+- When a house copies known perfumes but doesn't say which one this follows, the page says so.
 
 ### 5. Saved, and 6. Owned
 
-Three separate lists on the phone: **Owned** (I have it), **Saved** (I'm interested) and **Wishlist** (I plan to buy). One tap moves a cologne between them. They are stored on the phone, so they work offline and never leave it; only the cologne IDs are sent to the server when asking for recommendations.
+My colognes has two lists, shown as a shelf of color tiles: **Owned** and **Saved**. A saved one can be marked as planned to buy. They are stored on the phone, so they work offline and never leave it; only the cologne IDs are sent to the server when asking for recommendations.
 
-For colognes you own: your own rating, "wore it today" with a count and last date, compliments received, bottle size, price paid and a personal note.
+For colognes you own: your own rating and "wore it today" with a count and last date. Expert adds compliments received, bottle size, price paid and a personal note.
 
-The Collection screen also shows your **scent profile** (the accords and notes you lean towards), **gaps** by season and by occasion with a suggestion for each gap, and the **wishlist budget** against the spending limit set in Settings.
+Below the owned ones, **Your taste** says in one sentence what you go for, and which season you have nothing for, with one suggestion. Expert shows the notes you keep coming back to and the full table of seasons and occasions. Below the saved ones you see cheaper versions of them, and what the ones you plan to buy add up to against the limit set in Settings.
 
 ### 7. Similar colognes
 
@@ -74,7 +78,7 @@ Similarity compares accords and notes, with base notes weighing more than top no
 
 ### 8. Clones
 
-Clones are part of the catalog: 4,491, of which 823 are linked to the original they copy. The rest come from houses that only make their own versions of known perfumes; they are never recommended as originals. The original's page lists its clones with the saving; the clone's page links back. Browse has an Originals / Clones filter. The app calls them clones and links only to inspired-by alternatives, never to counterfeits that copy a brand's packaging.
+Clones are part of the catalog: 4,491, of which 823 are linked to the original they copy. The rest come from houses that only make their own versions of known perfumes; they are never recommended as originals. The original's page lists its clones with the saving; the clone's page links back. The filters separate originals from cheaper versions. The app calls them "cheaper versions" and explains once that fans call them clones; it links only to inspired-by alternatives, never to counterfeits that copy a brand's packaging.
 
 ### 9. Where to buy
 
@@ -82,20 +86,20 @@ Each cologne links to a search for it at Notino, Douglas, Amazon and Google Shop
 
 ### 10. News
 
-Three tabs: **Latest in catalog** (newest releases first), **Trending** (what gets opened and saved most in the app) and **Reading** (articles from the Scento journal about the current season and new releases, cached for 12 hours).
+Three tabs: **Trending** (what gets opened and saved most in the app), **Newest** (latest releases first) and **Reading** (articles from the Scento journal about the current season and new releases, cached for 12 hours).
 
 ### 11. Seasonal recommendations
 
 1. The season comes from the date (and hemisphere).
 2. Your taste is built from the accords and notes of what you own (full weight) and saved (a bit less).
 3. Every cologne you don't have is scored: 65 % taste match, 35 % how well it suits the season, plus a head start for well-known ones.
-4. Each pick shows its reason and whether a cheaper clone exists.
+4. Each pick says which of your colognes it is close to.
 
 With an empty collection it suggests the best seasonal colognes.
 
 ### 12. Browse with filters
 
-Filters you can combine and clear in one tap: originals or clones, season, occasion, price ceiling, brand and note (type to find one in the list). Four sort orders, most popular first. Results load 20 at a time as you scroll; the app never downloads the whole catalog.
+It asks "What do you like to smell?" and offers the six families with a drawing and three examples each. Behind one Filters button are the rest, which you can combine: season, occasion, price ceiling, original or cheaper version, brand and note (type to find one in the list), and four orders, most popular first. What you choose appears above the list, and a tap removes it. Results load 20 at a time as you scroll; the app never downloads the whole catalog.
 
 ### 13. The database
 
@@ -124,8 +128,8 @@ English by default. Spanish and Catalan are included; Settings switches language
 
 ## Ideas from the brief, status
 
-- Collection gaps: done (Today and Collection).
-- Wishlist with prices and a spending cap: done.
+- Collection gaps: done (My colognes).
+- Wishlist with prices and a spending cap: done (Saved, "I plan to buy it").
 - Personal notes, rating, wear log and compliments: done.
 - Scent profile: done.
 

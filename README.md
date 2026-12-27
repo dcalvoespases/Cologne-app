@@ -1,6 +1,6 @@
 # Cologne
 
-A personal cologne app for Android (and iPhone). Photograph a bottle and it tells you which cologne it is, shows its notes and when to wear it, keeps track of what you own and want, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
+A personal cologne app for Android (and iPhone). Photograph a bottle and it tells you which cologne it is, shows what it smells like in everyday words and when to wear it (with an Expert view for notes, scores and clones), keeps track of what you own and want, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
 
 ## Technologies
 
