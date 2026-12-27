@@ -26,7 +26,7 @@ const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'st
 /** Short form used in lists, so pages stay small. */
 const card = (c: Cologne) => ({
   id: c.id, name: c.name, brand: c.brand, year: c.year, kind: c.kind, cloneOf: c.cloneOf,
-  accords: c.accords.slice(0, 4), seasons: c.seasons, price: c.price, size: c.size, concentration: c.concentration,
+  accords: c.accords.slice(0, 4), seasons: c.seasons, price: c.price, size: c.size, concentration: c.concentration, picture: !!c.imageUrl,
 });
 
 const buyLinks = (c: Cologne) => {
@@ -95,6 +95,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     const original = col.cloneOf ? store.get(col.cloneOf) : null;
     return c.json({
       ...col,
+      picture: !!col.imageUrl,
       original: original ? card(original) : null,
       clones: store.clonesOf(col.id).map(card),
       similar: similar(col, store.all(), 8).map((s) => ({ ...card(s.cologne), score: Math.round(s.score * 100) / 100, shared: s.shared })),

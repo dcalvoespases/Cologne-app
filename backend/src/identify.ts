@@ -1,5 +1,5 @@
 import { createCanvas, loadImage, type Canvas, type Image } from '@napi-rs/canvas';
-import type { Cologne, Store } from './db.ts';
+import { wordsOf, type Cologne, type Store } from './db.ts';
 import { modelFile } from './models.ts';
 import { picture } from './pictures.ts';
 import { editDistance, matchScore, normalize, tokens } from './text.ts';
@@ -80,7 +80,7 @@ const eye = once(async (dataDir) => {
 });
 
 /** A picture as a list of numbers; similar pictures give similar lists. */
-async function fingerprint(img: Image | Canvas, dataDir: string): Promise<number[]> {
+async function fingerprint(img: Image | Canvas, dataDir: string): Promise<Float32Array> {
   const { ort, session } = await eye(dataDir);
   const N = 224;
   const ctx = createCanvas(N, N).getContext('2d');
@@ -92,15 +92,14 @@ async function fingerprint(img: Image | Canvas, dataDir: string): Promise<number
   const input = new Float32Array(3 * N * N);
   for (let i = 0; i < N * N; i++) for (let ch = 0; ch < 3; ch++) input[ch * N * N + i] = px[i * 4 + ch] / 127.5 - 1;
   const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, N, N]) });
-  const v = Array.from(out.pooler_output.data as Float32Array);
+  const v = out.pooler_output.data as Float32Array;
   const len = Math.hypot(...v);
   return v.map((x) => x / len);
 }
 
 const YEARS = 10 * 365 * 86400;
-const known = new Map<string, number[]>(); // picture address -> fingerprint
+const known = new Map<string, Float32Array>(); // picture address -> fingerprint
 
-/** Prepare the fingerprints of all catalog pictures. The first run takes a minute or two; after that they are kept. */
 /** Have everything loaded before the first photo arrives. */
 export const prepare = (store: Store, dataDir: string) => Promise.all([reader(dataDir), learnPictures(store, dataDir)]);
 
@@ -110,19 +109,33 @@ function learnPictures(store: Store, dataDir: string) {
   return learning;
 }
 
+/**
+ * Fingerprint the catalog pictures, best known colognes first. The first run takes a while in the background
+ * (see README); after that they are kept.
+ */
 async function learn(store: Store, dataDir: string) {
-  for (const { imageUrl } of [...store.all()]) {
-    if (!imageUrl || known.has(imageUrl)) continue;
-    const key = `looks:${imageUrl}`;
-    let v = store.cacheGet(key, YEARS) as number[] | null;
-    if (!v) {
+  // Houses that copy hundreds of perfumes sell them all in the same bottle: nothing to learn from its looks.
+  const urls = store.all().filter((c) => c.kind === 'original' || c.cloneOf).map((c) => c.imageUrl)
+    .filter((u): u is string => !!u && !known.has(u));
+  const next = urls.values();
+  // Mostly waiting for downloads, so a few at a time.
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (const imageUrl of next) {
+      const key = `looks:${imageUrl}`;
+      const kept = store.cacheGet(key, YEARS) as string | number[] | null;
+      if (kept) {
+        known.set(imageUrl, typeof kept === 'string' ? new Float32Array(arrayBuffer(Buffer.from(kept, 'base64'))) : Float32Array.from(kept));
+        // Let requests in between: thousands of these are read at every start.
+        if (known.size % 200 === 0) await new Promise((r) => setImmediate(r));
+        continue;
+      }
       const pic = await picture({ imageUrl }, dataDir);
       if (!pic) continue;
-      v = await fingerprint(await loadImage(pic), dataDir);
-      store.cachePut(key, v);
+      const v = await fingerprint(await loadImage(pic), dataDir);
+      store.cachePut(key, Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString('base64'));
+      known.set(imageUrl, v);
     }
-    known.set(imageUrl, v);
-  }
+  }));
 }
 
 async function looksLike(img: Canvas, store: Store, dataDir: string): Promise<Map<string, number>> {
@@ -133,7 +146,10 @@ async function looksLike(img: Canvas, store: Store, dataDir: string): Promise<Ma
   for (const c of store.all()) {
     const ref = c.imageUrl && known.get(c.imageUrl);
     // Unrelated bottles score up to about 0.6 and the same one around 0.9: stretch that range to 0..1.
-    if (ref) out.set(c.id, Math.min(1, Math.max(0, (ref.reduce((sum, x, i) => sum + x * v[i], 0) - 0.6) / 0.3)));
+    if (!ref) continue;
+    let same = 0;
+    for (let i = 0; i < v.length; i++) same += ref[i] * v[i];
+    out.set(c.id, Math.min(1, Math.max(0, (same - 0.6) / 0.3)));
   }
   return out;
 }
@@ -145,28 +161,31 @@ const GENERIC = new Set(['eau', 'de', 'du', 'parfum', 'toilette', 'pour', 'homme
 
 /** How well the words on the photo fit a cologne. Brand and name both count; typos and glued words are tolerated. */
 function textScore(c: Cologne, words: string[]) {
-  const brandT = tokens(c.brand), nameT = tokens(c.name);
+  const { brand: brandT, name: nameT } = wordsOf(c);
   // What sets this one apart: "Versace Pour Homme" is not proven by reading "VERSACE".
   const core = nameT.filter((t) => !GENERIC.has(t) && !brandT.includes(t));
   const brand = matchScore(brandT, words);
-  let name = matchScore(nameT, words);
+  // "Paris - Paris" has nothing of its own either: any name with a word of its own goes first.
+  let name = matchScore(nameT, words) * (core.length ? 1 : 0.9);
   let coreScore = core.length ? matchScore(core, words) : name;
   // "BLEUDECHANEL" or "TrerNuit": compare names of several words without spaces too.
   const short = tokens(normalize(c.name).replace(/ (eau de (parfum|toilette)|extrait)$/, ''));
   const all = words.join('');
   const glued = (parts: string[]) => {
     const s = parts.join(''), typos = Math.floor(s.length / 4);
-    return parts.length > 1 && s.length >= 5 && (all.includes(s) || words.some((w) => editDistance(s, w, typos) <= typos));
+    if (parts.length < 2 || s.length < 5) return 0;
+    // Every wrong letter costs a little, so the closest name comes first.
+    const wrong = all.includes(s) ? 0 : Math.min(...words.map((w) => editDistance(s, w, typos)));
+    return wrong <= typos ? 0.9 - 0.02 * wrong : 0;
   };
-  if (glued(core) || glued(short)) {
-    coreScore = Math.max(coreScore, 0.9);
-    name = Math.max(name, 0.9);
-  }
-  // Names like "Y" are only believable next to their brand.
-  if (core.join('').length <= 2 && core.length && brand < 0.5) return { score: 0, named: false };
-  if (coreScore < 0.5) return { score: 0.35 * brand, named: false };
+  const joined = Math.max(glued(core), glued(short));
+  coreScore = Math.max(coreScore, joined);
+  name = Math.max(name, joined);
+  // Names like "Y" or "D.S." are only believable next to their brand, and stray letters don't make a brand.
+  if ((core.length ? core : nameT).join('').length <= 2 && matchScore(brandT.filter((t) => t.length > 2), words) < 0.5) return { score: 0, named: false, read: 0, house: false };
+  if (coreScore < 0.5) return { score: 0.35 * brand, named: false, read: 0, house: false };
   // A longer name fully read ("Sauvage Elixir") beats the shorter one it contains ("Sauvage").
-  return { score: 0.35 * brand + 0.65 * name + (coreScore >= 0.9 ? 0.08 * Math.max(0, core.length - 1) : 0), named: coreScore >= 0.65 };
+  return { score: 0.35 * brand + 0.65 * name + (coreScore >= 0.9 || joined ? 0.08 * Math.max(0, core.length - 1) : 0), named: coreScore >= 0.65, read: coreScore >= 0.9 ? core.length : 0, house: brand >= 0.5 };
 }
 
 /** Rank the catalog by the words and the looks of a photo. */
@@ -175,14 +194,21 @@ export function matchPhoto(store: Store, { text, looks }: Reading) {
   const ranked = store.all()
     .map((cologne) => {
       const look = looks.get(cologne.id) ?? 0;
-      const { score, named } = textScore(cologne, words);
+      const { score, named, read, house } = textScore(cologne, words);
       // Same brand and a similar bottle is a good guess, not a certainty: that takes the name or a near-identical look.
-      return { cologne, score: Math.round((score + 0.8 * look) * 100) / 100, proven: named || look >= 0.85 };
+      return { cologne, score: Math.round((score + 0.8 * look) * 100) / 100, said: score, read, house, proven: named || look >= 0.85 };
     })
     .filter((x) => x.score >= 0.3)
-    .sort((a, b) => b.score - a.score || b.cologne.name.length - a.cologne.name.length)
-    .slice(0, 5);
-  const [a, b] = ranked;
-  const confident = !!a && a.proven && a.score >= 0.75 && (!b || a.score - b.score >= 0.1);
-  return { words, candidates: ranked.map(({ cologne, score }) => ({ cologne, score })), confident };
+    .sort((a, b) => b.score - a.score || b.cologne.name.length - a.cologne.name.length);
+  // Between perfumes of one house the one with more of its name read goes first, not the best picture: many have none ("Colonia Pura" next to "Colonia").
+  const top = ranked[0];
+  const better = ranked.filter((x) => x.read > top.read && x.cologne.brand === top.cologne.brand && x.said > top.said + 0.03).sort((a, b) => b.said - a.said)[0];
+  if (better) ranked.unshift(...ranked.splice(ranked.indexOf(better), 1));
+  const [a, ...others] = ranked;
+  // Having read "Club de Nuit Intense", plain "Club de Nuit" is no longer in the running.
+  const b = others.find((x) => !(x.cologne.brand === a.cologne.brand && x.said < a.said && wordsOf(x.cologne).name.every((w) => wordsOf(a.cologne).name.includes(w))));
+  // Several houses sell a "Legend": without reading which house, it stays a guess.
+  const shared = !!a?.read && !a.house && ranked.some((x) => x.cologne.brand !== a.cologne.brand && x.read && x.said >= a.said);
+  const confident = !!a && a.proven && !shared && a.score >= 0.75 && (!b || a.score - b.score >= 0.1 || (a === better && b === top && a.said - b.said >= 0.1));
+  return { words, candidates: ranked.slice(0, 5).map(({ cologne, score }) => ({ cologne, score })), confident };
 }

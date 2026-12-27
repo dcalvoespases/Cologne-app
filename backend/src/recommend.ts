@@ -1,29 +1,34 @@
-import { OCCASIONS, SEASONS, type Cologne, type Season, type Store } from './db.ts';
+import { OCCASIONS, SEASONS, perCologne, type Cologne, type Season, type Store } from './db.ts';
 import { normalize } from './text.ts';
 
 type Features = Map<string, number>;
 
 /** Accords weigh most; base notes more than top notes because they are what stays on skin. */
-export function features(c: Cologne): Features {
+export const features = perCologne((c): Features => {
   const f: Features = new Map();
   const put = (k: string, w: number) => f.set(k, Math.max(f.get(k) ?? 0, w));
   for (const a of c.accords) put(`a:${normalize(a)}`, 2);
   for (const n of c.top) put(`n:${normalize(n)}`, 1);
   for (const n of c.heart) put(`n:${normalize(n)}`, 1.2);
   for (const n of c.base) put(`n:${normalize(n)}`, 1.5);
+  if (c.gender === 'masculine' || c.gender === 'feminine') f.set(`g:${c.gender}`, 1.5);
   return f;
-}
+});
 
 /** Weighted Jaccard, 0..1. */
 export function similarity(a: Features, b: Features): number {
   let min = 0, max = 0;
-  for (const k of new Set([...a.keys(), ...b.keys()])) {
-    const x = a.get(k) ?? 0, y = b.get(k) ?? 0;
+  for (const [k, x] of a) {
+    const y = b.get(k) ?? 0;
     min += Math.min(x, y);
     max += Math.max(x, y);
   }
+  for (const [k, y] of b) if (!a.has(k)) max += y;
   return max ? min / max : 0;
 }
+
+/** Agreeing on a few accords is easy; agreeing on listed notes says more. */
+const solid = (c: Cologne) => (c.top.length || c.heart.length || c.base.length ? 1 : 0.7);
 
 export function sharedNotes(a: Cologne, b: Cologne, n = 4): string[] {
   const bn = new Set([...b.top, ...b.heart, ...b.base].map(normalize));
@@ -35,10 +40,11 @@ export function similar(target: Cologne, pool: Cologne[], n = 8) {
   const tf = features(target);
   return pool
     .filter((c) => c.id !== target.id)
-    .map((c) => ({ cologne: c, score: similarity(tf, features(c)), shared: sharedNotes(target, c) }))
+    .map((c) => ({ cologne: c, score: similarity(tf, features(c)) * solid(c) }))
     .filter((s) => s.score > 0.08)
     .sort((a, b) => b.score - a.score)
-    .slice(0, n);
+    .slice(0, n)
+    .map((s) => ({ ...s, shared: sharedNotes(target, s.cologne) }));
 }
 
 export function currentSeason(d = new Date(), hemisphere: 'north' | 'south' = 'north'): Season {
@@ -54,6 +60,9 @@ export function seasonFit(c: Cologne, s: Season): number {
 }
 
 const isCoveredSeason = (c: Cologne, s: Season) => c.seasons.slice(0, 2).includes(s);
+
+/** Head start for colognes people have an opinion on, over the thousands we only know the notes of. */
+const KNOWN = 0.12;
 
 export interface InsightsInput { owned: string[]; saved: string[]; season?: Season }
 
@@ -87,8 +96,8 @@ export function insights(store: Store, input: InsightsInput) {
   const score = (c: Cologne, s: Season) => {
     const fit = seasonFit(c, s);
     if (!fit) return 0;
-    const tasteScore = hasTaste ? similarity(taste, features(c)) : 0.3 + 0.2 * ((c.views + 3 * c.saves) / maxPop);
-    return 0.65 * tasteScore + 0.35 * fit + (c.kind === 'original' ? 0.01 : 0);
+    const tasteScore = hasTaste ? similarity(taste, features(c)) * solid(c) : 0.3 + 0.2 * ((c.views + 3 * c.saves) / maxPop);
+    return 0.65 * tasteScore + 0.35 * fit + (c.reputation ? KNOWN : 0);
   };
 
   const reasonFor = (c: Cologne) => {
@@ -108,7 +117,7 @@ export function insights(store: Store, input: InsightsInput) {
 
   const bestFor = (pred: (c: Cologne) => boolean, s: Season) =>
     all.filter((c) => !mine.has(c.id) && c.kind === 'original' && pred(c))
-      .sort((a, b) => score(b, s) - score(a, s))[0] ?? null;
+      .reduce<{ c: Cologne; s: number } | null>((best, c) => { const x = score(c, s); return best && best.s >= x ? best : { c, s: x }; }, null)?.c ?? null;
 
   const seasons = SEASONS.map((s) => {
     const have = owned.filter((c) => isCoveredSeason(c, s));

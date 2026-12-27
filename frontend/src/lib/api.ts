@@ -16,6 +16,8 @@ export const API = apiBase();
 export interface Card {
   id: string; name: string; brand: string; year: number | null; kind: 'original' | 'clone'; cloneOf: string | null;
   accords: string[]; seasons: Season[]; price: number | null; size: number | null; concentration: string | null;
+  /** Whether the server has a picture of the bottle; missing in lists saved by older versions. */
+  picture?: boolean;
 }
 export interface Cologne extends Card {
   perfumer: string | null; gender: string | null; top: string[]; heart: string[]; base: string[];
@@ -23,7 +25,7 @@ export interface Cologne extends Card {
   sizes: number[]; reputation: string | null; description: string | null; family: string | null;
   /** Verified notes are still being fetched; ask again shortly. */
   enriching?: boolean;
-  notesSource: 'curated' | 'scento'; source: 'curated' | 'scento'; scentoUrl: string | null; officialUrl: string | null;
+  notesSource: 'curated' | 'brand' | 'scento'; source: 'curated' | 'scento'; scentoUrl: string | null; officialUrl: string | null;
   original: Card | null; clones: Card[]; similar: (Card & { score: number; shared: string[] })[];
   buy: { name: string; url: string }[];
 }

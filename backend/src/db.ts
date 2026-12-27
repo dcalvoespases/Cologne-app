@@ -33,7 +33,8 @@ export interface Cologne {
   reputation: string | null;
   description: string | null;
   family: string | null;
-  notesSource: 'curated' | 'scento';
+  /** Who listed the notes: us, the brand's own shop, or Scento. */
+  notesSource: 'curated' | 'brand' | 'scento';
   source: 'curated' | 'scento';
   scentoUrl: string | null;
   officialUrl: string | null;
@@ -44,6 +45,10 @@ export interface Cologne {
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const CATALOG_FILE = join(here, '..', 'catalog', 'colognes.json');
+/** Well-known houses without an open shop: names, years and accords from open sources. */
+export const HOUSES_FILE = join(here, '..', 'catalog', 'houses.json');
+/** Everything found in the brands' own shops, written by shops.ts. */
+export const MARKET_FILE = join(here, '..', 'catalog', 'market.json');
 
 const JSON_COLS = ['accords', 'top', 'heart', 'base', 'seasons', 'occasions', 'sizes'] as const;
 
@@ -103,6 +108,23 @@ CREATE TABLE IF NOT EXISTS remote_cache (
 
 type Row = Record<string, unknown>;
 
+const STRENGTH = new Set(['eau', 'de', 'parfum', 'toilette', 'extrait', 'edp', 'edt']);
+/** The words of a cologne, split once: search and photo matching go over all of them each time. */
+export const wordsOf = perCologne((c) => ({
+  name: tokens(c.name), core: Math.max(1, tokens(c.name).filter((w) => !STRENGTH.has(w)).length), brand: tokens(c.brand), all: tokens(`${c.name} ${c.brand}`),
+  notes: [...new Set(tokens([...c.accords, ...c.top, ...c.heart, ...c.base].join(' ')))],
+}));
+
+/** Work something out once per cologne; a changed cologne is a new object, so it is worked out again. */
+export function perCologne<T>(make: (c: Cologne) => T): (c: Cologne) => T {
+  const done = new WeakMap<Cologne, T>();
+  return (c) => {
+    let v = done.get(c);
+    if (v === undefined) done.set(c, (v = make(c)));
+    return v;
+  };
+}
+
 function fromRow(r: Row): Cologne {
   const j = (k: string) => JSON.parse((r[k] as string) ?? '[]');
   return {
@@ -154,7 +176,7 @@ export interface ListFilters {
 
 export class Store {
   db: DatabaseSync;
-  private cache: Cologne[] | null = null;
+  private cache: Map<string, Cologne> | null = null;
 
   constructor(file: string) {
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
@@ -166,13 +188,13 @@ export class Store {
     for (const col of ['official_url', 'image_url']) if (!cols.includes(col)) this.db.exec(`ALTER TABLE colognes ADD COLUMN ${col} TEXT`);
   }
 
-  /** Upsert the curated catalog. Keeps enrichment, counters and verified notes. */
-  seed(records: Partial<Cologne>[] = JSON.parse(readFileSync(CATALOG_FILE, 'utf8'))): number {
+  /** Upsert the catalog files. Keeps enrichment, counters and verified notes. */
+  seed(records: Partial<Cologne>[] = [CATALOG_FILE, HOUSES_FILE, MARKET_FILE].flatMap((f) => JSON.parse(readFileSync(f, 'utf8')))): number {
     const stmt = this.db.prepare(`
       INSERT INTO colognes (id, name, brand, year, perfumer, concentration, gender, kind, clone_of,
         accords, top, heart, base, seasons, time, occasions, longevity, projection, price, size, sizes, reputation,
-        official_url, image_url)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        official_url, image_url, notes_source, scento_url)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET
         name=excluded.name, brand=excluded.brand, year=excluded.year, perfumer=excluded.perfumer,
         concentration=excluded.concentration, gender=excluded.gender, kind=excluded.kind, clone_of=excluded.clone_of,
@@ -182,7 +204,9 @@ export class Store {
         official_url=excluded.official_url, image_url=excluded.image_url,
         top=CASE WHEN colognes.notes_source='scento' THEN colognes.top ELSE excluded.top END,
         heart=CASE WHEN colognes.notes_source='scento' THEN colognes.heart ELSE excluded.heart END,
-        base=CASE WHEN colognes.notes_source='scento' THEN colognes.base ELSE excluded.base END`);
+        base=CASE WHEN colognes.notes_source='scento' THEN colognes.base ELSE excluded.base END,
+        notes_source=CASE WHEN colognes.notes_source='scento' THEN 'scento' ELSE excluded.notes_source END,
+        scento_url=COALESCE(colognes.scento_url, excluded.scento_url)`);
     this.db.exec('BEGIN');
     try {
       for (const c of records) {
@@ -192,7 +216,7 @@ export class Store {
           ...JSON_COLS.map((k) => JSON.stringify(c[k] ?? [])).slice(0, 5),
           c.time ?? null, JSON.stringify(c.occasions ?? []), c.longevity ?? null, c.projection ?? null,
           c.price ?? null, c.size ?? null, JSON.stringify(c.sizes ?? []), c.reputation ?? null,
-          c.officialUrl ?? null, c.imageUrl ?? null,
+          c.officialUrl ?? null, c.imageUrl ?? null, c.notesSource ?? 'curated', c.scentoUrl ?? null,
         );
         this.syncNotes(c.id!);
       }
@@ -215,15 +239,24 @@ export class Store {
     }
   }
 
-  /** Whole catalog in memory, for fuzzy search and similarity. */
-  all(): Cologne[] {
+  private byId() {
     // shortcut: full scan in memory is fine up to ~20k colognes; past that move search to FTS5 and precompute similarity.
-    this.cache ??= (this.db.prepare('SELECT * FROM colognes').all() as Row[]).map(fromRow);
+    this.cache ??= new Map((this.db.prepare('SELECT * FROM colognes').all() as Row[]).map((r) => [r.id as string, fromRow(r)]));
     return this.cache;
   }
 
+  /** Whole catalog in memory, for fuzzy search and similarity. */
+  all(): Cologne[] {
+    return [...this.byId().values()];
+  }
+
+  /** Reread one cologne after it changed, instead of all of them. */
+  private refresh(id: string) {
+    this.cache?.set(id, fromRow(this.db.prepare('SELECT * FROM colognes WHERE id = ?').get(id) as Row));
+  }
+
   get(id: string): Cologne | null {
-    return this.all().find((c) => c.id === id) ?? null;
+    return this.byId().get(id) ?? null;
   }
 
   list(f: ListFilters, page: number, limit: number) {
@@ -258,17 +291,19 @@ export class Store {
     if (!qt.length) return [];
     const out: { cologne: Cologne; score: number }[] = [];
     for (const c of pool) {
-      const nameT = tokens(`${c.name} ${c.brand}`);
-      const noteT = tokens([...c.accords, ...c.top, ...c.heart, ...c.base].join(' '));
-      const nameScore = matchScore(qt, nameT);
-      const score = Math.max(nameScore, matchScore(qt, noteT) * 0.6) + (c.kind === 'original' ? 0.01 : 0);
+      const w = wordsOf(c);
+      const nameScore = matchScore(qt, w.all);
+      // Among equal matches the shorter name wins: "Aventus" before "Aventus for Her".
+      const score = Math.max(nameScore, matchScore(qt, w.notes) * 0.6) + (c.kind === 'original' ? 0.01 : 0) + 0.05 / w.core;
       if (score >= 0.6) out.push({ cologne: c, score });
     }
     return out.sort((a, b) => b.score - a.score || b.cologne.views - a.cologne.views);
   }
 
   clonesOf(id: string) {
-    return this.all().filter((c) => c.cloneOf === id).sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+    // The well-known ones, which come with an opinion, before the long tail; then the cheapest.
+    return this.all().filter((c) => c.cloneOf === id)
+      .sort((a, b) => Number(!!b.reputation) - Number(!!a.reputation) || (a.price ?? 1e9) - (b.price ?? 1e9));
   }
 
   facets() {
@@ -289,7 +324,7 @@ export class Store {
   event(id: string, type: 'view' | 'save') {
     const col = type === 'view' ? 'views' : 'saves';
     const r = this.db.prepare(`UPDATE colognes SET ${col} = ${col} + 1 WHERE id = ?`).run(id);
-    const c = this.cache?.find((x) => x.id === id);
+    const c = this.cache?.get(id);
     if (c) c[col]++;
     return r.changes > 0;
   }
@@ -311,7 +346,7 @@ export class Store {
       e.description ?? null, e.family ?? null, e.scentoUrl ?? null, e.concentration ?? null, id,
     );
     if (hasNotes) this.syncNotes(id);
-    this.cache = null;
+    this.refresh(id);
   }
 
   markEnrichTried(id: string) {

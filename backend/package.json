@@ -11,7 +11,8 @@
     "start": "node src/server.ts",
     "test": "node --test --test-concurrency=1 \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "enrich": "node src/enrich.ts"
+    "enrich": "node src/enrich.ts",
+    "catalog": "node src/shops.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",

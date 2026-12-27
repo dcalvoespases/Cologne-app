@@ -1,20 +1,23 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { ErrorNotice } from '@/components/states';
 import { Button, Chip, CologneRow, Loading, Notice, Page, T, TextLink, contentStyle } from '@/components/ui';
 import { money } from '@/i18n';
 import { ApiError, api, type Card, type Facets } from '@/lib/api';
 import { useTheme } from '@/lib/store';
-import { SEASONS, radius, space, type Season } from '@/lib/theme';
+import { SEASONS, radius, space, type, type Season } from '@/lib/theme';
 
 const OCCASIONS = ['work', 'casual', 'date', 'night_out', 'formal', 'sport'] as const;
 const PRICES = [30, 60, 120, 250];
 const SORTS = ['name', 'newest', 'price', 'popular'] as const;
 
 interface Filters { kind?: 'original' | 'clone'; season?: Season; occasion?: string; maxPrice?: number; brand?: string; note?: string; sort: (typeof SORTS)[number] }
-const EMPTY: Filters = { sort: 'name' };
+const EMPTY: Filters = { sort: 'popular' };
+
+/** "Hermès" is found by typing "hermes". */
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function Browse() {
   const { t } = useTranslation();
@@ -25,6 +28,9 @@ export default function Browse() {
   const [res, setRes] = useState<{ for: string; items: Card[]; total: number; hasMore: boolean; error: string | null }>({ for: '', items: [], total: 0, hasMore: false, error: null });
   const [facets, setFacets] = useState<Facets | null>(null);
   const [picker, setPicker] = useState<'brand' | 'note' | null>(null);
+  const [find, setFind] = useState('');
+  const pick = (p: typeof picker) => { setFind(''); setPicker(p); };
+  const options = (picker === 'brand' ? facets?.brands : facets?.notes)?.filter((x) => plain(x.name).includes(plain(find)));
   const want = `${JSON.stringify(f)}|${page}|${nonce}`;
   const loading = res.for !== want;
 
@@ -64,8 +70,8 @@ export default function Browse() {
       <Row>{OCCASIONS.map((o) => <Chip key={o} label={t(`occasion.${o}`)} on={f.occasion === o} onPress={() => toggle('occasion', o)} />)}</Row>
       <Row>
         {PRICES.map((p) => <Chip key={p} label={t('browse.underPrice', { price: money(p) })} on={f.maxPrice === p} onPress={() => toggle('maxPrice', p)} />)}
-        <Chip label={f.brand ?? t('browse.brand')} on={!!f.brand} onPress={() => (f.brand ? set({ brand: undefined }) : setPicker('brand'))} />
-        <Chip label={f.note ?? t('browse.note')} on={!!f.note} onPress={() => (f.note ? set({ note: undefined }) : setPicker('note'))} />
+        <Chip label={f.brand ?? t('browse.brand')} on={!!f.brand} onPress={() => (f.brand ? set({ brand: undefined }) : pick('brand'))} />
+        <Chip label={f.note ?? t('browse.note')} on={!!f.note} onPress={() => (f.note ? set({ note: undefined }) : pick('note'))} />
       </Row>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -100,8 +106,18 @@ export default function Browse() {
             <T v="heading" accessibilityRole="header">{t(picker === 'brand' ? 'browse.pickBrand' : 'browse.pickNote')}</T>
             <Button kind="quiet" label={t('common.close')} onPress={() => setPicker(null)} />
           </View>
+          <TextInput
+            value={find}
+            onChangeText={setFind}
+            autoCorrect={false}
+            placeholder={t('browse.find')}
+            placeholderTextColor={c.muted}
+            accessibilityLabel={t('browse.find')}
+            style={[type.body, styles.fakeInput, { color: c.ink, borderColor: c.line, backgroundColor: c.surface }]}
+          />
           <FlatList
-            data={picker === 'brand' ? facets?.brands : facets?.notes}
+            data={options}
+            keyboardShouldPersistTaps="handled"
             keyExtractor={(x) => x.name}
             renderItem={({ item }) => (
               <Pressable

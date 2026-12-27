@@ -77,7 +77,7 @@ function Detail({ c: col }: { c: Cologne }) {
 
       {col.accords.length ? (
         <View style={{ marginTop: space.xl, gap: space.s }}>
-          <Swatch accords={col.accords} horizontal />
+          <Swatch accords={col.accords} />
           <T v="small" tone="muted">{col.accords.join(', ')}</T>
         </View>
       ) : null}
@@ -89,6 +89,8 @@ function Detail({ c: col }: { c: Cologne }) {
           <T v="small" tone="muted">{t('cologne.cloneNote')}</T>
         </View>
       ) : null}
+
+      {col.kind === 'clone' && !col.original ? <T v="small" tone="muted" style={{ marginTop: space.xl }}>{t('cologne.cloneUnknown', { brand: col.brand })}</T> : null}
 
       <View style={styles.actions}>
         <Toggle on={entry?.status === 'owned'} label={t(entry?.status === 'owned' ? 'cologne.owned' : 'cologne.own')} onPress={() => toggle('owned')} />
@@ -108,7 +110,7 @@ function Detail({ c: col }: { c: Cologne }) {
         <View onLayout={(e) => setDrydownY(e.nativeEvent.layout.y)}>
           <Section title={t('cologne.drydown')}>
             <Drydown scrollY={scrollY} originY={drydownY} top={col.top} heart={col.heart} base={col.base} />
-            <T v="small" tone="muted" style={{ marginTop: space.l }}>{t(col.notesSource === 'scento' ? 'cologne.notesVerified' : 'cologne.notesCurated')}</T>
+            <T v="small" tone="muted" style={{ marginTop: space.l }}>{t({ scento: 'cologne.notesVerified', brand: 'cologne.notesBrand', curated: 'cologne.notesCurated' }[col.notesSource])}</T>
           </Section>
         </View>
       ) : null}
@@ -133,7 +135,7 @@ function Detail({ c: col }: { c: Cologne }) {
 
       <View onLayout={(e) => { buyY.current = e.nativeEvent.layout.y; }}>
         <Section title={t('cologne.price')}>
-          {col.price ? <Stat value={money(col.price)} label={t('cologne.approx', { size: col.size })} /> : null}
+          {col.price ? <Stat value={money(col.price)} label={col.size ? t('cologne.approx', { size: col.size }) : t('cologne.approxAny')} /> : null}
           {col.sizes.length ? <T v="small" tone="muted">{t('cologne.sizes', { sizes: col.sizes.join(' · ') })}</T> : null}
           <View>
             {col.buy.map((b) => (

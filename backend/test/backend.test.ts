@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 process.env.SCENTO_ENABLED = 'false'; // tests never call the network
-const { Store } = await import('../src/db.ts');
+const { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, Store } = await import('../src/db.ts');
 const { matchScore, normalize, tokens } = await import('../src/text.ts');
 const { currentSeason, insights, similar } = await import('../src/recommend.ts');
 const { matchPhoto } = await import('../src/identify.ts');
@@ -26,15 +26,18 @@ test('text: accents, case and typos', () => {
   assert.equal(matchScore(tokens('xyz'), tokens('Sauvage')), 0);
 });
 
-test('catalog: seeded and every clone points at an existing original', () => {
+test('catalog: seeded and clones that name their original point at an existing one', () => {
   const all = store.all();
-  assert.ok(all.length >= 90);
-  for (const c of all.filter((x) => x.kind === 'clone')) assert.ok(store.get(c.cloneOf!), `${c.id} -> ${c.cloneOf}`);
+  assert.ok(all.length >= 14000);
+  const files = [CATALOG_FILE, HOUSES_FILE, MARKET_FILE].flatMap((x) => JSON.parse(readFileSync(x, 'utf8')) as { id: string }[]);
+  assert.equal(all.length, files.length, 'two entries share an id');
+  for (const c of all.filter((x) => x.cloneOf)) assert.ok(store.get(c.cloneOf!), `${c.id} -> ${c.cloneOf}`);
 });
 
 test('search: typos and missing accents find the right cologne', () => {
   assert.equal(store.search('sauvge')[0].cologne.brand, 'Dior');
-  assert.equal(store.search('egoiste')[0].cologne.id, 'chanel-egoiste-platinum');
+  assert.equal(store.search('egoiste')[0].cologne.id, 'chanel-egoiste');
+  assert.equal(store.search('sauvage')[0].cologne.name, 'Sauvage');
   assert.equal(store.search('bleu chanel')[0].cologne.id, 'chanel-bleu-de-chanel-edp');
   assert.equal(store.search('').length, 0);
 });
@@ -101,7 +104,17 @@ test('identify: looks help when the label says little, and a guess is never call
   assert.equal(bare.candidates[0].cologne.id, 'paco-rabanne-invictus');
   assert.ok(bare.confident);
   assert.equal(read('VERSACE', { 'versace-pour-homme': 0.6 }).confident, false);
-  assert.equal(read("L'INTERDIT GIVENCHY EAU DE PARFUM", { 'givenchy-gentleman-edp': 0.7 }).confident, false);
+  assert.equal(read('UNHEARDOF GIVENCHY EAU DE PARFUM', { 'givenchy-gentleman-edp': 0.7 }).confident, false);
+  assert.equal(read("L'INTERDIT GIVENCHY EAU DE PARFUM", { 'givenchy-gentleman-edp': 0.7 }).candidates[0].cologne.id, 'givenchy-l-interdit');
+  // The longer name on the label wins over the shorter one's picture; without the extra word it doesn't.
+  const pura = read('ACQUA DI PARMA COLONIA PURA', { 'acqua-di-parma-colonia': 0.9 });
+  assert.equal(pura.candidates[0].cologne.id, 'acqua-di-parma-colonia-pura');
+  assert.equal(pura.confident, true);
+  assert.equal(read('ACQUA DI PARMA COLONIA', { 'acqua-di-parma-colonia': 0.9 }).candidates[0].cologne.id, 'acqua-di-parma-colonia');
+  assert.equal(read('DOLCE&GABBANA the one', { 'dg-the-one-edp': 0.9 }).candidates[0].cologne.id, 'dg-the-one-edp');
+  assert.equal(read('d L 1 D 0 1 N s Q 1').confident, false); // stray letters are not "D.S."
+  assert.equal(read('LEGEND EAU DE TOILETTE', { 'beardo-legend': 0.7 }).confident, false); // more than one house has a Legend
+  assert.equal(read('MONTBLANC LEGEND', { 'montblanc-legend': 0.7 }).confident, true);
   assert.ok(read('VERSACE').candidates.length > 1); // brand only: offer that brand's colognes
 });
 
