@@ -26,16 +26,16 @@ export function seasonFor(d = new Date(), hemisphere: 'north' | 'south' = 'north
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 export const radius = { s: 6, m: 10 } as const;
 
-export const fonts = { regular: 'FamiljenGrotesk_400Regular', medium: 'FamiljenGrotesk_500Medium' } as const;
+export const fonts = { regular: 'FamiljenGrotesk_400Regular', bold: 'FamiljenGrotesk_700Bold' } as const;
 
 // One family, two weights. Tracking only on display sizes.
 export const type: Record<'display' | 'title' | 'heading' | 'body' | 'small' | 'number', TextStyle> = {
-  display: { fontFamily: fonts.medium, fontSize: 64, lineHeight: 64, letterSpacing: -1.3 },
-  title: { fontFamily: fonts.medium, fontSize: 34, lineHeight: 38 },
-  heading: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 26 },
+  display: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 62, letterSpacing: -1.3 },
+  title: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 41 },
+  heading: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 27 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
-  small: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
-  number: { fontFamily: fonts.medium, fontSize: 40, lineHeight: 44, fontVariant: ['tabular-nums'] },
+  small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19 },
+  number: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, fontVariant: ['tabular-nums'] },
 };
 
 // Flat colors for accords, so a cologne can be "seen" without a photo.
@@ -54,6 +54,31 @@ export function accordColor(name: string): string {
   let h = 0;
   for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return `hsl(${h}, 22%, 62%)`;
+}
+
+/**
+ * Six plain smells that every accord belongs to. The card color says which one, so color always means smell.
+ * All six keep the dark ink above 4.5:1.
+ */
+export const FAMILIES = {
+  fresh: { color: '#62D0D3', accords: ['citrus', 'fresh', 'aquatic', 'green', 'aromatic', 'lavender', 'fresh spicy', 'salty', 'mineral', 'metallic', 'fougere', 'musky'] },
+  floral: { color: '#F8A5C6', accords: ['floral', 'iris', 'violet', 'powdery'] },
+  fruity: { color: '#C6A4F5', accords: ['fruity', 'coconut'] },
+  sweet: { color: '#FFD152', accords: ['vanilla', 'sweet', 'almond', 'honey', 'coffee', 'chestnut', 'boozy', 'rum'] },
+  warm: { color: '#FF9350', accords: ['warm spicy', 'amber', 'cinnamon', 'cumin', 'incense', 'tobacco'] },
+  woody: { color: '#93CC6E', accords: ['woody', 'oud', 'vetiver', 'patchouli', 'mossy', 'earthy', 'leather', 'smoky', 'animalic'] },
+} as const;
+export type Family = keyof typeof FAMILIES;
+export const FAMILY_NAMES = Object.keys(FAMILIES) as Family[];
+
+/** The family of the strongest accord we know. */
+export function familyOf(accords: string[]): Family | null {
+  for (const a of accords) {
+    const k = a.toLowerCase();
+    const f = FAMILY_NAMES.find((n) => (FAMILIES[n].accords as readonly string[]).includes(k));
+    if (f) return f;
+  }
+  return null;
 }
 
 export const ease = [0.22, 1, 0.36, 1] as const; // expo out

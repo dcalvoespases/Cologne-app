@@ -2,14 +2,14 @@ import { Image } from 'expo-image';
 import { Link, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottleIcon } from '@/components/icons';
 import { pictureUrl, type Card } from '@/lib/api';
-import { money } from '@/i18n';
+import { money, smells } from '@/i18n';
 import { useTheme } from '@/lib/store';
-import { accordColor, ease, radius, space, type } from '@/lib/theme';
+import { FAMILIES, ease, familyOf, fonts, radius, space, type } from '@/lib/theme';
 
 type Tone = 'ink' | 'muted' | 'accent';
 
@@ -48,6 +48,11 @@ export function usePress(to = 0.97) {
 
 export const contentStyle: ViewStyle = { paddingHorizontal: space.xl, width: '100%', maxWidth: 640, alignSelf: 'center' };
 
+/** Width of one of two columns inside the page, with a space.m gap. */
+export function useHalf() {
+  return (Math.min(useWindowDimensions().width, 640) - 2 * space.xl - space.m) / 2;
+}
+
 export function Button({ label, onPress, kind = 'primary', disabled, busy, style, accessibilityHint }: {
   label: string; onPress?: () => void; kind?: 'primary' | 'secondary' | 'quiet'; disabled?: boolean; busy?: boolean;
   style?: StyleProp<ViewStyle>; accessibilityHint?: string;
@@ -77,19 +82,20 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
         ];
       }}>
       <Animated.View style={[styles.button, { backgroundColor: bg, borderColor: kind === 'secondary' ? c.line : 'transparent' }, kind === 'quiet' && styles.quiet, press.style]}>
-        {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} style={[type.small, { color: fg, fontSize: 15 }]}>{label}</Text>}
+        {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} style={[type.body, { fontFamily: fonts.bold, color: fg }]}>{label}</Text>}
       </Animated.View>
     </Pressable>
   );
 }
 
 /** A filter control. Pills are only for things you can tap. */
-export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+export function Chip({ label, on, onPress, a11yLabel }: { label: string; on: boolean; onPress: () => void; a11yLabel?: string }) {
   const { c } = useTheme();
   const press = usePress(0.94);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={a11yLabel ?? label}
       accessibilityState={{ selected: on }}
       onPress={onPress}
       onPressIn={press.onPressIn}
@@ -113,7 +119,7 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)} hitSlop={8} style={styles.segment}>
-            <Text style={[type.body, { fontFamily: type.small.fontFamily, color: on ? c.ink : c.muted }]}>{o.label}</Text>
+            <Text style={[type.body, { fontFamily: fonts.bold, color: on ? c.ink : c.muted }]}>{o.label}</Text>
             <View style={{ height: 2, marginTop: 6, backgroundColor: on ? c.accent : 'transparent' }} />
           </Pressable>
         );
@@ -122,30 +128,59 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
   );
 }
 
-/** The cologne's accords as flat bands of color. */
-export function Swatch({ accords }: { accords: string[] }) {
-  const list = accords.slice(0, 4);
+/**
+ * What the bottle looks like; a drawn bottle in its accord colors when there is no picture or no connection.
+ * Pictures come without their white background: small ones get it back, `onColor` ones stand on the card.
+ */
+export function Picture({ item, size = 56, onColor }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number; onColor?: boolean }) {
+  const { c } = useTheme();
+  const [failed, setFailed] = useState(false);
+  const missing = failed || item.picture === false;
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ flexDirection: 'row', width: '100%', height: 10, borderRadius: radius.s, overflow: 'hidden' }}>
-      {list.map((a, i) => <View key={a + i} style={{ flex: list.length - i + 1, backgroundColor: accordColor(a) }} />)}
+    <View style={[{ width: size, height: size, borderRadius: radius.s, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, !onColor && { backgroundColor: c.surface }]}>
+      {missing
+        ? <BottleIcon id={item.id} accords={item.accords} size={size} bare={onColor} />
+        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="cover" accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
     </View>
   );
 }
 
-/** What the bottle looks like; a drawn bottle in its accord colors when there is no picture or no connection. */
-export function Picture({ item, size = 56 }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number }) {
-  const [failed, setFailed] = useState(false);
-  const missing = failed || item.picture === false;
-  return (
-    <View style={{ width: size, height: size, borderRadius: radius.s, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      {missing
-        ? <BottleIcon id={item.id} accords={item.accords} size={size} />
-        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="cover" accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
-    </View>
+/**
+ * A cologne as a flat color card: the color is its smell family, the bottle is the only picture.
+ * `tile`: half width, for two columns.
+ */
+export function CologneCard({ item, detail, tile }: { item: Card; detail?: string; tile?: boolean }) {
+  const { t } = useTranslation();
+  const { c } = useTheme();
+  const press = usePress(0.98);
+  const half = useHalf();
+  const narrow = half < 150; // the smallest phones
+  const family = familyOf(item.accords);
+  const smell = smells(item.accords, 2);
+  const line = detail ?? smell.charAt(0).toUpperCase() + smell.slice(1);
+  const card = (
+    <Link href={`/cologne/${item.id}` as Href} asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={[item.name, item.brand, family && t(`family.${family}`), line].filter(Boolean).join(', ')}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={{ flexGrow: 1, borderRadius: radius.m }}>
+        <Animated.View style={[tile ? styles.cardTile : styles.card, { backgroundColor: family ? FAMILIES[family].color : c.accentSoft }, press.style]}>
+          {tile ? <Picture item={item} size={112} onColor /> : null}
+          <View style={tile ? { alignSelf: 'stretch', gap: 2 } : { flex: 1, justifyContent: 'space-between', gap: space.l }}>
+            <T v="small" numberOfLines={1}>{item.brand}</T>
+            <View style={{ gap: space.xs }}>
+              <T v="heading" style={tile ? { fontSize: 18, lineHeight: 22 } : narrow ? { fontSize: 23, lineHeight: 27 } : { fontSize: 28, lineHeight: 33 }} numberOfLines={tile ? 2 : 3}>{item.name}</T>
+              {line ? <T v="small" numberOfLines={tile ? 1 : 2}>{line}</T> : null}
+            </View>
+          </View>
+          {tile ? null : <Picture item={item} size={narrow ? 104 : 136} onColor />}
+        </Animated.View>
+      </Pressable>
+    </Link>
   );
+  return tile ? <View style={{ width: half }}>{card}</View> : card;
 }
 
 export function CologneRow({ item, detail, right }: { item: Card; detail?: ReactNode; right?: ReactNode }) {
@@ -163,10 +198,10 @@ export function CologneRow({ item, detail, right }: { item: Card; detail?: React
         <Animated.View style={[styles.row, press.style]}>
           <Picture item={item} />
           <View style={{ flex: 1, gap: 2 }}>
-            <T v="body" style={{ fontFamily: type.small.fontFamily }} numberOfLines={2}>{item.name}</T>
+            <T v="body" style={{ fontFamily: fonts.bold }} numberOfLines={2}>{item.name}</T>
             <T v="small" tone="muted" numberOfLines={1}>
               {item.brand}
-              {item.kind === 'clone' ? <Text style={{ color: c.accentText }}>{`  ${t('cologne.clone')}`}</Text> : null}
+              {item.kind === 'clone' && !detail ? <Text style={{ color: c.accentText }}>{`  ${t('cologne.clone')}`}</Text> : null}
             </T>
             {detail ? <T v="small" tone="muted" numberOfLines={2}>{detail}</T> : null}
           </View>
@@ -192,7 +227,7 @@ export function Section({ title, action, children, style }: { title: string; act
 export function TextLink({ label, href, onPress }: { label: string; href?: Href; onPress?: () => void }) {
   const inner = (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={10} style={styles.textLink}>
-      <T v="small" tone="accent">{label}</T>
+      <T v="small" tone="accent" style={{ fontFamily: fonts.bold }}>{label}</T>
     </Pressable>
   );
   return href ? <Link href={href} asChild>{inner}</Link> : inner;
@@ -248,10 +283,12 @@ export function NumberField({ label, value, onChange }: { label: string; value?:
 }
 
 const styles = StyleSheet.create({
+  card: { minHeight: 176, flexDirection: 'row', alignItems: 'stretch', gap: space.m, padding: space.l, borderRadius: radius.m },
+  cardTile: { flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: space.m, padding: space.m, paddingTop: space.l, borderRadius: radius.m },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: space.m, paddingVertical: space.s },
   wrap: Platform.OS === 'web' ? ({ textWrap: 'pretty' } as TextStyle) : {},
   balance: Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {},
-  button: { minHeight: 48, paddingHorizontal: space.xl, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  button: { minHeight: 52, paddingHorizontal: space.xl, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   quiet: { paddingHorizontal: space.s, minHeight: 44 },
   chip: { minHeight: 36, paddingHorizontal: space.m, borderRadius: 18, borderWidth: 1, justifyContent: 'center' },
   segmented: { flexDirection: 'row', gap: space.xl },

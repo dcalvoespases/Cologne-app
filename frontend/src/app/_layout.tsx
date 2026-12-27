@@ -1,4 +1,4 @@
-import { FamiljenGrotesk_400Regular, FamiljenGrotesk_500Medium, useFonts } from '@expo-google-fonts/familjen-grotesk';
+import { FamiljenGrotesk_400Regular, FamiljenGrotesk_700Bold, useFonts } from '@expo-google-fonts/familjen-grotesk';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -12,7 +12,7 @@ SplashScreen.preventAutoHideAsync();
 function Root() {
   const { ready, settings } = useStore();
   const { c } = useTheme();
-  const [fontsLoaded, fontError] = useFonts({ FamiljenGrotesk_400Regular, FamiljenGrotesk_500Medium });
+  const [fontsLoaded, fontError] = useFonts({ FamiljenGrotesk_400Regular, FamiljenGrotesk_700Bold });
 
   useEffect(() => { setLanguage(settings.language); }, [settings.language]);
   useEffect(() => { if (ready && (fontsLoaded || fontError)) SplashScreen.hideAsync(); }, [ready, fontsLoaded, fontError]);

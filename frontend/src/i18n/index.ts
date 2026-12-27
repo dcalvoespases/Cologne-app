@@ -30,8 +30,9 @@ export function setLanguage(code: string | null) {
 export const money = (n: number, lang = i18n.language) =>
   new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 
-export const longDate = (d: Date, lang = i18n.language) =>
-  new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+/** What a cologne smells of in everyday words: "warm spicy" reads "cinnamon and cloves". */
+export const smells = (accords: string[], max = 3) =>
+  accords.slice(0, max).map((a) => i18n.t(`accord.${a.toLowerCase()}`, { defaultValue: a.toLowerCase() })).join(', ');
 
 export const shortDate = (iso: string, lang = i18n.language) =>
   new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));

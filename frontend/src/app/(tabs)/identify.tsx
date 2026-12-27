@@ -65,7 +65,6 @@ export default function Identify() {
           <Button label={t('identify.take')} onPress={() => pick(true)} busy={st.s === 'reading'} style={{ flexGrow: 1, minWidth: 150 }} />
           <Button kind="secondary" label={t('identify.choose')} onPress={() => pick(false)} disabled={st.s === 'reading'} style={{ flexGrow: 1, minWidth: 150 }} />
         </View>
-        <T v="small" tone="muted">{t('identify.tips')}</T>
         {denied ? <T v="small" tone="accent" accessibilityLiveRegion="assertive">{t('identify.cameraDenied')}</T> : null}
 
         {'uri' in st && st.uri ? (

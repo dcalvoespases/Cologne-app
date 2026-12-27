@@ -1,102 +1,61 @@
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { ErrorNotice } from '@/components/states';
-import { Button, CologneRow, Loading, Page, Section, Stat, T, TextLink, contentStyle } from '@/components/ui';
-import { longDate } from '@/i18n';
-import { api, type Reason } from '@/lib/api';
+import { Button, CologneCard, Loading, Page, Section, T, TextLink, contentStyle } from '@/components/ui';
+import { api } from '@/lib/api';
 import { useStore, useTheme } from '@/lib/store';
-import { SEASONS, space } from '@/lib/theme';
+import { familyOf, space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
 
 export default function Home() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { ids } = useStore();
   const { season } = useTheme();
   const reduce = useReducedMotion();
+  const { width } = useWindowDimensions();
   const owned = ids('owned');
   const saved = [...ids('saved'), ...ids('wishlist')];
-  const key = owned.join() + '|' + saved.join();
-  const insights = useAsync(() => api.insights(owned, saved, season), `${key}|${season}`);
-  const news = useAsync(() => api.news(), 'news');
+  const insights = useAsync(() => api.insights(owned, saved, season), `${owned.join()}|${saved.join()}|${season}`);
 
-  const reason = (r: Reason) => {
-    if (r.type === 'similar' && r.toName) {
-      return r.shared?.length ? t('home.reasonSimilar', { name: r.toName, notes: r.shared.join(', ').toLowerCase() }) : t('home.reasonSimilarNoNotes', { name: r.toName });
-    }
-    return t('home.reasonSeason', { season: t(`season.the.${r.season}`) });
-  };
+  // The best five, but no more than two of the same smell while there are others.
+  const recs = insights.data?.recommendations ?? [];
+  const nth = (i: number) => recs.slice(0, i).filter((r) => familyOf(r.cologne.accords) === familyOf(recs[i].cologne.accords)).length;
+  const picks = [...recs.filter((_, i) => nth(i) < 2), ...recs.filter((_, i) => nth(i) >= 2)].slice(0, 5);
 
-  const gaps = insights.data?.gaps.seasons;
-  const currentGap = gaps?.find((g) => g.season === season && g.suggestion);
+  const lines = [t('home.headline'), t(`season.this.${season}`)];
+  // As big as the longest line allows; long languages wrap instead of shrinking away.
+  const size = Math.max(46, Math.min(84, (Math.min(width, 640) - 2 * space.xl) / (0.5 * Math.max(...lines.map((l) => l.length)))));
+  const headline = { fontSize: size, lineHeight: size * 0.98 };
 
   return (
     <Page>
       <ScrollView contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.s }}>
-          <T v="small" tone="muted" style={{ textTransform: 'none' }}>{longDate(new Date(), i18n.language)}</T>
+        <View style={{ alignSelf: 'flex-end', marginTop: space.s }}>
           <TextLink label={t('common.settings')} href={'/settings' as Href} />
         </View>
 
-        <Animated.View entering={reduce ? undefined : FadeInDown.duration(700)} style={{ marginTop: space.xxl, gap: space.m }}>
-          <T v="display" tone="accent" accessibilityRole="header">{t(`season.${season}`)}</T>
-          <T tone="muted" style={{ maxWidth: 420 }}>{t(`season.blurb.${season}`)}</T>
+        <Animated.View entering={reduce ? undefined : FadeInDown.duration(700)} style={{ marginTop: space.xl, gap: space.l }}>
+          <View accessible accessibilityRole="header" accessibilityLabel={lines.join(' ')}>
+            <T v="display" style={headline}>{lines[0]}</T>
+            <T v="display" tone="accent" style={headline}>{lines[1]}</T>
+          </View>
+          <T style={{ fontSize: 18, lineHeight: 26 }}>{t(`season.blurb.${season}`)}</T>
         </Animated.View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: space.xxl }}>
-          <Button label={t('home.identify')} onPress={() => router.push('/identify')} style={{ flexGrow: 1, minWidth: 190 }} />
-          <Button kind="secondary" label={t('home.search')} onPress={() => router.push('/search')} style={{ flexGrow: 1, minWidth: 110 }} />
+        <View style={{ gap: space.s, marginTop: space.xl }}>
+          <Button label={t('home.identify')} onPress={() => router.push('/identify')} />
+          <Button kind="quiet" label={t('home.search')} onPress={() => router.push('/search')} />
         </View>
 
-        <Section title={t('home.wardrobe')}>
-          {owned.length === 0 ? (
-            <T tone="muted">{t('home.wardrobeEmpty')}</T>
-          ) : gaps ? (
-            <Animated.View entering={reduce ? undefined : FadeIn.duration(400)} style={{ flexDirection: 'row', gap: space.m }}>
-              {SEASONS.map((s) => {
-                const g = gaps.find((x) => x.season === s)!;
-                return <Stat key={s} value={String(g.owned.length)} label={t(`season.${s}`)} faded={!g.owned.length} />;
-              })}
-            </Animated.View>
-          ) : null}
-          {owned.length > 0 && currentGap?.suggestion ? (
-            <TextLink
-              label={t('home.fill', { season: t(`season.the.${season}`), name: currentGap.suggestion.name })}
-              href={`/cologne/${currentGap.suggestion.id}` as Href}
-            />
-          ) : null}
-        </Section>
-
-        <Section title={t('home.forSeason', { when: t(`season.this.${season}`) })}>
+        <Section title={t('home.picks')} style={{ marginTop: space.xxl }}>
           {insights.loading && !insights.data ? <Loading /> : null}
           {insights.error && !insights.data ? <ErrorNotice code={insights.error} onRetry={insights.reload} /> : null}
-          <View>
-            {insights.data?.recommendations.slice(0, 6).map((r) => (
-              <CologneRow
-                key={r.cologne.id}
-                item={r.cologne}
-                detail={reason(r.reason) + (r.cheaperClone ? ` · ${t('home.cloneFrom')}` : '')}
-              />
-            ))}
-          </View>
+          {picks.map(({ cologne, reason }) => (
+            <CologneCard key={cologne.id} item={cologne} detail={reason.type === 'similar' && reason.toName ? t('home.like', { name: reason.toName }) : undefined} />
+          ))}
         </Section>
-
-        {insights.data?.dupes.length ? (
-          <Section title={t('home.cheaper')}>
-            <View>
-              {insights.data.dupes.slice(0, 4).map((d) => (
-                <CologneRow key={d.cologne.id} item={d.cologne} detail={t('home.cheaperOf', { name: d.originalName })} />
-              ))}
-            </View>
-          </Section>
-        ) : null}
-
-        {news.data?.trending.length ? (
-          <Section title={t('home.trending')} action={<TextLink label={t('common.seeAll')} href="/news" />}>
-            <View>{news.data.trending.slice(0, 4).map((c) => <CologneRow key={c.id} item={c} />)}</View>
-          </Section>
-        ) : null}
       </ScrollView>
     </Page>
   );

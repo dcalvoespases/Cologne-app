@@ -26,12 +26,13 @@ export interface Settings {
   themeMode: 'auto' | Season;
   hemisphere: 'north' | 'south';
   spendingCap: number | null;
+  expert: boolean; // show the notes, scores and gaps that enthusiasts look for
 }
 
 interface State { entries: Record<string, Entry>; settings: Settings }
 
 const KEY = 'cologne-app/v1';
-const DEFAULT: State = { entries: {}, settings: { language: 'en', themeMode: 'auto', hemisphere: 'north', spendingCap: null } };
+const DEFAULT: State = { entries: {}, settings: { language: 'en', themeMode: 'auto', hemisphere: 'north', spendingCap: null, expert: false } };
 
 interface Ctx extends State {
   ready: boolean;

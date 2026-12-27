@@ -14,7 +14,7 @@ export default function Settings() {
   return (
     <Page enter>
       <ScrollView contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}>
-        <View style={{ alignSelf: 'flex-start', marginTop: space.s }}>
+        <View style={{ alignSelf: 'flex-start', marginTop: space.s, marginLeft: -space.s }}>
           <Button kind="quiet" label={`← ${t('common.back')}`} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         </View>
         <T v="title" accessibilityRole="header" style={{ marginTop: space.l }}>{t('settings.title')}</T>
@@ -24,6 +24,14 @@ export default function Settings() {
             <Chip label={t('settings.followPhone')} on={settings.language === null} onPress={() => setSettings({ language: null })} />
             {LANGUAGES.map((l) => <Chip key={l.code} label={l.name} on={settings.language === l.code} onPress={() => setSettings({ language: l.code })} />)}
           </View>
+        </Section>
+
+        <Section title={t('settings.detail')}>
+          <View style={{ flexDirection: 'row', gap: space.s }}>
+            <Chip label={t('view.simple')} on={!settings.expert} onPress={() => setSettings({ expert: false })} />
+            <Chip label={t('view.expert')} on={settings.expert} onPress={() => setSettings({ expert: true })} />
+          </View>
+          <T v="small" tone="muted">{t('settings.detailBody')}</T>
         </Section>
 
         <Section title={t('settings.color')}>

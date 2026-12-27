@@ -6,7 +6,7 @@ import { ErrorNotice } from '@/components/states';
 import { Button, CologneRow, Loading, Notice, Page, Section, T, contentStyle } from '@/components/ui';
 import { ApiError, api, type Card } from '@/lib/api';
 import { useTheme } from '@/lib/store';
-import { radius, space, type } from '@/lib/theme';
+import { fonts, radius, space, type } from '@/lib/theme';
 
 type Remote = { name: string; house: string; family: string | null };
 
@@ -93,8 +93,8 @@ export default function Search() {
                   onPress={() => add(m)}
                   style={({ pressed }) => [styles.remote, pressed && { opacity: 0.6 }]}>
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontFamily: type.small.fontFamily }}>{m.name}</T>
-                    <T v="small" tone="muted">{m.house}{m.family ? ` · ${m.family}` : ''}</T>
+                    <T style={{ fontFamily: fonts.bold }}>{m.name}</T>
+                    <T v="small" tone="muted">{m.house}</T>
                   </View>
                   <T v="small" tone="accent">{adding === m.name ? t('search.adding') : '+'}</T>
                 </Pressable>
