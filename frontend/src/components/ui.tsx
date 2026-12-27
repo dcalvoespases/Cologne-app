@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottleIcon } from '@/components/icons';
 import { pictureUrl, type Card } from '@/lib/api';
 import { money } from '@/i18n';
 import { useTheme } from '@/lib/store';
@@ -14,7 +15,7 @@ type Tone = 'ink' | 'muted' | 'accent';
 
 export function T({ v = 'body', tone = 'ink', style, ...p }: TextProps & { v?: keyof typeof type; tone?: Tone }) {
   const { c } = useTheme();
-  return <Text {...p} style={[type[v], { color: c[tone] }, v === 'display' || v === 'title' || v === 'heading' ? styles.balance : styles.wrap, style]} />;
+  return <Text {...p} style={[type[v], { color: tone === 'accent' ? c.accentText : c[tone] }, v === 'display' || v === 'title' || v === 'heading' ? styles.balance : styles.wrap, style]} />;
 }
 
 /**
@@ -53,7 +54,7 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
 }) {
   const { c } = useTheme();
   const bg = kind === 'primary' ? c.accent : 'transparent';
-  const fg = kind === 'primary' ? c.accentInk : kind === 'secondary' ? c.ink : c.accent;
+  const fg = kind === 'primary' ? c.accentInk : kind === 'secondary' ? c.ink : c.accentText;
   const press = usePress();
   return (
     <Pressable
@@ -71,7 +72,7 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
           { borderRadius: radius.s, opacity: disabled ? 0.45 : 1 },
           webEase,
           hovered && !disabled && !pressed && { transform: [{ translateY: -1 }] },
-          focused && Platform.OS === 'web' && { outlineColor: c.accent, outlineWidth: 2, outlineOffset: 3, outlineStyle: 'solid' } as ViewStyle,
+          focused && Platform.OS === 'web' && { outlineColor: c.accentText, outlineWidth: 2, outlineOffset: 3, outlineStyle: 'solid' } as ViewStyle,
           style,
         ];
       }}>
@@ -95,7 +96,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
       onPressOut={press.onPressOut}
       hitSlop={6}
       style={(s) => [{ borderRadius: 18 },
-        (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accent, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid' } as ViewStyle]}>
+        (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accentText, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid' } as ViewStyle]}>
       <Animated.View style={[styles.chip, { backgroundColor: on ? c.ink : c.surface, borderColor: on ? c.ink : c.line }, press.style]}>
         <Text numberOfLines={1} style={[type.small, { color: on ? c.bg : c.ink }]}>{label}</Text>
       </Animated.View>
@@ -122,26 +123,27 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
 }
 
 /** The cologne's accords as flat bands of color. */
-export function Swatch({ accords, size = 44, horizontal, style }: { accords: string[]; size?: number; horizontal?: boolean; style?: StyleProp<ViewStyle> }) {
-  const list = accords.length ? accords.slice(0, 4) : ['unknown'];
+export function Swatch({ accords }: { accords: string[] }) {
+  const list = accords.slice(0, 4);
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ flexDirection: horizontal ? 'row' : 'column', width: horizontal ? '100%' : size * 0.62, height: horizontal ? 10 : size, borderRadius: radius.s, overflow: 'hidden' }, style]}>
+      style={{ flexDirection: 'row', width: '100%', height: 10, borderRadius: radius.s, overflow: 'hidden' }}>
       {list.map((a, i) => <View key={a + i} style={{ flex: list.length - i + 1, backgroundColor: accordColor(a) }} />)}
     </View>
   );
 }
 
-/** What the bottle looks like; its accord colors when there is no picture or no connection. */
-export function Picture({ item, size = 56 }: { item: Pick<Card, 'id' | 'accords'>; size?: number }) {
-  const [missing, setMissing] = useState(false);
+/** What the bottle looks like; a drawn bottle in its accord colors when there is no picture or no connection. */
+export function Picture({ item, size = 56 }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  const missing = failed || item.picture === false;
   return (
     <View style={{ width: size, height: size, borderRadius: radius.s, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
       {missing
-        ? <Swatch accords={item.accords} size={size * 0.8} />
-        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setMissing(true)} contentFit="cover" accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
+        ? <BottleIcon id={item.id} accords={item.accords} size={size} />
+        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="cover" accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
     </View>
   );
 }
@@ -164,7 +166,7 @@ export function CologneRow({ item, detail, right }: { item: Card; detail?: React
             <T v="body" style={{ fontFamily: type.small.fontFamily }} numberOfLines={2}>{item.name}</T>
             <T v="small" tone="muted" numberOfLines={1}>
               {item.brand}
-              {item.kind === 'clone' ? <Text style={{ color: c.accent }}>{`  ${t('cologne.clone')}`}</Text> : null}
+              {item.kind === 'clone' ? <Text style={{ color: c.accentText }}>{`  ${t('cologne.clone')}`}</Text> : null}
             </T>
             {detail ? <T v="small" tone="muted" numberOfLines={2}>{detail}</T> : null}
           </View>

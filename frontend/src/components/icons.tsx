@@ -1,7 +1,39 @@
 import type { ReactNode } from 'react';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import { useTheme } from '@/lib/store';
+import { accordColor } from '@/lib/theme';
 
 export type TabIconName = 'today' | 'browse' | 'identify' | 'collection' | 'news';
+
+// Body of the bottle: width, height, corner. A cologne always gets the same one.
+const BOTTLES = [[26, 32, 4], [32, 28, 9], [20, 34, 3], [30, 30, 15]] as const;
+
+/** A drawn bottle for colognes without a picture: the liquid shows its accords, the strongest one on top. */
+export function BottleIcon({ id, accords, size }: { id: string; accords: string[]; size: number }) {
+  const { c } = useTheme();
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const [w, h, r] = BOTTLES[hash % BOTTLES.length];
+  const x = (56 - w) / 2, y = 50 - h;
+  const bands = accords.slice(0, 4);
+  // Bands of 5, 4, 3, 2 parts, like the accords bar on the cologne page: how many parts come before band i.
+  const before = (i: number) => i * (bands.length + 1) - (i * (i - 1)) / 2;
+  const part = h / Math.max(1, before(bands.length));
+  const clip = `bottle-${id}`;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 56 56" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Defs><ClipPath id={clip}><Rect x={x} y={y} width={w} height={h} rx={r} /></ClipPath></Defs>
+      <Rect width={56} height={56} fill={c.surface} />
+      <G clipPath={`url(#${clip})`}>
+        <Rect x={x} y={y} width={w} height={h} fill={c.accentSoft} />
+        {bands.map((a, i) => <Rect key={a} x={x} y={y + before(i) * part} width={w} height={h} fill={accordColor(a)} />)}
+      </G>
+      <Rect x={x} y={y} width={w} height={h} rx={r} fill="none" stroke={c.ink} strokeWidth={1.6} />
+      <Rect x={25} y={y - 4} width={6} height={4} fill={c.ink} />
+      <Rect x={22} y={y - 11} width={12} height={7} rx={1.5} fill={c.ink} />
+    </Svg>
+  );
+}
 
 /**
  * Line icons for the bottom bar, drawn on a 24 grid with one stroke weight.
