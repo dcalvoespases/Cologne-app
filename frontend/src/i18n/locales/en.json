@@ -247,7 +247,7 @@
     "cap": "Wishlist spending limit (€)",
     "capHint": "Leave empty for no limit",
     "data": "Data sources",
-    "dataBody": "Catalog written by hand for this app. Verified note pyramids and articles from the free Scento Perfume API. Prices are approximate.",
+    "dataBody": "Catalog from brand shops, Wikipedia, Wikidata, the free Scento database and a list made by hand. Articles from Scento. Prices are approximate.",
     "server": "Server",
     "version": "Version {{v}}"
   }

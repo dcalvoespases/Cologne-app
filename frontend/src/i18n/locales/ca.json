@@ -247,7 +247,7 @@
     "cap": "Límit de despesa en desitjos (€)",
     "capHint": "Deixa-ho buit per no tenir límit",
     "data": "Fonts de dades",
-    "dataBody": "Catàleg recollit per a aquesta app. Piràmides de notes verificades i articles de l'API gratuïta de Scento. Els preus són aproximats.",
+    "dataBody": "Catàleg de les botigues de les marques, Viquipèdia, Wikidata, la base de dades gratuïta de Scento i una llista feta a mà. Articles de Scento. Els preus són aproximats.",
     "server": "Servidor",
     "version": "Versió {{v}}"
   }

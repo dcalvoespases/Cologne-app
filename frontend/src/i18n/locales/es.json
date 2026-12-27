@@ -247,7 +247,7 @@
     "cap": "Límite de gasto en deseos (€)",
     "capHint": "Déjalo vacío para no tener límite",
     "data": "Fuentes de datos",
-    "dataBody": "Catálogo recopilado para esta app. Pirámides de notas verificadas y artículos de la API gratuita de Scento. Los precios son aproximados.",
+    "dataBody": "Catálogo de las tiendas de las marcas, Wikipedia, Wikidata, la base de datos gratuita de Scento y una lista hecha a mano. Artículos de Scento. Los precios son aproximados.",
     "server": "Servidor",
     "version": "Versión {{v}}"
   }
