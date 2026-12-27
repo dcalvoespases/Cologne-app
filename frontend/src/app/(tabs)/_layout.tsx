@@ -42,7 +42,7 @@ function TabButton({ label, icon, isFocused, onPress, ...props }: Omit<TabTrigge
       accessibilityLabel={label}
       accessibilityState={{ selected: !!isFocused }}
       hitSlop={4}
-      style={(s) => [styles.tab, (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accent, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -4, borderRadius: 12 } as ViewStyle]}>
+      style={(s) => [styles.tab, (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accentText, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -4, borderRadius: 12 } as ViewStyle]}>
       <Animated.View style={[styles.icon, pressStyle]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={[StyleSheet.absoluteFill, idleStyle]}><TabIcon name={icon} color={c.muted} fill={null} /></Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, activeStyle]}><TabIcon name={icon} color={c.ink} fill={c.accent} /></Animated.View>

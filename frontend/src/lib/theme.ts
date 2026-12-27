@@ -4,15 +4,16 @@ export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'autumn'];
 
 export interface Palette {
-  bg: string; surface: string; ink: string; muted: string; line: string; accent: string; accentInk: string; accentSoft: string;
+  bg: string; surface: string; ink: string; muted: string; line: string; accent: string; accentInk: string; accentText: string; accentSoft: string;
 }
 
 // One accent per season; every neutral leans toward that season's hue.
+// The accents are bright, so labels on them are dark (accentInk) and colored text uses a deeper shade (accentText): both stay above 4.5:1.
 export const PALETTES: Record<Season, Palette> = {
-  winter: { bg: '#F2F4F8', surface: '#FFFFFF', ink: '#0F1522', muted: '#566070', line: '#DCE1EA', accent: '#1E3A6E', accentInk: '#FFFFFF', accentSoft: '#DCE4F2' },
-  spring: { bg: '#F2F6F0', surface: '#FFFFFF', ink: '#111A10', muted: '#56644F', line: '#D9E2D4', accent: '#3D6A37', accentInk: '#FFFFFF', accentSoft: '#DAE8D3' },
-  summer: { bg: '#F1F6FA', surface: '#FFFFFF', ink: '#0E1A24', muted: '#536573', line: '#D6E2EB', accent: '#22689C', accentInk: '#FFFFFF', accentSoft: '#D5E7F5' },
-  autumn: { bg: '#F6F1ED', surface: '#FFFFFF', ink: '#1E140E', muted: '#695A4F', line: '#E5DAD1', accent: '#9C4C1B', accentInk: '#FFFFFF', accentSoft: '#F1DCCB' },
+  winter: { bg: '#EFF5FA', surface: '#FFFFFF', ink: '#0A1620', muted: '#51626F', line: '#D5E2EC', accent: '#0288D1', accentInk: '#0A1620', accentText: '#02629A', accentSoft: '#CFE8F7' },
+  spring: { bg: '#F0F8F2', surface: '#FFFFFF', ink: '#0D1A12', muted: '#4F6455', line: '#D4E6D9', accent: '#2ECC71', accentInk: '#0D1A12', accentText: '#12703A', accentSoft: '#CDF2DB' },
+  summer: { bg: '#FDF8EC', surface: '#FFFFFF', ink: '#1F1704', muted: '#6B5E42', line: '#EDE2C6', accent: '#FFB300', accentInk: '#1F1704', accentText: '#855600', accentSoft: '#FFE7AE' },
+  autumn: { bg: '#FBF2ED', surface: '#FFFFFF', ink: '#20120A', muted: '#6E594D', line: '#EDDACF', accent: '#E65100', accentInk: '#20120A', accentText: '#A83A00', accentSoft: '#FBD9C6' },
 };
 
 export function seasonFor(d = new Date(), hemisphere: 'north' | 'south' = 'north'): Season {

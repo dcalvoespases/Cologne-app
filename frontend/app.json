@@ -14,7 +14,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F2F4F8",
+        "backgroundColor": "#EFF5FA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -27,8 +27,8 @@
       "favicon": "./assets/images/favicon.png",
       "name": "Cologne",
       "shortName": "Cologne",
-      "themeColor": "#1E3A6E",
-      "backgroundColor": "#F2F4F8",
+      "themeColor": "#0288D1",
+      "backgroundColor": "#EFF5FA",
       "lang": "en",
       "description": "A personal cologne companion: identify bottles, track your collection, find cheaper clones."
     },
@@ -37,7 +37,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F2F4F8",
+          "backgroundColor": "#EFF5FA",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
