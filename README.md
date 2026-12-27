@@ -62,7 +62,13 @@ Settings live in environment variables, all optional. See [.env.example](.env.ex
 
 ## Deployment
 
-Not deployed yet. The app keeps your collection on the phone; the server only holds the public catalog.
+**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors and latest changes read from the app. Texts are edited in `site/*.html`; `site/shots.mjs` retakes the phone pictures after a visible change. To see it before publishing, run the command below and open `site/dist/index.html`:
+
+```bash
+node site/build.mjs
+```
+
+**App:** not deployed yet. The app keeps your collection on the phone; the server only holds the public catalog.
 
 **Recommended: your home computer or server with Docker, reached from the phone through Tailscale.** Free, private, and no ports open to the internet.
 

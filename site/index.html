@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cologne, an app to identify and keep track of colognes</title>
+<meta name="description" content="A personal app for Android and iPhone: photograph a bottle and find out which cologne it is, what is in it and when to wear it. Free, without accounts or ads.">
+<meta property="og:title" content="Cologne">
+<meta property="og:description" content="Photograph a bottle and find out which cologne it is, what is in it and when to wear it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dcalvoespases.github.io/Cologne-app/">
+{{head}}
+</head>
+<body>
+<a class="skip" href="#does">Skip to content</a>
+<header class="bar">
+  <a class="chip home" href="./" translate="no">Cologne</a>
+  <nav class="chip" aria-label="Main"><a href="#does">What it does</a><a href="#photo">The photo</a><a href="#catalog">Catalog</a><a href="#status">Status</a></nav>
+  <a class="chip side" href="privacy.html">Privacy policy</a>
+  <button class="chip menu-btn" type="button" aria-haspopup="dialog">Menu</button>
+</header>
+<dialog id="menu" aria-label="Menu"><button type="button">Close</button><a href="#does">What it does</a><a href="#photo">The photo</a><a href="#catalog">Catalog</a><a href="#status">Status</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></dialog>
+
+<main>
+<section class="hero">
+  <h1 translate="no"><b>Cologne</b></h1>
+  <div class="intro">
+    <p class="lead">Photograph a bottle and find out which cologne it is, what is in it and when to wear it.</p>
+    <div class="pick">
+      <p id="pick">The app changes color with the season, and so does this page</p>
+      <div role="group" aria-labelledby="pick"><button type="button" data-to="winter">Winter</button><button type="button" data-to="spring">Spring</button><button type="button" data-to="summer">Summer</button><button type="button" data-to="autumn">Autumn</button></div>
+    </div>
+  </div>
+  <div class="trio">
+    <div class="phone"><img data-shot="cologne" width="640" height="1385" alt="A cologne's page in the app: the bottle, its main scents and when to wear it"></div>
+    <div class="phone"><img data-shot="home" width="640" height="1385" alt="The first screen: the season, a button to identify a bottle and colognes picked for you"></div>
+    <div class="phone"><img data-shot="collection" width="640" height="1385" alt="The collection: how many you own, your scent profile and what is missing"></div>
+  </div>
+  <script>document.querySelectorAll('[data-shot]').forEach((i) => { i.src = `img/${i.dataset.shot}-${document.documentElement.dataset.season}.webp`; });</script>
+</section>
+
+<section class="does" id="does">
+  <h2>What it does</h2>
+  <ul class="cols">
+    <li>Tells you which cologne a bottle is from a photo.</li>
+    <li>Shows its notes, the seasons and occasions it suits, how long it lasts and roughly what it costs.</li>
+    <li>Keeps the ones you own, the ones you like and the ones you want to buy, with your rating and the days you wore them.</li>
+    <li>Suggests colognes for the current season from the ones you already have.</li>
+    <li>Finds similar colognes, and cheaper ones made to smell like an expensive one.</li>
+    <li>Works in English, Spanish and Catalan.</li>
+  </ul>
+</section>
+
+<section class="photo" id="photo">
+  <h2>From a photo to a name</h2>
+  <ol class="cols">
+    <li><h3>You take a photo</h3><p>Or pick one from the gallery. The phone makes it smaller and sends it to the app's own server.</p></li>
+    <li><h3>It reads and looks</h3><p>The server reads the words on the label and compares the shape of the bottle with the pictures in the catalog.</p></li>
+    <li><h3>It opens the cologne</h3><p>When it isn't sure, it shows the closest ones so you can choose. The photo is not kept.</p></li>
+  </ol>
+  <p class="note">Tested on 51 photos taken by shoppers: the right cologne came first in 49. It was adjusted with those same photos, so expect a little less with yours.</p>
+</section>
+
+<section class="catalog" id="catalog">
+  <h2>What is in the catalog</h2>
+  <dl class="cols">
+    <div><dd>{{colognes}}</dd><dt>colognes</dt></div>
+    <div><dd>{{houses}}</dd><dt>houses</dt></div>
+    <div><dd>{{pictures}}</dd><dt>with a picture of the bottle</dt></div>
+    <div><dd>{{clones}}</dd><dt>made to smell like another one</dt></div>
+  </dl>
+  <div class="cols"><p>Most come from the online shops of {{shops}} houses. The rest come from Wikipedia, Wikidata, the free Scento database and a list made by hand. It is not every cologne in the world, prices are approximate and some details can be wrong. Searching for one that is missing looks for it in Scento and can add it.</p></div>
+</section>
+
+<section class="status" id="status">
+  <h2>Where it stands</h2>
+  <div class="cols"><div>
+    <p>Cologne is a personal project in development. It is not in Google Play or the App Store yet. It runs on Android, on iPhone and in the browser, and it needs its small server, which you run on your own computer.</p>
+    <p>It is free, with no accounts, no ads and no paid services. The code is open: the steps to run it are <a href="https://github.com/dcalvoespases/Cologne-app#run-in-development">on GitHub</a>.</p>
+    <h3>Latest changes</h3>
+    <ul class="news">
+{{news}}
+    </ul>
+  </div></div>
+</section>
+</main>
+
+<footer class="end">
+  <h2>More</h2>
+  <div class="cols"><ul>
+    <li><a href="privacy.html">Privacy policy</a></li>
+    <li><a href="terms.html">Terms of service</a></li>
+    <li><a href="https://github.com/dcalvoespases/Cologne-app/blob/main/FEATURES.md">Everything the app does, screen by screen</a></li>
+    <li><a href="https://github.com/dcalvoespases/Cologne-app">Source code on GitHub</a></li>
+  </ul></div>
+  <div class="fine cols"><p>Cologne is an independent personal project. It is not affiliated with any perfume house or shop. Names and pictures belong to their owners.</p><p>Page updated on {{updated}}</p></div>
+</footer>
+</body>
+</html>
