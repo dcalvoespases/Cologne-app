@@ -79,6 +79,16 @@ npx http-server site/dist -p 8099
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
+   **Only to try it on a phone, on your own Wi-Fi:** start it like this instead and open `http://<this computer's address>:8787` on the phone. There is no password, so anybody on that Wi-Fi can open it. Installing it and using it without a connection need the secure address of the next steps. The command above closes it to the Wi-Fi again.
+
+```bash
+APP_BIND=0.0.0.0 docker compose -f docker-compose.prod.yml up -d --build
+```
+
+```powershell
+$env:APP_BIND = '0.0.0.0'; docker compose -f docker-compose.prod.yml up -d --build; $env:APP_BIND = $null
+```
+
 2. Install [Tailscale](https://tailscale.com) on that computer (free for personal use). On Windows:
 
 ```powershell
