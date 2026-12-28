@@ -33,8 +33,11 @@ The same code still builds native Android and iPhone apps.
 
 ### 1. Today (home feed)
 
-- A headline for the season ("Smell good this winter") and one line about what suits it.
-- One main button, Identify a bottle, and below it Search by name.
+- **Your shelf.** Up to three of the bottles you own (five on a wide screen) stand on a shelf painted in the season's color, and window light falls on the one that suits right now. **Today / Tonight** moves the light to the other one.
+- The pick comes from the seasons and the time of day each cologne is made for. The one you wore yesterday goes to the end of the line; the one you wear today stays in the light.
+- Tapping a bottle brings it forward with its name and what it smells like. **Wear it today** notes the day, **Open** goes to its page.
+- With an empty shelf you see the places waiting for a bottle and one main button, Identify a bottle.
+- Colognes whose picture still has its background, or that have none, are drawn as a glass bottle with the liquid in the color of their smell.
 - Five picks as color cards, each with what it smells like or which of yours it is close to. No more than two of the same smell while there are others.
 
 ### 2. Identify (camera)
@@ -61,7 +64,7 @@ Shown only when the data exists (empty fields are hidden):
 Simple shows:
 
 - The bottle on its color, brand, name, and what it smells like in everyday words, translated to the app's language.
-- Two buttons: I own it and Save. Once saved, "I plan to buy it" adds the price you would pay.
+- Two buttons: Put on my shelf and Save. Putting it on your shelf slides a shelf under the bottle. Once saved, "I plan to buy it" adds the price you would pay.
 - For cheaper versions (clones): which original it copies, how much less it costs, and that it usually fades sooner.
 - Best season, day or evening, how long it lasts, from how far others notice it, and the approximate price. The last ones only for the colognes described by hand.
 - What people think: one line that sums up the general opinion (written by hand, in English, not a rating count).
@@ -75,9 +78,9 @@ Expert adds to that:
 - Scento's description, every cheaper version, and which notes similar ones share.
 - When a house copies known perfumes but doesn't say which one this follows, the page says so.
 
-### 5. Saved, and 6. Owned
+### 5. Saved, and 6. My shelf
 
-My colognes has two lists, shown as a shelf of color tiles: **Owned** and **Saved**. A saved one can be marked as planned to buy. They are stored on the device, so they work offline, and on your own server, so every device shows the same ones.
+**On the shelf** shows every bottle you own standing on shelves, with its name and how often you wore it on the front edge, and the light on the one that suits now. Tap a bottle to open it. **Saved** shows the ones you like as color tiles. A saved one can be marked as planned to buy. They are stored on the device, so they work offline, and on your own server, so every device shows the same ones.
 
 For colognes you own: your own rating and "wore it today" with a count and last date. Expert adds compliments received, bottle size, price paid and a personal note.
 
@@ -139,7 +142,7 @@ English by default. Spanish and Catalan are included; Settings switches language
 
 ## Ideas from the brief, status
 
-- Collection gaps: done (My colognes).
+- Collection gaps: done (My shelf).
 - Wishlist with prices and a spending cap: done (Saved, "I plan to buy it").
 - Personal notes, rating, wear log and compliments: done.
 - Scent profile: done.

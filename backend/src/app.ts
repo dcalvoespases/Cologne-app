@@ -9,7 +9,7 @@ import { OCCASIONS, SEASONS, type CollectionItem, type Cologne, type Season, typ
 import { currentSeason, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
 import { identifyPhoto, matchPhoto } from './identify.ts';
-import { picture } from './pictures.ts';
+import { picture, standingPicture } from './pictures.ts';
 import { normalize } from './text.ts';
 import stores from '../catalog/stores.json' with { type: 'json' };
 
@@ -115,7 +115,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
 
   app.get('/api/colognes/:id/image', async (c) => {
     const col = store.get(c.req.param('id'));
-    const img = col && (await picture(col, dataDir));
+    const img = col && (await (c.req.query('stand') === undefined ? picture : standingPicture)(col, dataDir));
     if (!img) return err(c, 404, 'not_found');
     return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400' });
   });

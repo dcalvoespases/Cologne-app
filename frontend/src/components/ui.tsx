@@ -110,8 +110,8 @@ export function Chip({ label, on, onPress, a11yLabel }: { label: string; on: boo
   );
 }
 
-/** Text tabs with an underline on the active one. */
-export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+/** Text tabs with an underline on the active one. `ink`: on a painted wall. */
+export function Segmented<K extends string>({ options, value, onChange, ink }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; ink?: boolean }) {
   const { c } = useTheme();
   return (
     <View accessibilityRole="tablist" style={styles.segmented}>
@@ -119,8 +119,8 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)} hitSlop={8} style={styles.segment}>
-            <Text style={[type.body, { fontFamily: fonts.bold, color: on ? c.ink : c.muted }]}>{o.label}</Text>
-            <View style={{ height: 2, marginTop: 6, backgroundColor: on ? c.accent : 'transparent' }} />
+            <Text style={[type.body, { fontFamily: fonts.bold, color: on || ink ? c.ink : c.muted }]}>{o.label}</Text>
+            <View style={{ height: 2, marginTop: 6, backgroundColor: on ? (ink ? c.ink : c.accent) : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -224,10 +224,11 @@ export function Section({ title, action, children, style }: { title: string; act
   );
 }
 
-export function TextLink({ label, href, onPress }: { label: string; href?: Href; onPress?: () => void }) {
+/** `ink`: on a painted wall, where the accent would not stand out. */
+export function TextLink({ label, href, onPress, ink }: { label: string; href?: Href; onPress?: () => void; ink?: boolean }) {
   const inner = (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={10} style={styles.textLink}>
-      <T v="small" tone="accent" style={{ fontFamily: fonts.bold }}>{label}</T>
+      <T v="small" tone={ink ? 'ink' : 'accent'} style={{ fontFamily: fonts.bold }}>{label}</T>
     </Pressable>
   );
   return href ? <Link href={href} asChild>{inner}</Link> : inner;

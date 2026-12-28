@@ -66,6 +66,27 @@
     "picks": "Good picks right now",
     "like": "Close to {{name}}"
   },
+  "shelf": {
+    "day": "Today",
+    "evening": "Tonight",
+    "wear": {
+      "day": "Wear it today",
+      "evening": "Wear it tonight"
+    },
+    "wearing": "Wearing it today",
+    "open": "Open",
+    "all": "See all {{count}} on your shelf",
+    "why": {
+      "day": "The best on your shelf for daytime {{when}}",
+      "evening": "The best on your shelf for the evening {{when}}"
+    },
+    "lit": {
+      "day": "suits today",
+      "evening": "suits tonight"
+    },
+    "empty": "Your shelf is empty",
+    "emptyBody": "Photograph a bottle you have. Once it is on the shelf, the light shows you which one to wear."
+  },
   "browse": {
     "title": "What do you like to smell?",
     "searchPlaceholder": "Name or brand",
@@ -133,8 +154,8 @@
     "cloneUnknown": "{{brand}} makes its own versions of well-known perfumes. Which one this follows isn't known.",
     "save": "Save",
     "saved": "Saved",
-    "own": "I own it",
-    "owned": "Owned",
+    "own": "Put on my shelf",
+    "owned": "On my shelf",
     "buy": "Where to buy",
     "drydown": "How it changes on you",
     "top": "Opening",
@@ -203,11 +224,11 @@
     "drydownHelp": "A cologne does not smell the same all day. These are its notes, the ingredients you can smell, in the order they appear."
   },
   "collection": {
-    "title": "My colognes",
-    "owned": "Owned",
+    "title": "My shelf",
+    "owned": "On the shelf",
     "saved": "Saved",
     "emptyOwned": "No colognes yet",
-    "emptyOwnedBody": "Open a cologne you have and tap \"I own it\".",
+    "emptyOwnedBody": "Photograph a bottle you have, or open its page and put it on your shelf.",
     "emptySaved": "No saved colognes",
     "emptySavedBody": "Save the ones you want to remember. Your picks get better with each one.",
     "profile": "Your taste",

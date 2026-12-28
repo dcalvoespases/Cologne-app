@@ -26,10 +26,24 @@ export function picture(c: Pick<Cologne, 'imageUrl'>, dataDir: string): Promise<
   return job;
 }
 
+// The number goes up when squarePicture changes, so pictures kept from before are made again.
+const fileOf = (url: string, dataDir: string) => join(dataDir, 'pictures', createHash('sha256').update(`2|${url}`).digest('hex').slice(0, 24));
+
+/** The picture to stand on the shelf, kept next to the square one; an empty file means it can't stand. */
+export async function standingPicture(c: Pick<Cologne, 'imageUrl'>, dataDir: string): Promise<Buffer | null> {
+  const square = await picture(c, dataDir);
+  if (!square || !c.imageUrl) return null;
+  const file = `${fileOf(c.imageUrl, dataDir)}-stand.webp`;
+  const kept = await readFile(file).catch(() => null) ?? await standing(square).then(async (made) => {
+    await writeFile(file, made ?? '').catch(() => undefined);
+    return made;
+  });
+  return kept?.length ? kept : null;
+}
+
 async function load(url: string, dataDir: string): Promise<Buffer> {
   const dir = join(dataDir, 'pictures');
-  // The number goes up when squarePicture changes, so pictures kept from before are made again.
-  const file = join(dir, `${createHash('sha256').update(`2|${url}`).digest('hex').slice(0, 24)}.webp`);
+  const file = `${fileOf(url, dataDir)}.webp`;
   const kept = await readFile(file).catch(() => null);
   if (kept) return kept;
   const res = await fetch(url, { headers: { 'user-agent': 'CologneApp/1.0 (personal, non-commercial)', accept: 'image/*' }, signal: AbortSignal.timeout(15000) });
@@ -56,6 +70,31 @@ function inside(d: Uint8ClampedArray, limit: number): { mask: Uint8Array; area: 
     if (p < mask.length - SIZE) visit(p + SIZE);
   }
   return { mask, area };
+}
+
+/** The same picture cut right to the bottle, so its base touches whatever it stands on. Null when it still has its background: a photo can't stand on a shelf. */
+export async function standing(square: Buffer): Promise<Buffer | null> {
+  const img = await loadImage(square);
+  const src = createCanvas(img.width, img.height);
+  const s = src.getContext('2d');
+  s.drawImage(img, 0, 0);
+  const px = s.getImageData(0, 0, img.width, img.height).data;
+  let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
+  const corners = [0, img.width - 1, (img.height - 1) * img.width, img.height * img.width - 1];
+  if (corners.filter((p) => px[p * 4 + 3] > 200).length > 1) return null;
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      if (px[(y * img.width + x) * 4 + 3] < 110) continue; // soft studio shadows are fainter than this
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return null;
+  const out = createCanvas(x1 - x0 + 1, y1 - y0 + 1);
+  out.getContext('2d').drawImage(src, -x0, -y0);
+  return out.encode('webp', 84);
 }
 
 /** Trim the empty studio background and center the bottle on a square of the same color.

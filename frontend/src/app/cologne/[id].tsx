@@ -4,14 +4,14 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { Drydown } from '@/components/drydown';
 import { ErrorNotice } from '@/components/states';
 import { Button, CologneRow, Loading, Notice, NumberField, Page, Picture, Section, Segmented, T, TextLink, contentStyle } from '@/components/ui';
 import { money, shortDate, smells } from '@/i18n';
 import { api, type Cologne } from '@/lib/api';
 import { useStore, useTheme, type Status } from '@/lib/store';
-import { FAMILIES, familyOf, fonts, radius, space, type } from '@/lib/theme';
+import { FAMILIES, ease, familyOf, fonts, radius, space, type } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
 
 export default function CologneScreen() {
@@ -70,6 +70,7 @@ function Detail({ c: col }: { c: Cologne }) {
     <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl * 2 }]}>
       <View style={[styles.hero, { backgroundColor: family ? FAMILIES[family].color : c.accentSoft }]}>
         <Picture item={col} size={236} onColor />
+        <Plank on={entry?.status === 'owned'} />
       </View>
 
       <View style={{ marginTop: space.xl, gap: space.xs }}>
@@ -213,6 +214,20 @@ function Toggle({ on, label, onPress }: { on: boolean; label: string; onPress: (
   );
 }
 
+/** Owning a cologne slides a shelf under its bottle. */
+function Plank({ on }: { on: boolean }) {
+  const reduce = useReducedMotion();
+  const x = useSharedValue(on ? 0 : -1);
+  useEffect(() => { x.set(withTiming(on ? 0 : -1, { duration: reduce ? 0 : on ? 420 : 240, easing: Easing.bezier(...ease) })); }, [on, x, reduce]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: `${x.get() * 101}%` }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.plank, style]}>
+      <View style={{ height: 14, backgroundColor: 'rgba(255,255,255,0.45)' }} />
+      <View style={{ height: 12, backgroundColor: 'rgba(255,255,255,0.75)' }} />
+    </Animated.View>
+  );
+}
+
 function MyBottle({ id, expert }: { id: string; expert: boolean }) {
   const { t } = useTranslation();
   const { c } = useTheme();
@@ -264,7 +279,8 @@ function MyBottle({ id, expert }: { id: string; expert: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: space.xl, borderRadius: radius.m, marginTop: space.s },
+  hero: { alignItems: 'center', paddingVertical: space.xl, borderRadius: radius.m, marginTop: space.s, overflow: 'hidden' },
+  plank: { position: 'absolute', left: 0, right: 0, bottom: space.xl - 14, zIndex: -1 },
   fact: { flexDirection: 'row', gap: space.l, justifyContent: 'space-between', paddingVertical: space.m, borderBottomWidth: 1 },
   cloneBox: { marginTop: space.xl, padding: space.l, borderRadius: radius.m, gap: space.xs },
   actions: { flexDirection: 'row', gap: space.s, marginTop: space.xl },

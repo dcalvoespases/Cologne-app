@@ -59,6 +59,17 @@ export function seasonFit(c: Cologne, s: Season): number {
   return [1, 0.75, 0.45, 0.25][c.seasons.indexOf(s)] ?? 0;
 }
 
+// For colognes without a listed time of day: what people wear in daylight and after dark.
+const DAYLIGHT = new Set(['citrus', 'fresh', 'aquatic', 'green', 'aromatic', 'floral', 'fruity', 'lavender', 'salty', 'fresh spicy']);
+const AFTER_DARK = new Set(['amber', 'vanilla', 'sweet', 'warm spicy', 'oud', 'leather', 'tobacco', 'boozy', 'smoky', 'incense', 'coffee']);
+
+/** 0 = daylight, 1 = after dark. */
+export function eveningFit(c: Cologne): number {
+  if (c.time) return { day: 0, both: 0.5, night: 1 }[c.time];
+  const main = c.accords.slice(0, 3).map((a) => a.toLowerCase());
+  return 0.5 + (main.filter((a) => AFTER_DARK.has(a)).length - main.filter((a) => DAYLIGHT.has(a)).length) / 6;
+}
+
 const isCoveredSeason = (c: Cologne, s: Season) => c.seasons.slice(0, 2).includes(s);
 
 /** Head start for colognes people have an opinion on, over the thousands we only know the notes of. */
@@ -143,5 +154,10 @@ export function insights(store: Store, input: InsightsInput) {
     .filter((c) => c.kind === 'original')
     .flatMap((c) => store.clonesOf(c.id).slice(0, 2).map((d) => ({ cologne: d, originalId: c.id, originalName: c.name })));
 
-  return { season, recommendations, gaps: { seasons, occasions }, profile, dupes };
+  // What I own, the best one to wear first. Season and hour multiply, so one that suits both a bit beats one that suits only one of them.
+  const wearFor = (fit: (c: Cologne) => number) =>
+    owned.map((c) => ({ id: c.id, s: (0.3 + seasonFit(c, season)) * (0.3 + fit(c)) })).sort((a, b) => b.s - a.s).map((x) => x.id);
+  const wear = { day: wearFor((c) => 1 - eveningFit(c)), evening: wearFor(eveningFit) };
+
+  return { season, wear, recommendations, gaps: { seasons, occasions }, profile, dupes };
 }

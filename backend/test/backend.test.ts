@@ -10,7 +10,7 @@ const { matchScore, normalize, tokens } = await import('../src/text.ts');
 const { currentSeason, insights, similar } = await import('../src/recommend.ts');
 const { matchPhoto } = await import('../src/identify.ts');
 const { createApp } = await import('../src/app.ts');
-const { squarePicture } = await import('../src/pictures.ts');
+const { squarePicture, standing } = await import('../src/pictures.ts');
 const { createCanvas, loadImage } = await import('@napi-rs/canvas');
 
 const store = new Store(':memory:');
@@ -84,6 +84,15 @@ test('insights: recommendations skip what I have, gaps and dupes make sense', ()
   assert.ok(insights(store, { owned: [], saved: [], season: 'summer' }).recommendations.length > 0);
 });
 
+test('insights: the owned one that suits the season and the hour comes first', () => {
+  const [light, dark] = ['dior-sauvage-edt', store.all().find((c) => c.time === 'night' && c.seasons[0] === 'winter')!.id];
+  const winter = insights(store, { owned: [light, dark], saved: [], season: 'winter' }).wear;
+  assert.equal(winter.evening[0], dark);
+  assert.equal(insights(store, { owned: [dark, light], saved: [], season: 'summer' }).wear.day[0], light);
+  assert.deepEqual([...winter.day].sort(), [light, dark].sort());
+  assert.deepEqual(insights(store, { owned: [], saved: [], season: 'winter' }).wear, { day: [], evening: [] });
+});
+
 test('identify: words on the bottle find the right cologne', () => {
   const a = read('DIOR\nSAUVAGE\nEAU DE TOILETTE');
   assert.ok(a.confident);
@@ -132,6 +141,11 @@ test('pictures: every link is https, and the empty background is trimmed away', 
   assert.ok(out.getImageData(240, 60, 1, 1).data[0] < 40, 'the small bottle now fills the height');
   assert.ok(out.getImageData(240, 60, 1, 1).data[3] > 215);
   assert.ok(out.getImageData(20, 240, 1, 1).data[3] < 10, 'and the white around it is see-through');
+  const cut = await loadImage((await standing(await squarePicture(canvas.toBuffer('image/png'))))!);
+  assert.ok(cut.width < 240 && Math.abs(cut.height - 442) < 8, 'on the shelf nothing is left around the bottle');
+  const photo = createCanvas(200, 200);
+  photo.getContext('2d').fillRect(0, 0, 200, 200);
+  assert.equal(await standing(await squarePicture(photo.toBuffer('image/png'))), null, 'a photo with its background does not stand on the shelf');
   ctx.fillStyle = '#fff';
   ctx.fillRect(302, 82, 16, 36);
   const glass = createCanvas(480, 480).getContext('2d');

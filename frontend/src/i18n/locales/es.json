@@ -66,6 +66,27 @@
     "picks": "Buenas opciones ahora",
     "like": "Parecida a {{name}}"
   },
+  "shelf": {
+    "day": "Hoy",
+    "evening": "Esta noche",
+    "wear": {
+      "day": "Me la pongo hoy",
+      "evening": "Me la pongo esta noche"
+    },
+    "wearing": "Hoy la llevas",
+    "open": "Abrir",
+    "all": "Ver las {{count}} de tu estante",
+    "why": {
+      "day": "Lo mejor de tu estante para el día {{when}}",
+      "evening": "Lo mejor de tu estante para la noche {{when}}"
+    },
+    "lit": {
+      "day": "va bien hoy",
+      "evening": "va bien esta noche"
+    },
+    "empty": "Tu estante está vacío",
+    "emptyBody": "Haz una foto a un frasco que tengas. Cuando esté en el estante, la luz te dirá cuál ponerte."
+  },
   "browse": {
     "title": "¿Qué te gusta oler?",
     "searchPlaceholder": "Nombre o marca",
@@ -133,8 +154,8 @@
     "cloneUnknown": "{{brand}} hace sus propias versiones de perfumes conocidos. No se sabe en cuál se inspira este.",
     "save": "Guardar",
     "saved": "Guardada",
-    "own": "La tengo",
-    "owned": "La tengo",
+    "own": "Poner en mi estante",
+    "owned": "En mi estante",
     "buy": "Dónde comprar",
     "drydown": "Cómo cambia en ti",
     "top": "Salida",
@@ -203,11 +224,11 @@
     "drydownHelp": "Una colonia no huele igual todo el día. Estas son sus notas, los ingredientes que se pueden oler, en el orden en que aparecen."
   },
   "collection": {
-    "title": "Mis colonias",
-    "owned": "Tengo",
+    "title": "Mi estante",
+    "owned": "En el estante",
     "saved": "Guardadas",
     "emptyOwned": "Aún no hay colonias",
-    "emptyOwnedBody": "Abre una colonia que tengas y toca \"La tengo\".",
+    "emptyOwnedBody": "Haz una foto a un frasco que tengas, o abre su página y ponlo en tu estante.",
     "emptySaved": "No hay colonias guardadas",
     "emptySavedBody": "Guarda las que quieras recordar. Con cada una, las sugerencias aciertan más.",
     "profile": "Tu gusto",

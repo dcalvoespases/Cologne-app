@@ -1,17 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Shelf, Wall, partNow } from '@/components/shelf';
 import { Button, CologneCard, CologneRow, Notice, Page, Section, Segmented, Stat, T, TextLink, contentStyle } from '@/components/ui';
 import { money, smells } from '@/i18n';
 import { api } from '@/lib/api';
 import { useStore, useTheme } from '@/lib/store';
 import { SEASONS, radius, space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
+import { wearOrder } from '@/lib/wear';
 
 export default function Collection() {
   const { t } = useTranslation();
   const { season } = useTheme();
+  const insets = useSafeAreaInsets();
+  const width = Math.min(useWindowDimensions().width, 960) - 2 * space.m;
   const { entries, ids, settings } = useStore();
   const [tab, setTab] = useState<'owned' | 'saved'>('owned');
   const owned = ids('owned');
@@ -20,14 +25,23 @@ export default function Collection() {
 
   const list = Object.values(entries).filter((e) => (e.status === 'owned') === (tab === 'owned')).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
   const planned = list.filter((e) => e.status === 'wishlist');
+  const part = partNow();
+  const shown = tab === 'owned' ? list : [];
+  const columns = Math.max(3, Math.min(6, Math.floor(width / 150)));
+  const rows = Array.from({ length: Math.max(1, Math.ceil(shown.length / columns)) }, (_, i) => shown.slice(i * columns, (i + 1) * columns));
+  const lit = wearOrder(shown, data?.wear?.[part], season)[0];
+  const label = (id: string) => (entries[id]?.wornCount ? t('cologne.woreCount', { count: entries[id].wornCount }) : undefined);
   const gap = data?.gaps.seasons.find((g) => !g.owned.length && g.suggestion);
 
   return (
-    <Page>
-      <ScrollView contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl }]}>
-        <T v="title" accessibilityRole="header">{t('collection.title')}</T>
-        <View style={{ marginVertical: space.l }}>
+    <Page top={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: space.xxxl }}>
+        <Wall part={part} style={{ paddingTop: insets.top + space.l }}>
+          <View style={[contentStyle, { marginBottom: tab === 'owned' ? 0 : space.l }]}>
+            <T v="title" accessibilityRole="header">{t('collection.title')}</T>
+            <View style={{ marginTop: space.m }}>
           <Segmented
+            ink
             value={tab}
             onChange={setTab}
             options={[
@@ -35,22 +49,28 @@ export default function Collection() {
               { key: 'saved', label: `${t('collection.saved')} ${saved.length}` },
             ]}
           />
-        </View>
+            </View>
+          </View>
+          {tab === 'owned' ? rows.map((row, i) => (
+            <Shelf key={i} items={row.map((e) => e.snapshot)} columns={columns} width={width} part={part} lit={lit} ghosts={i === rows.length - 1 && row.length < columns} labels={list.length > 0} detail={label} onPress={(id) => router.push(`/cologne/${id}`)} />
+          )) : null}
+        </Wall>
+        <View style={contentStyle}>
 
         {list.length === 0 ? (
           <Notice
             title={t(tab === 'owned' ? 'collection.emptyOwned' : 'collection.emptySaved')}
             body={t(tab === 'owned' ? 'collection.emptyOwnedBody' : 'collection.emptySavedBody')}
-            action={<Button kind="secondary" label={t('tabs.browse')} onPress={() => router.push('/browse')} />}
+            action={tab === 'owned' ? <Button label={t('home.identify')} onPress={() => router.push('/identify')} /> : <Button kind="secondary" label={t('tabs.browse')} onPress={() => router.push('/browse')} />}
           />
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-          {list.map((e) => (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: tab === 'saved' && list.length ? space.xl : 0 }}>
+          {tab === 'saved' && list.map((e) => (
             <CologneCard
               key={e.id}
               tile
               item={e.snapshot}
-              detail={e.status === 'wishlist' ? t('collection.planned') : e.wornCount ? t('cologne.woreCount', { count: e.wornCount }) : undefined}
+              detail={e.status === 'wishlist' ? t('collection.planned') : undefined}
             />
           ))}
         </View>
@@ -98,6 +118,7 @@ export default function Collection() {
             </View>
           </Section>
         ) : null}
+        </View>
       </ScrollView>
     </Page>
   );

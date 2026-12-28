@@ -35,6 +35,8 @@ export interface Reason { type: 'similar' | 'season'; toId?: string; toName?: st
 export interface Suggestion { id: string; name: string; brand: string; cheaperClone: string | null }
 export interface Insights {
   season: Season;
+  /** What I own, the best one to wear first; missing from older servers. */
+  wear?: { day: string[]; evening: string[] };
   recommendations: { cologne: Card; score: number; reason: Reason; cheaperClone: string | null }[];
   gaps: {
     seasons: { season: Season; owned: string[]; suggestion: Suggestion | null }[];
@@ -70,6 +72,8 @@ const qs = (o: Record<string, string | number | undefined>) =>
 
 /** Small square picture of a cologne; 404 when there is none. */
 export const pictureUrl = (id: string) => `${API}/api/colognes/${encodeURIComponent(id)}/image`;
+/** Cut right to the bottle, to stand on the shelf. */
+export const standingUrl = (id: string) => `${pictureUrl(id)}?stand`;
 
 export const api = {
   list: (f: Record<string, string | number | undefined>) => call<Page>(`/api/colognes?${qs(f)}`),

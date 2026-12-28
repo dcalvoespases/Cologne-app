@@ -66,6 +66,27 @@
     "picks": "Bones opcions ara",
     "like": "Semblant a {{name}}"
   },
+  "shelf": {
+    "day": "Avui",
+    "evening": "Aquest vespre",
+    "wear": {
+      "day": "Me la poso avui",
+      "evening": "Me la poso aquest vespre"
+    },
+    "wearing": "Avui la portes",
+    "open": "Obre",
+    "all": "Mostra les {{count}} del teu prestatge",
+    "why": {
+      "day": "El millor del teu prestatge per al dia {{when}}",
+      "evening": "El millor del teu prestatge per al vespre {{when}}"
+    },
+    "lit": {
+      "day": "va bé avui",
+      "evening": "va bé aquest vespre"
+    },
+    "empty": "El teu prestatge és buit",
+    "emptyBody": "Fes una foto a un flascó que tinguis. Quan sigui al prestatge, la llum et dirà quina posar-te."
+  },
   "browse": {
     "title": "Què t'agrada olorar?",
     "searchPlaceholder": "Nom o marca",
@@ -133,8 +154,8 @@
     "cloneUnknown": "{{brand}} fa les seves pròpies versions de perfums coneguts. No se sap en quin s'inspira aquest.",
     "save": "Desa",
     "saved": "Desada",
-    "own": "La tinc",
-    "owned": "La tinc",
+    "own": "Posa-la al meu prestatge",
+    "owned": "Al meu prestatge",
     "buy": "On comprar-la",
     "drydown": "Com canvia en tu",
     "top": "Sortida",
@@ -203,11 +224,11 @@
     "drydownHelp": "Una colònia no fa la mateixa olor tot el dia. Aquestes són les seves notes, els ingredients que es poden olorar, en l'ordre en què apareixen."
   },
   "collection": {
-    "title": "Les meves colònies",
-    "owned": "Tinc",
+    "title": "El meu prestatge",
+    "owned": "Al prestatge",
     "saved": "Desades",
     "emptyOwned": "Encara no hi ha colònies",
-    "emptyOwnedBody": "Obre una colònia que tinguis i toca \"La tinc\".",
+    "emptyOwnedBody": "Fes una foto a un flascó que tinguis, o obre la seva pàgina i posa'l al teu prestatge.",
     "emptySaved": "No hi ha colònies desades",
     "emptySavedBody": "Desa les que vulguis recordar. Amb cadascuna, els suggeriments encerten més.",
     "profile": "El teu gust",
