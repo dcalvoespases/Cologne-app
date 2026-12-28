@@ -3,51 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cologne, an app to identify and keep track of colognes</title>
-<meta name="description" content="A personal app for Android and iPhone: photograph a bottle and find out which cologne it is, what is in it and when to wear it. Free, without accounts or ads.">
+<title>Cologne, a shelf that tells you which one to wear</title>
+<meta name="description" content="A personal app for your phone and computer: photograph your colognes, keep them on a shelf and see which one suits today. Free, without accounts or ads.">
 <meta property="og:title" content="Cologne">
-<meta property="og:description" content="Photograph a bottle and find out which cologne it is, what is in it and when to wear it.">
+<meta property="og:description" content="Put your bottles on a shelf and the light shows you which one to wear today.">
+<meta property="og:image" content="https://dcalvoespases.github.io/Cologne-app/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Six glass bottles on a shelf in morning light, in front of the word Cologne">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dcalvoespases.github.io/Cologne-app/">
+<script src="gsap.min.js" defer></script>
+<script src="ScrollTrigger.min.js" defer></script>
 {{head}}
 </head>
 <body>
-<a class="skip" href="#does">Skip to content</a>
+<a class="skip" href="#app">Skip to content</a>
 <header class="bar">
   <a class="chip home" href="./" translate="no">Cologne</a>
-  <nav class="chip" aria-label="Main"><a href="#does">What it does</a><a href="#photo">The photo</a><a href="#catalog">Catalog</a><a href="#status">Status</a></nav>
+  <nav class="chip" aria-label="Main"><a href="#app">The app</a><a href="#does">What it does</a><a href="#photo">The photo</a><a href="#catalog">Catalog</a><a href="#status">Status</a></nav>
   <a class="chip side" href="privacy.html">Privacy policy</a>
   <button class="chip menu-btn" type="button" aria-haspopup="dialog">Menu</button>
 </header>
-<dialog id="menu" aria-label="Menu"><button type="button">Close</button><a href="#does">What it does</a><a href="#photo">The photo</a><a href="#catalog">Catalog</a><a href="#status">Status</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></dialog>
+<dialog id="menu" aria-label="Menu"><button type="button">Close</button><a href="#app">The app</a><a href="#does">What it does</a><a href="#photo">The photo</a><a href="#catalog">Catalog</a><a href="#status">Status</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></dialog>
 
 <main>
-<section class="hero">
-  <h1 translate="no"><b>Cologne</b></h1>
+<section class="hero" aria-label="The shelf through the day">
+  <div class="scene">
+    <div class="stage" aria-hidden="true">
+      <picture><source media="(max-aspect-ratio: 4/5)" srcset="img/shelf/tall-0.webp"><img class="light" src="img/shelf/wide-0.webp" width="1920" height="1200" alt="" fetchpriority="high"></picture>
+      <div class="paint"></div>
+      <p class="tag"><b>8:00</b><span>Citrus and clean things, to wake up with.</span></p>
+    </div>
+    <div class="intro">
+      <h1 class="sr" translate="no">Cologne</h1>
+      <p class="lead">Put your bottles on a shelf and the light shows you which one to wear today.</p>
+      <p class="go"><a class="btn" href="https://github.com/dcalvoespases/Cologne-app#run-in-development">Get it on GitHub</a><a class="link" href="#app">See the app</a></p>
+    </div>
+  </div>
+  <ol class="hours">
+    <li data-x="13" data-tall-x="15.1" data-row="1"><b>8:00</b> <i>Fresh</i> <span>Citrus and clean things, to wake up with.</span></li>
+    <li data-x="27.5" data-tall-x="48.1" data-row="1"><b>11:00</b> <i>Floral</i> <span>Flowers, while the day is mild.</span></li>
+    <li data-x="41.8" data-tall-x="83" data-row="1"><b>14:00</b> <i>Fruity</i> <span>Something juicy after lunch.</span></li>
+    <li data-x="56" data-tall-x="17.6" data-row="2"><b>17:00</b> <i>Woody</i> <span>Dry wood, on the way home from work.</span></li>
+    <li data-x="71.7" data-tall-x="51.9" data-row="2"><b>20:00</b> <i>Sweet</i> <span>Vanilla and honey, for dinner.</span></li>
+    <li data-x="86.2" data-tall-x="83.4" data-row="2"><b>22:00</b> <i>Warm</i> <span>Amber and spice, once it is dark.</span></li>
+  </ol>
+</section>
+
+<section class="app" id="app">
   <div class="intro">
-    <p class="lead">Photograph a bottle and find out which cologne it is, what is in it and when to wear it.</p>
+    <h2>The app is that shelf</h2>
+    <p class="lead">Photograph a bottle and Cologne tells you its name, what it smells like and when it suits.</p>
+    <p>Put it on your shelf and it joins the others. Switch from today to tonight and the light moves to another one.</p>
     <div class="pick">
-      <p id="pick">The app changes color with the season, and so does this page</p>
+      <p id="pick">The paint changes with the season</p>
       <div role="group" aria-labelledby="pick"><button type="button" data-to="winter">Winter</button><button type="button" data-to="spring">Spring</button><button type="button" data-to="summer">Summer</button><button type="button" data-to="autumn">Autumn</button></div>
     </div>
   </div>
   <div class="trio">
-    <div class="phone"><img data-shot="cologne" width="640" height="1385" alt="A cologne's page in the app: the bottle on a color card, what it smells like and buttons to keep it"></div>
-    <div class="phone"><img data-shot="home" width="640" height="1385" alt="The first screen: a headline for the season, a button to identify a bottle and colognes picked for you on color cards"></div>
-    <div class="phone"><img data-shot="collection" width="640" height="1385" alt="The collection: the colognes you own as color tiles"></div>
+    <div class="phone"><img data-shot="home" width="640" height="1385" loading="lazy" alt="The first screen: three bottles on a painted shelf, window light on the one that suits today, and a button to wear it"></div>
+    <div class="phone"><img data-shot="collection" width="640" height="1385" loading="lazy" alt="My shelf: every bottle you own on shelves, with its name on the front edge"></div>
+    <div class="phone"><img data-shot="cologne" width="640" height="1385" loading="lazy" alt="A cologne's page: the bottle on a color card, what it smells like and a button to put it on your shelf"></div>
   </div>
   <script>document.querySelectorAll('[data-shot]').forEach((i) => { i.src = `img/${i.dataset.shot}-${document.documentElement.dataset.season}.webp`; });</script>
 </section>
 
 <section class="does" id="does">
+  <div class="wall">
   <h2>What it does</h2>
-  <ul class="cols">
+  <p class="lead">It gives each kind of smell its own color, so you know what a bottle is like before you read about it.</p>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="round"><stop stop-opacity=".3"/><stop offset=".16" stop-color="#fff" stop-opacity=".35"/><stop offset=".34" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-opacity=".04"/><stop offset="1" stop-opacity=".32"/></linearGradient><linearGradient id="cap"><stop stop-color="#15181b"/><stop offset=".22" stop-color="#5a636b"/><stop offset=".42" stop-color="#23282d"/><stop offset="1" stop-color="#0d0f11"/></linearGradient></svg>
+  <ul class="smells">
+{{smells}}
+  </ul>
+  </div>
+  <ul class="list">
     <li>Tells you which cologne a bottle is from a photo.</li>
     <li>Says what it smells like in everyday words, when it suits, how long it lasts and roughly what it costs.</li>
     <li>Has an Expert view for people who know: the notes in the order they appear, scores, strength, perfumer and gaps in the collection.</li>
-    <li>Gives each of six kinds of smell its own color: fresh, floral, fruity, sweet, warm and woody.</li>
-    <li>Keeps the ones you own, the ones you like and the ones you want to buy, with your rating and the days you wore them.</li>
-    <li>Suggests colognes for the current season from the ones you already have.</li>
+    <li>Keeps the ones you own on a shelf and picks one for today and one for tonight, by the season, the hour and what you wore yesterday.</li>
+    <li>Remembers the ones you like and the ones you want to buy, with your rating and the days you wore them.</li>
+    <li>Suggests colognes for the current season that are close to the ones you have.</li>
     <li>Finds similar colognes, and cheaper ones made to smell like an expensive one.</li>
     <li>Installs from the browser like an app, and keeps the same collection on your phone and your computer.</li>
     <li>Works in English, Spanish and Catalan.</li>

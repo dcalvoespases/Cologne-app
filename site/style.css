@@ -1,7 +1,7 @@
 /* The app's own typeface and season colors (added by build.mjs from the app's theme) on the flat, large layout of dcalvoespases.github.io */
 @font-face { font-family: "Familjen Grotesk"; src: url(fonts/familjen-grotesk.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 
-:root { --m: clamp(1.25rem, 2.3vw, 2.25rem); --cols: 8; --out: cubic-bezier(.22, 1, .36, 1); --top: clamp(4.75rem, 11svh, 6.5rem); --title: min(28vw, 42svh); }
+:root { --m: clamp(1.25rem, 2.3vw, 2.25rem); --cols: 8; --out: cubic-bezier(.22, 1, .36, 1); --top: clamp(4.75rem, 11svh, 6.5rem); }
 * { box-sizing: border-box; }
 html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { margin: 0; overflow-x: clip; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif; }
@@ -19,7 +19,7 @@ section { scroll-margin-top: 2rem; }
 .skip:focus { left: 1rem; top: 1rem; }
 .cols { display: grid; grid-template-columns: repeat(var(--cols), 1fr); }
 .link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
-.hero, .bar .chip, .top, .end, body, .catalog { transition: background-color .7s ease; }
+.app, .scene, .bar .chip, .top, .end, body, .catalog { transition: background-color .7s ease; }
 
 /* header */
 .bar { position: fixed; inset: 0 0 auto; z-index: 10; padding: .85rem var(--m); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
@@ -35,30 +35,56 @@ section { scroll-margin-top: 2rem; }
 #menu a { display: block; padding: .3rem 0; font-size: 2.4rem; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; text-decoration: none; }
 #menu button { position: absolute; top: .85rem; right: calc(var(--m) - 1rem); min-height: 2.75rem; padding: 0 1rem; font-weight: 500; }
 
-/* first screen: the name as wide as the page, the app under it */
-.hero { position: relative; background: var(--field); overflow: clip; height: 100svh; min-height: 40rem; max-height: 66rem; padding: var(--top) var(--m) 0; }
-.hero h1 { font-size: var(--title); line-height: .8; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; }
-.hero h1 b { display: block; font-weight: inherit; animation: up 1s var(--out) both; }
-.lead { font-size: clamp(1.25rem, 1.9vw, 1.9rem); line-height: 1.25; font-weight: 500; }
-.intro { position: absolute; left: var(--m); bottom: clamp(1.5rem, 4.5svh, 2.75rem); width: calc((100% - 2 * var(--m)) / 8 * 3 - 1.5rem); display: grid; gap: clamp(1rem, 3svh, 2rem); }
+/* first screen: the shelf, painted in the season's color. The picture covers the screen and everything on it is placed in its percentages. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* As tall as the screen, within what keeps the word clear of the text and all six bottles in view. */
+.scene { --h: clamp(56vw, 100svh, 72vw); position: relative; height: var(--h); overflow: clip; background: var(--wall); }
+.stage { position: absolute; left: 50%; bottom: 0; aspect-ratio: 1.6; width: max(100vw, var(--h) * 1.6); translate: -50% 0; }
+.stage .light, .paint { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.stage .light + .light, .stage picture ~ .light { opacity: 0; }
+.paint { background: var(--wall); mix-blend-mode: multiply; -webkit-mask: url(img/shelf/wide-mask.webp) 0 0 / 100% 100%; mask: url(img/shelf/wide-mask.webp) 0 0 / 100% 100%; transition: background-color .7s ease; }
+/* night falls from the top, so the white words read */
+.scene::before { content: ""; position: absolute; inset: 0 0 55%; z-index: 1; background: linear-gradient(rgb(22 8 16 / .62) 45%, transparent); opacity: var(--dusk, 0); pointer-events: none; }
+.tag { position: absolute; left: 0; top: 83.4%; z-index: 2; display: flex; align-items: baseline; gap: .7rem; padding: .7rem 1rem .75rem; background: #fff; color: #0a1620; border-radius: .3rem; font-size: 1.125rem; line-height: 1.25; white-space: nowrap; box-shadow: 0 .7rem 1.4rem -.5rem rgb(0 0 0 / .45); translate: 0 0; }
+.tag b { font-weight: 700; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.hero .intro { z-index: 2; position: absolute; inset: clamp(4.6rem, 10.5svh, 7rem) var(--m) auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem 2rem; color: #0a1620; }
+.hero .lead { max-width: 19em; }
+.lead { font-size: clamp(1.45rem, 2.1vw, 2.1rem); line-height: 1.16; font-weight: 500; letter-spacing: -.01em; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.btn { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.25rem; border-radius: .4rem; background: #0a1620; color: #fff; font-weight: 500; text-decoration: none; transition: scale .16s var(--out); }
+.btn:active { scale: .97; }
+.hours { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hours i { font-style: normal; font-weight: 700; }
+
+/* the app: phones on the season's color */
+.app { background: var(--field); display: grid; grid-template-columns: 3fr 5fr; align-items: end; gap: 2rem clamp(1.5rem, 4vw, 4rem); padding: clamp(4.5rem, 9vw, 8rem) var(--m) 0; overflow: clip; }
+.app .intro { align-self: center; padding-bottom: clamp(3rem, 6vw, 6rem); display: grid; gap: 1.5rem; }
+.app h2 { font-size: clamp(2.6rem, 5.4vw, 5.8rem); }
+.app h2 + * { margin-top: 0; }
 .pick p { margin-bottom: .6rem; }
-.pick div { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: .35rem; margin-left: -.05rem; }
-.pick button { min-height: 2.75rem; padding: 0 .85rem; font-weight: 500; box-shadow: 0 0 0 1.5px var(--ink) inset; transition: background-color .25s, color .25s; }
-.pick button:hover { background: var(--soft); }
+.pick div { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: .35rem; }
+.pick button { min-height: 2.75rem; padding: 0 .85rem; font-weight: 500; border-radius: .4rem; box-shadow: 0 0 0 1.5px var(--ink) inset; transition: background-color .2s ease, color .2s ease; }
 .pick button[aria-pressed=true] { background: var(--ink); color: #fff; }
-.trio { position: absolute; right: var(--m); top: calc(var(--top) + var(--title) * 1.06); width: calc((100% - 2 * var(--m)) / 8 * 5); display: flex; justify-content: flex-end; align-items: flex-start; gap: 3%; }
-.trio .phone { flex: none; width: min(30%, 40svh); animation: rise 1.2s var(--out) .15s both; }
-.trio .phone:nth-child(odd) { margin-top: 5%; animation-delay: .28s; }
+@media (hover: hover) { .pick button:not([aria-pressed=true]):hover { background: var(--soft); } }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5%; align-items: end; margin-bottom: -7%; }
+.trio .phone:nth-child(odd) { margin-bottom: -7%; }
 .phone { position: relative; aspect-ratio: 390 / 844; border-radius: 13% / 6%; background: #0b0c0e; box-shadow: 0 1.6rem 3rem -1rem rgb(0 0 0 / .45); }
 .phone img { position: absolute; inset: 1.2% 2.6%; width: 94.8%; height: 97.6%; object-fit: cover; object-position: top; border-radius: 10.5% / 4.9%; }
-@keyframes up { from { transform: translateY(12%); opacity: 0; } }
-@keyframes rise { from { transform: translateY(30%); } }
 
 /* sections */
 .does, .photo, .catalog, .status { padding: clamp(4.5rem, 9vw, 8.5rem) var(--m); }
 h2 { font-size: clamp(2.6rem, 7.4vw, 8.2rem); line-height: .98; letter-spacing: -.03em; margin-left: -.03em; }
 h2 + * { margin-top: clamp(2.25rem, 4.5vw, 4.5rem); }
-.does li { grid-column: 3 / -1; padding-block: clamp(.7rem, 1.25vw, 1.25rem); font-size: clamp(1.4rem, 2.6vw, 2.75rem); line-height: 1.14; letter-spacing: -.012em; font-weight: 500; }
+/* a painted wall with a plank across the page: the bottles stand on its top, the names go on its front edge, like in the app */
+.wall { background: var(--wall); margin: calc(-1 * clamp(4.5rem, 9vw, 8.5rem)) calc(-1 * var(--m)) 0; padding: clamp(4.5rem, 9vw, 8.5rem) var(--m) 0; transition: background-color .7s ease; }
+.does .lead { max-width: 24em; margin-top: 1.5rem; }
+.smells { display: grid; grid-template-columns: repeat(6, 1fr); margin: clamp(2rem, 3.5vw, 3.5rem) calc(-1 * var(--m)) 0; }
+.smells li { display: grid; grid-template-rows: auto 1fr; justify-items: center; }
+.smells svg { position: relative; width: min(62%, 11rem); margin-bottom: -.9rem; overflow: visible; }
+.smells .cast { fill: #000; opacity: .16; transform: translate(11px, 9px) skewX(-7deg) scaleY(.94); }
+.smells p { justify-self: stretch; padding: 1.75rem .5rem 1.25rem; text-align: center; background: linear-gradient(rgb(255 255 255 / .42) .9rem, rgb(255 255 255 / .72) 0); border-bottom: .4rem solid rgb(0 0 0 / .14); background-clip: padding-box; }
+.smells b { display: block; font-size: clamp(1.25rem, 1.9vw, 1.9rem); line-height: 1.15; font-weight: 500; } .smells span { display: block; font-size: 1rem; line-height: 1.35; }
+.list { columns: 2; column-gap: clamp(2rem, 5vw, 5rem); margin-top: clamp(3rem, 5.5vw, 5.5rem); font-size: clamp(1.125rem, 1.5vw, 1.5rem); line-height: 1.35; } .list li { break-inside: avoid; padding-bottom: 1.4rem; }
 .photo { background: var(--ink); color: #fff; }
 .photo ol { row-gap: 2.5rem; counter-reset: step; }
 .photo li { grid-column: span 2; padding-right: 2rem; counter-increment: step; } .photo li:first-child { grid-column: 3 / span 2; }
@@ -75,8 +101,8 @@ h2 + * { margin-top: clamp(2.25rem, 4.5vw, 4.5rem); }
 .status h3 { font-size: inherit; margin-top: clamp(1.5rem, 3vw, 3rem); }
 .news { font-size: 1.125rem; line-height: 1.4; }
 .news li { display: grid; grid-template-columns: 11.5rem 1fr; gap: .1rem 1.5rem; padding-block: .5rem; } .news time { color: var(--deep); }
-.end { background: var(--field); padding: clamp(4rem, 8vw, 7rem) var(--m) 1.75rem; }
-.end ul { grid-column: 3 / -1; font-size: clamp(1.4rem, 2.6vw, 2.75rem); line-height: 1.14; letter-spacing: -.012em; font-weight: 500; } .end li { padding-block: .4em; }
+.end { position: relative; background: var(--field); padding: clamp(4rem, 8vw, 7rem) var(--m) 1.75rem; }
+.end ul { grid-column: 3 / -1; font-size: clamp(1.4rem, 2.6vw, 2.75rem); line-height: 1.14; letter-spacing: -.012em; font-weight: 500; } .end li a { display: inline-block; padding-block: .45em; }
 .fine { margin-top: clamp(3rem, 6vw, 5rem); row-gap: 1rem; } .fine p { grid-column: 1 / span 5; } .fine p + p { grid-column: 6 / -1; text-align: right; }
 
 /* privacy policy and terms */
@@ -92,19 +118,31 @@ h2 + * { margin-top: clamp(2.25rem, 4.5vw, 4.5rem); }
 .foot { padding: 0 var(--m) 1.75rem; display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
 
 @media (max-width: 61.99rem) {
-  :root { --cols: 4; --title: 25vw; }
+  :root { --cols: 4; }
   .bar nav, .bar .side { display: none; }
   .bar .menu-btn { display: inline-flex; margin-right: -1rem; } .bar.float .menu-btn { margin-right: 0; }
-  .hero { height: auto; min-height: 0; max-height: none; padding-bottom: 3rem; }
-  .intro { position: static; width: auto; margin-top: calc(var(--title) * .22 + 1rem); }
+  .app { grid-template-columns: 1fr; }
+  .app .intro { padding-bottom: 1rem; }
   .pick div { grid-template-columns: repeat(4, 1fr); } .pick button { padding: 0 .25rem; }
-  .trio { position: static; width: auto; margin-top: 2.25rem; justify-content: space-between; gap: 0; } .trio .phone { width: 31.8%; }
-  .does li, .photo li, .photo li:first-child, .catalog .cols p, .status .cols > div, .end ul, .fine p, .fine p + p { grid-column: 1 / -1; text-align: left; }
+  .photo li, .photo li:first-child, .catalog .cols p, .status .cols > div, .end ul, .fine p, .fine p + p { grid-column: 1 / -1; text-align: left; }
   .note { margin-left: 0; }
   .doc h2, .doc section > div { grid-column: 1 / -1; } .doc h2 { padding: 0 0 .8rem; }
 }
+/* upright screens: two shelves */
+@media (max-aspect-ratio: 4/5) {
+  .scene { --h: max(100svh, 135vw + 15rem, 44rem); }
+  .stage { aspect-ratio: .5; width: max(100vw, var(--h) / 2); }
+  .hero .lead { font-size: clamp(1.25rem, 5.6vw, 2.1rem); }
+  .paint { -webkit-mask-image: url(img/shelf/tall-mask.webp); mask-image: url(img/shelf/tall-mask.webp); }
+  .hero .intro { top: 4.75rem; display: grid; justify-content: start; }
+  .tag { white-space: normal; width: max-content; max-width: min(19rem, 100vw - 2rem); font-size: 1rem; }
+}
+@media (max-width: 48rem) { .smells { grid-template-columns: repeat(3, 1fr); row-gap: 2rem; } .list { columns: 1; } }
+@media (max-width: 38rem) { .trio { grid-template-columns: repeat(2, 1fr); gap: 5%; } .trio .phone:nth-child(3) { display: none; } }
 @media (max-width: 30rem) { .news li { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .hours { position: static; width: auto; height: auto; clip-path: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem 2rem; padding: 2.5rem var(--m); }
+  .hours span { display: block; }
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
 }

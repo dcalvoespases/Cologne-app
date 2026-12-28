@@ -1,12 +1,13 @@
 # Cologne
 
-A personal cologne website you install on your phone like an app (Android, iPhone or computer). Photograph a bottle and it tells you which cologne it is, shows what it smells like in everyday words and when to wear it (with an Expert view for notes, scores and clones), keeps track of what you own and want on all your devices, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
+A personal cologne website you install on your phone like an app (Android, iPhone or computer). Photograph a bottle and it tells you which cologne it is, shows what it smells like in everyday words and when to wear it (with an Expert view for notes, scores and clones), stands the ones you own on a shelf where the light falls on the one to wear today or tonight, keeps it all on every device, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
 
 ## Technologies
 
 - **App (frontend/):** TypeScript, React Native with Expo SDK 58 and Expo Router. The version in use is the web one, installable and able to open without a connection; the same code also builds native Android and iPhone apps. Translations with i18next (English, Spanish, Catalan). Animations with Reanimated.
 - **Server (backend/):** TypeScript run directly by Node 24, Hono for the API, SQLite (built into Node) for the catalog and your collection, PaddleOCR to read bottle labels and SigLIP to compare how bottles look, both free, open source and running on the server (through ONNX Runtime).
 - **Data:** 14,123 colognes from 517 houses, in three files in `backend/catalog`: `colognes.json` (93 well-known ones described by hand), `houses.json` (2,828 from the big houses, put together by hand and from [Wikipedia](https://en.wikipedia.org/wiki/List_of_perfumes) (CC BY-SA), [Wikidata](https://www.wikidata.org) (CC0) and the [Scento open dataset](https://www.scento.com) (CC BY 4.0, Scento Team)) and `market.json` (11,202 read from the brands' own online shops). More are added on demand from the free [Scento Perfume API](https://www.scento.com/developers/perfume-api). Pictures are not in this repository, only links to them: the server fetches a small copy of each. Some come from [Open Beauty Facts](https://world.openbeautyfacts.org) (CC BY-SA); the rest belong to their brands or shops.
+- **Presentation page (site/):** plain HTML, CSS and JavaScript, with GSAP ScrollTrigger (free) for its one scroll scene. The shelf in it is a 3D scene made for this project, drawn with a path tracer and saved as pictures.
 - **Docker:** one image; the server also serves the website. **Tailscale** gives it a private, secure address.
 
 ## Run in development
@@ -62,10 +63,12 @@ Settings live in environment variables, all optional. See [.env.example](.env.ex
 
 ## Deployment
 
-**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors and latest changes read from the app. Texts are edited in `site/*.html`; `site/shots.mjs` retakes the phone pictures after a visible change. To see it before publishing, run the command below and open `site/dist/index.html`:
+**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors and latest changes read from the app. Texts are edited in `site/*.html`; `site/shots.mjs` retakes the phone pictures after a visible change. To see it before publishing, run these (the first one only once) and open http://localhost:8099:
 
 ```bash
+npm ci --prefix site
 node site/build.mjs
+npx http-server site/dist -p 8099
 ```
 
 **App:** not deployed yet. It runs on your home computer or server with Docker and you reach it through Tailscale: free, private (only your own devices can open it, at home or away) and no ports open to the internet. The computer has to be on for searches and photos; without it, the installed app still opens and shows your collection.

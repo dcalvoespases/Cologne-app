@@ -32,17 +32,25 @@ try {
   const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 
   await send('Page.enable');
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', { urls: ['*/api/collection'] }); // the made-up bottles must not reach the real collection
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 640 / 390, mobile: true });
   let script;
   for (const [season, day] of Object.entries(DAYS)) {
-    const entries = Object.fromEntries(cards.map((c, i) => [c.id, { id: c.id, status: 'owned', addedAt: day, snapshot: c, rating: 5 - (i % 3), wornCount: 14 - i, lastWorn: day }]));
+    const entries = Object.fromEntries(cards.map((c, i) => [c.id, { id: c.id, status: 'owned', addedAt: new Date(Date.parse(day) - i * 864e5).toISOString(), snapshot: c, rating: 5 - (i % 3), wornCount: 14 - i, lastWorn: new Date(Date.parse(day) - (i + 3) * 864e5).toISOString() }]));
     const state = JSON.stringify({ entries, settings: { language: 'en', themeMode: 'auto', hemisphere: 'north', spendingCap: null } });
     if (script) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
     // The app believes it is that day, so the season is the real one.
     ({ identifier: script } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const R = Date, off = new R('${day}').getTime() - R.now(); globalThis.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + off); } static now() { return R.now() + off; } }; localStorage.setItem('cologne-app/v1', ${JSON.stringify(state)}); }` }));
     for (const [name, path] of Object.entries(SCREENS)) {
       await send('Page.navigate', { url: APP + path });
-      await sleep(3000);
+      await sleep(3500);
+      for (let i = 0; i < 40; i++) {
+        const { result } = await send('Runtime.evaluate', { expression: '[...document.images].every((i) => i.complete)' });
+        if (result.value) break;
+        await sleep(250);
+      }
+      await sleep(500);
       const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 86 });
       writeFileSync(join(import.meta.dirname, 'img', `${name}-${season}.webp`), Buffer.from(data, 'base64'));
     }
