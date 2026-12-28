@@ -18,6 +18,17 @@ One idea per screen: a big headline, one sentence, one main button, then flat co
 
 **Pictures.** Every cologne in a list has a small picture of its bottle, and a larger one on its own page. The server fetches each picture once, trims it, takes out its white background so the bottle can stand on a color card, and keeps a small copy. Photos taken on a dark or colored background keep it. When there is no picture, a **drawn bottle** takes its place, filled with one band of color per main accord (citrus yellow, woody brown, aquatic blue and so on), so every cologne has an icon.
 
+## On your phone and your computer
+
+Cologne is a website that installs like an app: its own icon, full screen, no store. The icon is a bottle with one band per season.
+
+- **One collection on every device.** Each device keeps its own copy and sends it to your server, which joins them. For each cologne the latest change wins, removals included. If a browser clears its data, the collection comes back the next time you open the app. Settings (language, color, detail) stay separate on each device.
+- **Without a connection** the installed app still opens and shows your collection. What you change is sent when it can reach the server again: at the next change, when the connection returns, or when you come back to the app. Search, suggestions and photos need the server.
+- **Updates arrive by themselves** the next time you open it.
+- The server belongs to one person: it has no accounts, so everybody who can open it shares the same collection. It turns away requests coming from other websites.
+
+The same code still builds native Android and iPhone apps.
+
 ## Screens
 
 ### 1. Today (home feed)
@@ -66,7 +77,7 @@ Expert adds to that:
 
 ### 5. Saved, and 6. Owned
 
-My colognes has two lists, shown as a shelf of color tiles: **Owned** and **Saved**. A saved one can be marked as planned to buy. They are stored on the phone, so they work offline and never leave it; only the cologne IDs are sent to the server when asking for recommendations.
+My colognes has two lists, shown as a shelf of color tiles: **Owned** and **Saved**. A saved one can be marked as planned to buy. They are stored on the device, so they work offline, and on your own server, so every device shows the same ones.
 
 For colognes you own: your own rating and "wore it today" with a count and last date. Expert adds compliments received, bottle size, price paid and a personal note.
 

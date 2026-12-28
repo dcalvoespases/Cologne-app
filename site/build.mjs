@@ -44,7 +44,7 @@ const fill = {
   head: `<meta name="theme-color" content="#0288D1">
 <script>document.documentElement.dataset.season = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][new Date().getMonth()];</script>
 <noscript><style>:root { ${colors[0].match(/\{(.*)\}/)[1]} } .trio, .pick, .menu-btn { display: none !important; }</style></noscript>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23EFF5FA' d='M0 0h32v32H0z'/%3E%3Cpath fill='%230288D1' d='M8 18h16v10H8z'/%3E%3Cg fill='none' stroke='%230A1620' stroke-width='2'%3E%3Crect x='8' y='12' width='16' height='16' rx='3'/%3E%3Cpath d='M16 12V8M12 5h8v3h-8z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230288D1' d='M0 0h32v32H0z'/%3E%3Cpath fill='%230A1620' d='M12 3h8v6h-2v3h-4V9h-2z'/%3E%3Crect x='7' y='11' width='18' height='18' rx='3.5' fill='%23fff'/%3E%3Cpath fill='%23E65100' d='M9 13h14v4H9z'/%3E%3Cpath fill='%23FFB300' d='M9 17h14v3H9z'/%3E%3Cpath fill='%232ECC71' d='M9 20h14v3H9z'/%3E%3Cpath fill='%230288D1' d='M9 23h14v4H9z'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=${v(css)}">
 <script src="main.js?v=${v(js)}" defer></script>`,

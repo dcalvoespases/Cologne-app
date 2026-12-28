@@ -1,13 +1,13 @@
 # Cologne
 
-A personal cologne app for Android (and iPhone). Photograph a bottle and it tells you which cologne it is, shows what it smells like in everyday words and when to wear it (with an Expert view for notes, scores and clones), keeps track of what you own and want, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
+A personal cologne website you install on your phone like an app (Android, iPhone or computer). Photograph a bottle and it tells you which cologne it is, shows what it smells like in everyday words and when to wear it (with an Expert view for notes, scores and clones), keeps track of what you own and want on all your devices, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
 
 ## Technologies
 
-- **App (frontend/):** TypeScript, React Native with Expo SDK 58 and Expo Router. One codebase builds the Android app, the iPhone app and a web version. Translations with i18next (English, Spanish, Catalan). Animations with Reanimated.
-- **Server (backend/):** TypeScript run directly by Node 24, Hono for the API, SQLite (built into Node) for the catalog, PaddleOCR to read bottle labels and SigLIP to compare how bottles look, both free, open source and running on the server (through ONNX Runtime).
+- **App (frontend/):** TypeScript, React Native with Expo SDK 58 and Expo Router. The version in use is the web one, installable and able to open without a connection; the same code also builds native Android and iPhone apps. Translations with i18next (English, Spanish, Catalan). Animations with Reanimated.
+- **Server (backend/):** TypeScript run directly by Node 24, Hono for the API, SQLite (built into Node) for the catalog and your collection, PaddleOCR to read bottle labels and SigLIP to compare how bottles look, both free, open source and running on the server (through ONNX Runtime).
 - **Data:** 14,123 colognes from 517 houses, in three files in `backend/catalog`: `colognes.json` (93 well-known ones described by hand), `houses.json` (2,828 from the big houses, put together by hand and from [Wikipedia](https://en.wikipedia.org/wiki/List_of_perfumes) (CC BY-SA), [Wikidata](https://www.wikidata.org) (CC0) and the [Scento open dataset](https://www.scento.com) (CC BY 4.0, Scento Team)) and `market.json` (11,202 read from the brands' own online shops). More are added on demand from the free [Scento Perfume API](https://www.scento.com/developers/perfume-api). Pictures are not in this repository, only links to them: the server fetches a small copy of each. Some come from [Open Beauty Facts](https://world.openbeautyfacts.org) (CC BY-SA); the rest belong to their brands or shops.
-- **Docker:** one image; the server also serves the web version of the app.
+- **Docker:** one image; the server also serves the website. **Tailscale** gives it a private, secure address.
 
 ## Run in development
 
@@ -68,21 +68,42 @@ Settings live in environment variables, all optional. See [.env.example](.env.ex
 node site/build.mjs
 ```
 
-**App:** not deployed yet. The app keeps your collection on the phone; the server only holds the public catalog.
+**App:** not deployed yet. It runs on your home computer or server with Docker and you reach it through Tailscale: free, private (only your own devices can open it, at home or away) and no ports open to the internet. The computer has to be on for searches and photos; without it, the installed app still opens and shows your collection.
 
-**Recommended: your home computer or server with Docker, reached from the phone through Tailscale.** Free, private, and no ports open to the internet.
+1. Start the server. Updating after a change is the same command. The development server uses the same port, so stop it first with `docker compose down`.
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Updating after a change is the same command. The catalog database lives in the `cologne-data` volume and survives updates. The app is then at `http://<computer>:8787` (web version) and the phone app uses that address as its server.
+2. Install [Tailscale](https://tailscale.com) on that computer (free for personal use). On Windows:
 
-To use it away from home, install [Tailscale](https://tailscale.com) (free for personal use) on the computer and the phone, and build the phone app with `EXPO_PUBLIC_API_URL=http://<tailscale-name>:8787`.
+```powershell
+winget install --id Tailscale.Tailscale
+```
 
-**Alternative: a small managed host such as Fly.io or Render**, if you want it reachable by other people later. Check their current free limits first; it would also need a login added before going public, since photo recognition uses server CPU.
+On Linux:
 
-**Installable Android app (APK) without the Expo Go app:**
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+```
+
+3. In a new terminal, sign in and give the app its address. The first line opens a sign-in page; the second may show a link to turn on HTTPS once, and prints the address, like `https://cologne.<your-network>.ts.net`. It keeps working after a restart. (On Linux, put `sudo` in front.)
+
+```bash
+tailscale up --hostname=cologne
+tailscale serve --bg 8787
+```
+
+The secure address needs a certificate, and certificates are listed publicly with their name. That is why the computer is called `cologne` here instead of its own name. Being listed doesn't let anyone in.
+
+4. On the phone, install the Tailscale app, sign in with the same account and open the address. **Android (Chrome):** menu, *Add to home screen*, *Install*. **iPhone (Safari):** Share, *Add to Home Screen*.
+
+One server holds one collection: everybody who opens it sees and changes the same one. It is stored in the `cologne-data` volume, which survives updates, and on each device.
+
+**Alternative: a small managed host such as Fly.io or Render**, if you want it always on or open to other people. Check their current free limits first. It would need a login and separate collections before going public.
+
+**Native Android app (APK)**, if you ever prefer it to the website. Put the address of your server in `EXPO_PUBLIC_API_URL` first:
 
 ```bash
 cd frontend && npx eas-cli@latest build -p android --profile preview
