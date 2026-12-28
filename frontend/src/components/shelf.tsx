@@ -87,7 +87,7 @@ function Bottle({ item, w, h, hour, forward }: { item: Card; w: number; h: numbe
   const base = { width: w, height: h, transformOrigin: 'bottom' } as ViewStyle;
   const picture = (shadow: boolean) => missing
     ? <GlassBottle id={item.id} color={glow} w={w} h={h} shadow={shadow ? c.ink : undefined} />
-    : <Image source={{ uri: standingUrl(item.id) }} onError={() => setFailed(true)} tintColor={shadow ? c.ink : undefined} contentFit="contain" contentPosition="bottom" transition={shadow ? 0 : 200} accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: w, height: h }} />;
+    : <Image source={{ uri: standingUrl(item.id) }} onError={() => setFailed(true)} tintColor={shadow ? c.ink : undefined} contentFit="contain" contentPosition="bottom" transition={shadow ? 0 : 200} accessible={false} accessibilityLabel="" accessibilityIgnoresInvertColors style={{ width: w, height: h }} />;
   return (
     <View style={{ width: w, height: h }}>
       <Animated.View style={[styles.bottle, base, { opacity: 0.17 }, shade]}>{picture(true)}</Animated.View>

@@ -40,7 +40,7 @@ function TabButton({ label, icon, isFocused, onPress, ...props }: Omit<TabTrigge
       onPressOut={() => { press.set(withTiming(1, { duration: 260, easing: EXPO_OUT })); }}
       accessibilityRole="tab"
       accessibilityLabel={label}
-      accessibilityState={{ selected: !!isFocused }}
+      aria-selected={!!isFocused}
       hitSlop={4}
       style={(s) => [styles.tab, (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accentText, outlineWidth: 2, outlineStyle: 'solid', outlineOffset: -4, borderRadius: 12 } as ViewStyle]}>
       <Animated.View style={[styles.icon, pressStyle]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -112,6 +112,7 @@ export default function TabsLayout() {
     <Tabs style={{ flex: 1 }}>
       <TabSlot style={{ flex: 1 }} renderFn={renderFn} />
       <TabList
+        accessibilityRole="tablist"
         onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
         style={[styles.bar, { backgroundColor: c.bg, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, 6) }]}>
         <Glide index={nav.cur} width={barWidth} />

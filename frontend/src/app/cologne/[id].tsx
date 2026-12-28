@@ -201,7 +201,7 @@ function Toggle({ on, label, onPress }: { on: boolean; label: string; onPress: (
     <Animated.View style={[{ flex: 1 }, style]}>
       <Pressable
         accessibilityRole="switch"
-        accessibilityState={{ checked: on }}
+        aria-checked={on}
         accessibilityLabel={label}
         onPress={() => {
           if (!reduce && !on) scale.set(withSequence(withTiming(1.06, { duration: 110 }), withTiming(1, { duration: 160 })));
@@ -241,7 +241,7 @@ function MyBottle({ id, expert }: { id: string; expert: boolean }) {
         <T v="small" tone="muted">{t('cologne.rating')}</T>
         <View style={{ flexDirection: 'row', gap: space.s }}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} accessibilityRole="button" accessibilityLabel={t('cologne.rate', { n })} accessibilityState={{ selected: e.rating === n }}
+            <Pressable key={n} accessibilityRole="button" accessibilityLabel={t('cologne.rate', { n })} accessibilityState={{ selected: e.rating === n }} aria-pressed={e.rating === n}
               onPress={() => update(id, { rating: e.rating === n ? undefined : n })}
               style={[styles.rate, { borderColor: (e.rating ?? 0) >= n ? c.accent : c.line, backgroundColor: (e.rating ?? 0) >= n ? c.accentSoft : 'transparent' }]}>
               <T v="heading" tone={(e.rating ?? 0) >= n ? 'accent' : 'muted'}>{n}</T>

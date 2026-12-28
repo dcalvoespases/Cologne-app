@@ -68,7 +68,8 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
+      aria-disabled={!!disabled}
+      aria-busy={!!busy}
       disabled={disabled || busy}
       onPress={onPress}
       style={(s) => {
@@ -97,6 +98,7 @@ export function Chip({ label, on, onPress, a11yLabel }: { label: string; on: boo
       accessibilityRole="button"
       accessibilityLabel={a11yLabel ?? label}
       accessibilityState={{ selected: on }}
+      aria-pressed={on}
       onPress={onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
@@ -118,7 +120,7 @@ export function Segmented<K extends string>({ options, value, onChange, ink }: {
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)} hitSlop={8} style={styles.segment}>
+          <Pressable key={o.key} accessibilityRole="tab" aria-selected={on} onPress={() => onChange(o.key)} hitSlop={8} style={styles.segment}>
             <Text style={[type.body, { fontFamily: fonts.bold, color: on || ink ? c.ink : c.muted }]}>{o.label}</Text>
             <View style={{ height: 2, marginTop: 6, backgroundColor: on ? (ink ? c.ink : c.accent) : 'transparent' }} />
           </Pressable>
@@ -140,7 +142,7 @@ export function Picture({ item, size = 56, onColor }: { item: Pick<Card, 'id' | 
     <View style={[{ width: size, height: size, borderRadius: radius.s, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, !onColor && { backgroundColor: c.surface }]}>
       {missing
         ? <BottleIcon id={item.id} accords={item.accords} size={size} bare={onColor} />
-        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="cover" accessible={false} alt="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
+        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="cover" accessible={false} accessibilityLabel="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
     </View>
   );
 }

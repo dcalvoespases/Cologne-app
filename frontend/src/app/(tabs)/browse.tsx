@@ -194,6 +194,7 @@ function FamilyTile({ name, chosen, onPress }: { name: Family; chosen?: boolean;
       accessibilityLabel={`${t(`family.${name}`)}, ${t(`family.like.${name}`)}`}
       accessibilityHint={chosen ? t('browse.allSmells') : undefined}
       accessibilityState={{ selected: !!chosen }}
+      aria-pressed={!!chosen}
       onPress={onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
