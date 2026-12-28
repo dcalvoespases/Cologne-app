@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Cologne",
+  "short_name": "Cologne",
+  "description": "Identify colognes from a photo, keep track of your collection and find cheaper clones.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EFF5FA",
+  "theme_color": "#EFF5FA",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

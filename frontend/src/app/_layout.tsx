@@ -3,11 +3,15 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setLanguage } from '@/i18n';
 import { StoreProvider, useStore, useTheme } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
+
+// Lets the installed browser version open without the server; browsers only offer this on a secure address.
+if (Platform.OS === 'web' && !__DEV__ && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => undefined);
 
 function Root() {
   const { ready, settings } = useStore();

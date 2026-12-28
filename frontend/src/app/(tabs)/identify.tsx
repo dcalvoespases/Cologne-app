@@ -29,7 +29,7 @@ export default function Identify() {
       if (!perm.granted) { setDenied(true); return; }
     }
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 };
-    const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    const r = camera ? await ImagePicker.launchCameraAsync({ ...opts, cameraType: ImagePicker.CameraType.back }) : await ImagePicker.launchImageLibraryAsync(opts);
     if (!r.canceled && r.assets?.[0]) await identify(r.assets[0]);
   };
 
