@@ -211,3 +211,23 @@ test('a smell family lists colognes whose main accord belongs to it', () => {
   assert.ok(total > 20 && total < store.all().length);
   for (const c of items) assert.ok(['vanilla', 'sweet'].includes(c.accords[0]), c.id);
 });
+
+test('collection: the latest change wins on every device, removals included, and other websites are turned away', async () => {
+  const send = async (items: unknown, headers = {}) => {
+    const r = await app.request('/api/collection', { method: 'POST', body: JSON.stringify({ items }), headers });
+    return { status: r.status, items: ((await r.json()) as any).items };
+  };
+  const entry = (rating: number) => ({ id: 'a', status: 'owned', addedAt: '2026-01-01T00:00:00Z', rating, snapshot: { id: 'a', name: 'A', brand: 'B', accords: [] } });
+  assert.equal((await send([{ id: 'a', at: 10, entry: entry(3) }])).items[0].entry.rating, 3);
+  assert.equal((await send([{ id: 'a', at: 5, entry: entry(1) }])).items[0].entry.rating, 3, 'an older change must not win');
+  assert.equal((await send([])).items.length, 1, 'a new or emptied device gets everything back');
+  assert.deepEqual((await send([{ id: 'a', at: 20, entry: null }])).items, [{ id: 'a', at: 20, entry: null }]);
+  assert.equal((await send([{ id: 'a', at: 15, entry: entry(4) }])).items[0].entry, null, 'removed stays removed');
+  assert.ok((await send([{ id: 'a', at: Date.now() + 1e9, entry: entry(5) }])).items[0].at <= Date.now(), 'a fast clock is capped');
+  assert.equal((await send([{ id: 'b', at: 1, entry: { ...entry(1), id: 'b' } }, { id: 'c', at: 1, entry: { id: 'c' } }])).status, 400);
+  assert.equal((await send([])).items.length, 1, 'nothing is kept from a refused request');
+  assert.equal((await send('x')).status, 400);
+  assert.equal((await send([], { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await send([], { origin: 'http://localhost:8081' })).status, 200);
+  assert.equal((await send([], { origin: 'https://cologne.example.ts.net', 'sec-fetch-site': 'same-origin' })).status, 200, 'behind a proxy');
+});

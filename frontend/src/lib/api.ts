@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import type { Entry } from './store';
 import type { Season } from './theme';
 
 /** Where the API lives: an explicit env var, the same origin on web, or the dev machine when running in Expo Go. */
@@ -44,6 +45,8 @@ export interface Insights {
 }
 export interface Facets { brands: { name: string; count: number }[]; accords: { name: string; count: number }[]; notes: { name: string; count: number }[]; total: number }
 export interface IdentifyResult { text: string; words: string[]; confident: boolean; candidates: (Card & { score: number })[] }
+/** One cologne of the collection as it travels to the server; a null entry means it was removed. */
+export interface CollectionItem { id: string; at: number; entry: Entry | null }
 export interface News { releases: Card[]; trending: Card[]; articles: { title: string; summary: string; url: string }[] }
 
 export class ApiError extends Error {
@@ -79,6 +82,7 @@ export const api = {
   facets: () => call<Facets>('/api/facets'),
   insights: (owned: string[], saved: string[], season?: Season) =>
     call<Insights>('/api/insights', { method: 'POST', body: JSON.stringify({ owned, saved, season }) }),
+  collection: (items: CollectionItem[]) => call<{ items: CollectionItem[] }>('/api/collection', { method: 'POST', body: JSON.stringify({ items }) }),
   news: () => call<News>('/api/news'),
   identify: (imageBase64: string) => call<IdentifyResult>('/api/identify', { method: 'POST', body: JSON.stringify({ image: imageBase64 }) }),
 };

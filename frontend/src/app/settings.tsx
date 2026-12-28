@@ -10,7 +10,7 @@ import { SEASONS, space } from '@/lib/theme';
 
 export default function Settings() {
   const { t } = useTranslation();
-  const { settings, setSettings } = useStore();
+  const { settings, setSettings, synced } = useStore();
   return (
     <Page enter>
       <ScrollView contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}>
@@ -50,6 +50,10 @@ export default function Settings() {
 
         <Section title={t('settings.cap')}>
           <NumberField label={t('settings.capHint')} value={settings.spendingCap ?? undefined} onChange={(v) => setSettings({ spendingCap: v ?? null })} />
+        </Section>
+
+        <Section title={t('settings.collection')}>
+          <T tone="muted">{t(synced === false ? 'settings.collectionPending' : 'settings.collectionBody')}</T>
         </Section>
 
         <Section title={t('settings.data')}>

@@ -3,7 +3,7 @@ services:
     build: .
     image: cologne-app
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787" # this computer only; Tailscale gives your own devices a secure address (see README)
     environment:
       SCENTO_ENABLED: ${SCENTO_ENABLED:-true}
     volumes:

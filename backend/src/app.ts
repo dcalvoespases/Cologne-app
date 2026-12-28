@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { OCCASIONS, SEASONS, type Cologne, type Season, type Store } from './db.ts';
+import { OCCASIONS, SEASONS, type CollectionItem, type Cologne, type Season, type Store } from './db.ts';
 import { currentSeason, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
 import { identifyPhoto, matchPhoto } from './identify.ts';
@@ -36,9 +36,18 @@ const buyLinks = (c: Cologne) => {
 
 export function createApp({ store, dataDir, webDir, identify = (img) => identifyPhoto(img, store, dataDir) }: AppOptions) {
   const app = new Hono();
-  const err = (c: Context, status: 400 | 404 | 413 | 422 | 502, code: string) => c.json({ error: code }, status);
+  const err = (c: Context, status: 400 | 403 | 404 | 413 | 422 | 502, code: string) => c.json({ error: code }, status);
 
-  app.use('/api/*', cors());
+  // Only the app itself may call the API from a browser: same computer name, any port (in development it runs on 8081).
+  // Other websites are turned away, because the server holds a personal collection.
+  const ownOrigin = (origin: string, c: Context) => URL.canParse(origin) && new URL(origin).hostname === new URL(c.req.url).hostname;
+  app.use('/api/*', cors({ origin: (o, c) => (ownOrigin(o, c) ? o : null) }));
+  app.use('/api/*', async (c, next) => {
+    const origin = c.req.header('origin');
+    // The browser's own marker comes first: a proxy in front may change the name this server sees.
+    if (origin && c.req.header('sec-fetch-site') !== 'same-origin' && !ownOrigin(origin, c)) return err(c, 403, 'forbidden');
+    await next();
+  });
   app.use('*', compress());
 
   app.get('/api/health', (c) => c.json({ ok: true, colognes: store.all().length }));
@@ -118,6 +127,16 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     return store.event(c.req.param('id'), type) ? c.json({ ok: true }) : err(c, 404, 'not_found');
   });
 
+  app.post('/api/collection', bodyLimit({ maxSize: 8 * 1024 * 1024, onError: (c) => err(c, 413, 'too_large') }), async (c) => {
+    const { items } = await jsonBody(c);
+    if (!Array.isArray(items)) return err(c, 400, 'invalid_input');
+    const clean = items.map(collectionItem);
+    // All or nothing, so a device never believes something was kept when it wasn't.
+    if (clean.includes(null)) return err(c, 400, 'invalid_input');
+    c.header('cache-control', 'no-store');
+    return c.json({ items: store.syncCollection(clean as CollectionItem[]) });
+  });
+
   app.get('/api/facets', (c) => c.json(store.facets()));
 
   app.post('/api/insights', async (c) => {
@@ -182,6 +201,15 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
 
 function summarize(m: ReturnType<typeof matchPhoto>) {
   return { words: m.words.slice(0, 30), confident: m.confident, candidates: m.candidates.map((x) => ({ ...card(x.cologne), score: x.score })) };
+}
+
+function collectionItem(x: any): CollectionItem | null {
+  if (!x || typeof x.id !== 'string' || !x.id || x.id.length > 200 || !Number.isSafeInteger(x.at) || x.at < 0) return null;
+  const e = x.entry;
+  const ok = e === null || (e?.id === x.id && ['owned', 'saved', 'wishlist'].includes(e.status) && typeof e.addedAt === 'string'
+    && typeof e.snapshot?.name === 'string' && typeof e.snapshot.brand === 'string' && Array.isArray(e.snapshot.accords) && JSON.stringify(e).length < 50_000);
+  // A device whose clock runs ahead must not win over every later change.
+  return ok ? { id: x.id, at: Math.min(x.at, Date.now()), entry: e } : null;
 }
 
 async function jsonBody(c: Context): Promise<Record<string, any>> {

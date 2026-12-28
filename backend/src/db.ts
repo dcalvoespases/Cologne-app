@@ -99,6 +99,11 @@ CREATE TABLE IF NOT EXISTS cologne_notes (
   PRIMARY KEY (cologne_id, note, tier)
 );
 CREATE INDEX IF NOT EXISTS idx_notes_note ON cologne_notes(note COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS collection (
+  id TEXT PRIMARY KEY,
+  at INTEGER NOT NULL,
+  entry TEXT
+);
 CREATE TABLE IF NOT EXISTS remote_cache (
   key TEXT PRIMARY KEY,
   body TEXT NOT NULL,
@@ -107,6 +112,9 @@ CREATE TABLE IF NOT EXISTS remote_cache (
 `;
 
 type Row = Record<string, unknown>;
+
+/** One cologne of the personal collection, as the app stores it. */
+export interface CollectionItem { id: string; at: number; entry: Record<string, unknown> | null }
 
 const STRENGTH = new Set(['eau', 'de', 'parfum', 'toilette', 'extrait', 'edp', 'edt']);
 /** The words of a cologne, split once: search and photo matching go over all of them each time. */
@@ -321,6 +329,21 @@ export class Store {
       notes: count(all.flatMap((c) => [...c.top, ...c.heart, ...c.base])).slice(0, 60),
       total: all.length,
     };
+  }
+
+  /** Take in what a device has and give back everything. For each cologne the latest change wins; a null entry means it was removed. */
+  syncCollection(items: CollectionItem[]): CollectionItem[] {
+    const put = this.db.prepare('INSERT INTO collection (id, at, entry) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET at = excluded.at, entry = excluded.entry WHERE excluded.at > collection.at');
+    this.db.exec('BEGIN');
+    try {
+      for (const i of items) put.run(i.id, i.at, i.entry && JSON.stringify(i.entry));
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    return (this.db.prepare('SELECT id, at, entry FROM collection').all() as { id: string; at: number; entry: string | null }[])
+      .map((r) => ({ id: r.id, at: r.at, entry: r.entry && JSON.parse(r.entry) }));
   }
 
   event(id: string, type: 'view' | 'save') {
