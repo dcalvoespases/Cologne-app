@@ -14,7 +14,7 @@ A personal cologne website you install on your phone like an app (Android, iPhon
 
 You need Node 24 or newer. Start the server and the app in two terminals.
 
-The first start downloads the recognition models (about 130 MB) and then learns what the bottles look like, the best-known colognes first. With about 7,600 pictures (about 160 MB in `backend/data`) that takes 20 to 25 minutes in the background; the app already works meanwhile, and if you stop it, it continues where it was. After that it starts in seconds.
+The first start downloads the recognition models (about 130 MB) and then learns what the bottles look like, the best-known colognes first. With about 7,600 pictures (about 160 MB in `backend/data`) that takes about 50 minutes in the background, on one processor core so the computer stays usable; the app already works meanwhile, and if you stop it, it continues where it was. After that it starts in seconds.
 
 **Server in Docker instead** (no Node needed for the server): from the project folder run the command below. It serves the API on port 8787, keeps its data in a Docker volume and uses the files in `backend/src` and `backend/catalog` directly: after editing them, run `docker compose restart` (on Linux and Mac it restarts by itself). Then run only the app (`cd frontend && npx expo start`).
 

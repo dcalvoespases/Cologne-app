@@ -76,7 +76,8 @@ async function readText(view: Canvas, dataDir: string): Promise<string> {
 
 const eye = once(async (dataDir) => {
   const ort = await import('onnxruntime-node');
-  return { ort, session: await ort.InferenceSession.create(await modelFile('looks', dataDir)) };
+  // One core for each picture: by default it takes every core, and learning the catalog would slow the whole computer down.
+  return { ort, session: await ort.InferenceSession.create(await modelFile('looks', dataDir), { intraOpNumThreads: 1 }) };
 });
 
 /** A picture as a list of numbers; similar pictures give similar lists. */
@@ -118,8 +119,8 @@ async function learn(store: Store, dataDir: string) {
   const urls = store.all().filter((c) => c.kind === 'original' || c.cloneOf).map((c) => c.imageUrl)
     .filter((u): u is string => !!u && !known.has(u));
   const next = urls.values();
-  // Mostly waiting for downloads, so a few at a time.
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  // Mostly waiting for downloads, so two at a time.
+  await Promise.all(Array.from({ length: 2 }, async () => {
     for (const imageUrl of next) {
       const key = `looks:${imageUrl}`;
       const kept = store.cacheGet(key, YEARS) as string | number[] | null;
