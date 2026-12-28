@@ -9,14 +9,14 @@ import { Button, CologneCard, Loading, Page, Section, Segmented, T, TextLink, co
 import { smells } from '@/i18n';
 import { api } from '@/lib/api';
 import { useStore, useTheme } from '@/lib/store';
-import { familyOf, space } from '@/lib/theme';
+import { familyOf, fonts, radius, space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
 import { sameDay, wearOrder } from '@/lib/wear';
 
 export default function Home() {
   const { t } = useTranslation();
   const { ids, entries, update, ready } = useStore();
-  const { season } = useTheme();
+  const { c, season } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screen } = useWindowDimensions();
   const width = Math.min(screen, 640) - 2 * space.l;
@@ -88,12 +88,17 @@ export default function Home() {
                 </T>
               </View>
               <View style={{ flexDirection: 'row', gap: space.s }}>
-                <Button
-                  label={t(woreToday ? 'shelf.wearing' : `shelf.wear.${part}`)}
-                  disabled={woreToday}
-                  style={{ flexGrow: 1 }}
-                  onPress={() => { setTouched(front.id); update(front.id, { wornCount: (front.wornCount ?? 0) + 1, lastWorn: new Date().toISOString() }); }}
-                />
+                {woreToday ? (
+                  <View accessibilityLiveRegion="polite" style={{ flexGrow: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s, backgroundColor: c.accentSoft }}>
+                    <T style={{ fontFamily: fonts.bold }}>{t('shelf.wearing')}</T>
+                  </View>
+                ) : (
+                  <Button
+                    label={t(`shelf.wear.${part}`)}
+                    style={{ flexGrow: 1 }}
+                    onPress={() => { setTouched(front.id); update(front.id, { wornCount: (front.wornCount ?? 0) + 1, lastWorn: new Date().toISOString() }); }}
+                  />
+                )}
                 <Button kind="secondary" label={t('shelf.open')} accessibilityHint={front.snapshot.name} onPress={() => router.push(`/cologne/${front.id}` as Href)} />
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
