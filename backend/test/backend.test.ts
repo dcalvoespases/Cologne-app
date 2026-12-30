@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 process.env.SCENTO_ENABLED = 'false'; // tests never call the network
 const { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, Store } = await import('../src/db.ts');
-const { matchScore, normalize, tokens } = await import('../src/text.ts');
+const { editDistance, matchScore, normalize, tokens } = await import('../src/text.ts');
 const { currentSeason, insights, similar } = await import('../src/recommend.ts');
 const { matchPhoto } = await import('../src/identify.ts');
 const { createApp } = await import('../src/app.ts');
@@ -40,6 +40,13 @@ test('search: typos and missing accents find the right cologne', () => {
   assert.equal(store.search('sauvage')[0].cologne.name, 'Sauvage');
   assert.equal(store.search('bleu chanel')[0].cologne.id, 'chanel-bleu-de-chanel-edp');
   assert.equal(store.search('').length, 0);
+  // Two neighbouring letters swapped are one typo, not two.
+  assert.equal(editDistance('suavage', 'sauvage'), 1);
+  assert.equal(editDistance('avnetus', 'aventus'), 1);
+  assert.equal(editDistance('abc', 'cab'), 2);
+  assert.equal(store.search('avnetus')[0].cologne.id, 'creed-aventus');
+  assert.ok(store.search('suavage').slice(0, 3).some((x) => x.cologne.id === 'dior-sauvage-edt'));
+  assert.ok(store.search('sauvgae').slice(0, 3).some((x) => x.cologne.brand === 'Dior'));
 });
 
 test('list: filters combine and results come in pages', () => {
