@@ -4,7 +4,7 @@ What the app does today, screen by screen, and the decisions behind it. The numb
 
 ## The look
 
-**The bottle, on white.** Every cologne is shown the same way everywhere: its shop's own photo, uncut, on a plain white tile with rounded corners, and its name underneath in ordinary text. The page itself is a calm light grey all year. There is no painted wall, no window light, no shadows and no colored cards. The font is Familjen Grotesk in two weights and four sizes. There is no dark mode yet.
+**The bottle, on white.** Every cologne is shown the same way: its shop's own photo, uncut, on a plain white tile with rounded corners, and its name underneath in ordinary text. Only on My shelf is it cut to its base, to stand on the line. The page itself is a calm light grey all year. There is no painted wall, no window light, no shadows and no colored cards. The font is Familjen Grotesk in two weights and four sizes. There is no dark mode yet.
 
 **14. Seasonal color.** The accent follows the season by date: ice blue in winter (`#0288D1`), emerald in spring (`#2ECC71`), amber in summer (`#FFB300`) and burnt orange in autumn (`#E65100`). It only colors what you can press or have chosen: buttons, links, the chosen tab or segment, and states like "In my collection". Winter and autumn buttons use one step deeper (`#0277BD` and `#C74600`) so their labels can be white; spring and summer buttons have dark labels. Colored text uses a deeper shade of the same color, because amber or emerald letters on a light background can't be read (every text is at least 4.5:1). On Today, the top of the screen with the pick sits on a pale tint of the season. Settings lets you fix one season's color or switch the hemisphere.
 
