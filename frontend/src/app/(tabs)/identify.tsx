@@ -121,7 +121,7 @@ export default function Identify() {
         {denied ? <T bold accessibilityLiveRegion="assertive">{t('identify.cameraDenied')}</T> : null}
 
         {st.s === 'error' && st.code === 'not_image' ? <Notice title={t('identify.notImageTitle')} body={t('identify.notImageBody')} /> : null}
-        {st.s === 'error' && st.code !== 'not_image' ? (st.code === 'unreadable_image'
+        {st.s === 'error' && st.code !== 'not_image' ? (st.code === 'unreadable_image' || st.code === 'image_too_large' // sending the same photo again wouldn't help
           ? <Notice title={t('identify.noTextTitle')} body={t('identify.nothingBody')} action={<Button kind="secondary" label={t('identify.searchInstead')} onPress={() => router.push('/search')} />} />
           : <ErrorNotice code={st.code} onRetry={() => send(st.uri, st.photo)} />) : null}
 

@@ -131,7 +131,8 @@ export default function Browse() {
         ListHeaderComponent={header}
         ListFooterComponent={loading && !stale ? <RowsLoading n={items.length ? 2 : 5} /> : error ? <ErrorNotice code={error} onRetry={() => setNonce((n) => n + 1)} /> : undefined}
         ListEmptyComponent={!loading && !error ? <Notice title={t('browse.noResults')} body={t('browse.noResultsBody')} /> : undefined}
-        onEndReached={() => hasMore && !loading && setPage((p) => p + 1)}
+        // Not after an error: the next page would leave the failed one out for good.
+        onEndReached={() => hasMore && !loading && !error && setPage((p) => p + 1)}
         onEndReachedThreshold={0.4}
         contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}
       />
@@ -188,7 +189,7 @@ export default function Browse() {
                 </Group>
                 <Group title={t('browse.sort')}>{SORTS.map((s) => <Chip key={s} label={sortLabel(s)} on={f.sort === s} onPress={() => set({ sort: s })} />)}</Group>
               </ScrollView>
-              <Button label={t('browse.show', { count: total })} onPress={close} />
+              <Button label={error && !items.length ? t('common.close') : t('browse.show', { count: total })} onPress={close} />
             </>
           )}
         </View>

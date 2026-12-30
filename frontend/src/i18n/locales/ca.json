@@ -150,7 +150,7 @@
     "searchInstead": "Cerca pel nom",
     "cameraDenied": "L'accés a la càmera està desactivat. Activa'l als ajustos del mòbil o tria una foto.",
     "notImageTitle": "Aquest fitxer no és una foto",
-    "notImageBody": "Tria una foto de l'ampolla, per exemple un JPG o PNG."
+    "notImageBody": "Tria una foto del flascó, per exemple un JPG o PNG."
   },
   "cologne": {
     "saves": "Costa {{price}} menys",

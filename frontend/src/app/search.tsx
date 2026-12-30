@@ -34,7 +34,8 @@ export default function Search() {
     let live = true;
     const a = setTimeout(() => {
       api.search(term).then((r) => { if (live) { setLocal({ q: term, items: r.items }); setError(null); } })
-        .catch((e) => live && setError({ q: term, code: e instanceof ApiError ? e.code : 'server' }));
+        // A failed search must not leave the old rows looking like its answer.
+        .catch((e) => { if (live) { setLocal(null); setError({ q: term, code: e instanceof ApiError ? e.code : 'server' }); } });
     }, 150);
     // The outside lookup is slower and rate limited, so wait until typing pauses; under 3 letters it isn't asked.
     const b = setTimeout(() => {
