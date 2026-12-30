@@ -15,12 +15,14 @@ export interface Entry {
   rating?: number;
   wornCount?: number;
   lastWorn?: string;
+  wornPart?: 'day' | 'evening'; // missing in older saves: then the time of lastWorn says it
+  undo?: { wornCount?: number; lastWorn?: string; wornPart?: 'day' | 'evening' }; // how it was before the last wear
   compliments?: number;
   note?: string;
   bottleSize?: number;
   pricePaid?: number;
   purchaseDate?: string;
-  wishPrice?: number;
+  wishPrice?: number | null; // null: emptied on purpose, so the catalog price doesn't count
 }
 
 export interface Settings {
@@ -67,6 +69,7 @@ interface Ctx extends Omit<State, 'removed'> {
   synced: boolean | null; // whether the server has the latest changes; null until the first try ends
   setStatus: (card: Card, status: Status | null) => void;
   update: (id: string, patch: Partial<Entry>) => void;
+  restore: (entry: Entry) => void;
   setSettings: (patch: Partial<Settings>) => void;
   ids: (status: Status) => string[];
 }
@@ -137,12 +140,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setEdits((n) => n + 1);
   }, []);
 
+  // Puts back a whole entry that was just removed: wears, rating and note included.
+  const restore = useCallback((entry: Entry) => {
+    setState((s) => {
+      const removed = { ...s.removed };
+      delete removed[entry.id];
+      return { ...s, entries: { ...s.entries, [entry.id]: { ...entry, at: Date.now() } }, removed };
+    });
+    setEdits((n) => n + 1);
+  }, []);
+
   const setSettings = useCallback((patch: Partial<Settings>) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })), []);
 
   const value = useMemo<Ctx>(() => ({
-    ...state, ready, synced, setStatus, update, setSettings,
+    ...state, ready, synced, setStatus, update, restore, setSettings,
     ids: (status) => Object.values(state.entries).filter((e) => e.status === status).map((e) => e.id),
-  }), [state, ready, synced, setStatus, update, setSettings]);
+  }), [state, ready, synced, setStatus, update, restore, setSettings]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
