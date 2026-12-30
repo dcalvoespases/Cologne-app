@@ -2,10 +2,11 @@
 **/dist
 **/data
 **/.expo
+**/.claude
+**/.env*
+!.env.example
+**/*.log
 .git
-.claude
-*.log
-.env
-.env.*
+.playwright-mcp
 frontend/android
 frontend/ios
