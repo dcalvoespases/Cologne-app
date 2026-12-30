@@ -260,3 +260,89 @@ test('collection: the latest change wins on every device, removals included, and
   assert.equal((await send([], { origin: 'http://localhost:8081' })).status, 200);
   assert.equal((await send([], { origin: 'https://cologne.example.ts.net', 'sec-fetch-site': 'same-origin' })).status, 200, 'behind a proxy');
 });
+
+test('a website that points its own name at this computer is turned away, for reading too', async () => {
+  const at = (host: string, origin?: string) => app.request(`http://${host}/api/health`, { headers: origin ? { origin } : {} });
+  assert.equal((await at('evil.example:8791', 'http://evil.example:8791')).status, 403);
+  assert.equal((await at('evil.example')).status, 403);
+  assert.equal((await app.request('http://evil.example/')).status, 403);
+  for (const host of ['localhost:8787', '127.0.0.1:8787', '[::1]:8787', '192.168.1.50:8787', 'mypc:8787', 'mypc.local', 'cologne.example.ts.net', 'app.localhost']) {
+    assert.equal((await at(host)).status, 200, host);
+  }
+  process.env.ALLOWED_HOSTS = 'cologne.example.com, other.example';
+  const listed = createApp({ store, dataDir: '.' });
+  delete process.env.ALLOWED_HOSTS;
+  assert.equal((await listed.request('http://cologne.example.com/api/health')).status, 200);
+  assert.equal((await listed.request('http://evil.example/api/health')).status, 403);
+});
+
+test('every answer carries the security headers, and pictures may still be shown by the development page', async () => {
+  for (const path of ['/api/health', '/api/nothing', '/api/colognes/creed-aventus']) {
+    const h = (await app.request(path)).headers;
+    assert.equal(h.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(h.get('x-frame-options'), 'DENY');
+    assert.equal(h.get('referrer-policy'), 'no-referrer');
+    assert.match(h.get('content-security-policy') ?? '', /default-src 'self'.*frame-ancestors 'none'/);
+    assert.equal(h.get('strict-transport-security'), null, 'the app is also used over plain http at home');
+    assert.equal(h.get('cross-origin-resource-policy'), null);
+  }
+});
+
+test('limits: big bodies, huge images and photos arriving together', async () => {
+  const big = JSON.stringify({ owned: Array(60_000).fill('dior-sauvage-edt'), name: 'x', house: 'y', type: 'view' });
+  for (const path of ['/api/insights', '/api/colognes/import', '/api/colognes/creed-aventus/events']) {
+    assert.equal((await app.request(path, { method: 'POST', body: big, headers: { 'content-type': 'application/json' } })).status, 413, path);
+  }
+  const many = JSON.stringify({ owned: Array.from({ length: 600 }, (_, i) => `some-house-cologne-${i}`), saved: [] });
+  assert.equal((await app.request('/api/insights', { method: 'POST', body: many, headers: { 'content-type': 'application/json' } })).status, 200);
+
+  const { imageSize } = await import('../src/identify.ts');
+  const png = new Uint8Array(33);
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  new DataView(png.buffer).setUint32(16, 10000);
+  new DataView(png.buffer).setUint32(20, 8000);
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 0x1f, 0x40, 0x27, 0x10, 3, 0, 0, 0]);
+  const webp = new Uint8Array(30);
+  webp.set([...'RIFF'].map((x) => x.charCodeAt(0)), 0);
+  webp.set([...'WEBPVP8X'].map((x) => x.charCodeAt(0)), 8);
+  webp.set([0x0f, 0x27, 0, 0x3f, 0x1f, 0], 24);
+  assert.deepEqual(imageSize(png), { width: 10000, height: 8000 });
+  assert.deepEqual(imageSize(jpeg), { width: 10000, height: 8000 });
+  assert.deepEqual(imageSize(webp), { width: 10000, height: 8000 });
+  assert.equal(imageSize(new Uint8Array([1, 2, 3])), null);
+  const small = await createCanvas(30, 20).encode('jpeg');
+  assert.deepEqual(imageSize(small), { width: 30, height: 20 });
+  assert.deepEqual(imageSize(createCanvas(30, 20).toBuffer('image/png')), { width: 30, height: 20 });
+  assert.deepEqual(imageSize(await createCanvas(30, 20).encode('webp')), { width: 30, height: 20 });
+  for (const img of [png, jpeg, webp]) {
+    const r = await app.request('/api/identify', { method: 'POST', body: img, headers: { 'content-type': 'image/jpeg' } });
+    assert.equal(r.status, 413);
+    assert.equal((await r.json()).error, 'image_too_large');
+  }
+
+  let now = 0, most = 0;
+  const slow = createApp({ store, dataDir: '.', identify: async () => {
+    most = Math.max(most, ++now);
+    await new Promise((r) => setTimeout(r, 30));
+    now--;
+    return { text: label, ...read(label) };
+  } });
+  const send = () => slow.request('/api/identify', { method: 'POST', body: new Uint8Array([1, 2, 3]), headers: { 'content-type': 'image/jpeg' } });
+  const codes = (await Promise.all(Array.from({ length: 6 }, send))).map((r) => r.status);
+  assert.equal(most, 1, 'one photo at a time');
+  assert.deepEqual(codes.filter((x) => x === 200).length, 4, 'a few wait their turn');
+  assert.ok(codes.every((x) => x === 200 || x === 429), codes.join());
+  assert.equal((await send()).status, 200, 'and the next one is read again');
+});
+
+test('the remote cache keeps the newest answers and never drops picture fingerprints', async () => {
+  const { REMOTE_ROWS } = await import('../src/db.ts');
+  const s = new Store(':memory:');
+  s.cachePut('looks:https://example.com/a.jpg', 'kept');
+  for (let i = 0; i < REMOTE_ROWS + 50; i++) s.cachePut(`scento:/search?q=${i}`, { i });
+  const rows = (s.db.prepare(`SELECT count(*) AS n FROM remote_cache WHERE key LIKE 'scento:%'`).get() as { n: number }).n;
+  assert.equal(rows, REMOTE_ROWS);
+  assert.equal(s.cacheGet('looks:https://example.com/a.jpg', 9e9), 'kept');
+  assert.deepEqual(s.cacheGet(`scento:/search?q=${REMOTE_ROWS + 49}`, 9e9), { i: REMOTE_ROWS + 49 });
+  assert.equal(s.cacheGet('scento:/search?q=0', 9e9), null);
+});

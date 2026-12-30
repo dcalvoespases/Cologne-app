@@ -213,3 +213,28 @@ export function matchPhoto(store: Store, { text, looks }: Reading) {
   const confident = !!a && a.proven && !shared && a.score >= 0.75 && (!b || a.score - b.score >= 0.1 || (a === better && b === top && a.said - b.said >= 0.1));
   return { words, candidates: ranked.slice(0, 5).map(({ cologne, score }) => ({ cologne, score })), confident };
 }
+
+/** Width and height from the first bytes of a JPEG, PNG or WebP, without decoding it; null for anything else. */
+export function imageSize(b: Uint8Array): { width: number; height: number } | null {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const tag = (at: number, s: string) => b.length >= at + s.length && String.fromCharCode(...b.subarray(at, at + s.length)) === s;
+  try {
+    if (tag(1, 'PNG') && tag(12, 'IHDR')) return { width: v.getUint32(16), height: v.getUint32(20) };
+    if (tag(0, 'RIFF') && tag(8, 'WEBP')) {
+      if (tag(12, 'VP8X')) return { width: 1 + v.getUint16(24, true) + (b[26] << 16), height: 1 + v.getUint16(27, true) + (b[29] << 16) };
+      if (tag(12, 'VP8L')) { const x = v.getUint32(21, true); return { width: 1 + (x & 0x3fff), height: 1 + ((x >> 14) & 0x3fff) }; }
+      if (tag(12, 'VP8 ')) return { width: v.getUint16(26, true) & 0x3fff, height: v.getUint16(28, true) & 0x3fff };
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      // Walk the segments up to the frame header, which holds the size.
+      for (let i = 2; i + 9 < b.length;) {
+        if (b[i] !== 0xff) return null;
+        const m = b[i + 1];
+        if (m === 0xff) { i++; continue; }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { width: v.getUint16(i + 7), height: v.getUint16(i + 5) };
+        i += 2 + (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01 ? 0 : v.getUint16(i + 2));
+      }
+    }
+  } catch { /* cut short: let the decoder decide */ }
+  return null;
+}

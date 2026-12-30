@@ -6,6 +6,7 @@ services:
       - "${APP_BIND:-127.0.0.1}:8787:8787" # this computer only; Tailscale gives your own devices a secure address (see README). APP_BIND=0.0.0.0 opens it to the home Wi-Fi
     environment:
       SCENTO_ENABLED: ${SCENTO_ENABLED:-true}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
     volumes:
       - cologne-data:/data
     restart: unless-stopped

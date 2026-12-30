@@ -50,6 +50,9 @@ export const HOUSES_FILE = join(here, '..', 'catalog', 'houses.json');
 /** Everything found in the brands' own shops, written by shops.ts. */
 export const MARKET_FILE = join(here, '..', 'catalog', 'market.json');
 
+/** How many remote answers the cache keeps. */
+export const REMOTE_ROWS = 3000;
+
 const JSON_COLS = ['accords', 'top', 'heart', 'base', 'seasons', 'occasions', 'sizes'] as const;
 
 const SCHEMA = `
@@ -407,5 +410,9 @@ export class Store {
   cachePut(key: string, body: unknown) {
     this.db.prepare('INSERT INTO remote_cache (key, body, fetched_at) VALUES (?, ?, unixepoch()) ON CONFLICT(key) DO UPDATE SET body=excluded.body, fetched_at=excluded.fetched_at')
       .run(key, JSON.stringify(body));
+    // Remote answers are only a cache: keep the newest few thousand. Picture fingerprints take hours to make again and stay.
+    if (key.startsWith('scento:')) {
+      this.db.prepare(`DELETE FROM remote_cache WHERE key IN (SELECT key FROM remote_cache WHERE key LIKE 'scento:%' ORDER BY fetched_at DESC, rowid DESC LIMIT -1 OFFSET ?)`).run(REMOTE_ROWS);
+    }
   }
 }

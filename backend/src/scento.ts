@@ -10,12 +10,16 @@ const ENABLED = process.env.SCENTO_ENABLED !== 'false';
 const MIN_GAP_MS = 1100;
 const DAY = 86400;
 
+const MAX_WAITING = 20;
+
 let last = 0;
+let waiting = 0;
 let chain: Promise<unknown> = Promise.resolve();
 
 /** Queue requests so we never send more than about one per second. */
 function throttled<T>(fn: () => Promise<T>): Promise<T> {
-  const run = chain.then(async () => {
+  waiting++;
+  const run = chain.finally(() => waiting--).then(async () => {
     const wait = last + MIN_GAP_MS - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     last = Date.now();
@@ -29,7 +33,8 @@ async function getJson(store: Store, path: string, ttlSec: number): Promise<any 
   const key = `scento:${path}`;
   const cached = store.cacheGet(key, ttlSec);
   if (cached) return cached;
-  if (!ENABLED) return null;
+  // A long queue would only answer after the app gave up waiting: answer as if offline instead.
+  if (!ENABLED || waiting >= MAX_WAITING) return null;
   return throttled(async () => {
     try {
       const res = await fetch(BASE + path, {

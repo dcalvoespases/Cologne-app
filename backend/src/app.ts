@@ -2,13 +2,15 @@ import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { compress } from 'hono/compress';
 import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync, readFileSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { join, relative } from 'node:path';
 import { OCCASIONS, SEASONS, byFame, type CollectionItem, type Cologne, type Season, type Store } from './db.ts';
 import { currentSeason, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
-import { identifyPhoto, matchPhoto } from './identify.ts';
+import { identifyPhoto, imageSize, matchPhoto } from './identify.ts';
 import { picture, standingPicture } from './pictures.ts';
 import { normalize } from './text.ts';
 import stores from '../catalog/stores.json' with { type: 'json' };
@@ -36,7 +38,27 @@ const buyLinks = (c: Cologne) => {
 
 export function createApp({ store, dataDir, webDir, identify = (img) => identifyPhoto(img, store, dataDir) }: AppOptions) {
   const app = new Hono();
-  const err = (c: Context, status: 400 | 403 | 404 | 413 | 422 | 502, code: string) => c.json({ error: code }, status);
+  const err = (c: Context, status: 400 | 403 | 404 | 413 | 422 | 429 | 502, code: string) => c.json({ error: code }, status);
+
+  // No HSTS and no cross-origin resource rule: the app is also used over plain http at home, and in development
+  // the page on port 8081 shows pictures from this server. Styles are inline because react-native-web writes them so.
+  app.use('*', secureHeaders({
+    strictTransportSecurity: false, crossOriginResourcePolicy: false, crossOriginOpenerPolicy: false, xFrameOptions: 'DENY',
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:'],
+      fontSrc: ["'self'", 'data:'], connectSrc: ["'self'"], workerSrc: ["'self'"], manifestSrc: ["'self'"],
+      objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'none'"],
+    },
+  }));
+
+  // A website can point its own name at this computer (DNS rebinding) and would then pass as the app itself.
+  // So only names that can only be ours are answered: this computer, an address, the home network, Tailscale, or ALLOWED_HOSTS.
+  const extraHosts = (process.env.ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+  const ownHost = (name: string) => {
+    const h = name.toLowerCase().replace(/^\[(.*)\]$/, '$1');
+    return isIP(h) > 0 || !h.includes('.') || /\.(ts\.net|local|localhost)$/.test(h) || extraHosts.includes(h);
+  };
+  app.use('*', async (c, next) => (ownHost(new URL(c.req.url).hostname) ? next() : err(c, 403, 'forbidden')));
 
   // Only the app itself may call the API from a browser: same computer name, any port (in development it runs on 8081).
   // Other websites are turned away, because the server holds a personal collection.
@@ -79,7 +101,10 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     return c.json({ items });
   });
 
-  app.post('/api/colognes/import', async (c) => {
+  // Small requests: lists of ids, so a collection of several hundred colognes fits many times over.
+  const small = bodyLimit({ maxSize: 1024 * 1024, onError: (c) => err(c, 413, 'too_large') });
+
+  app.post('/api/colognes/import', small, async (c) => {
     const body = await jsonBody(c);
     const name = str(body.name), house = str(body.house);
     if (!name || !house) return err(c, 400, 'invalid_input');
@@ -120,7 +145,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400' });
   });
 
-  app.post('/api/colognes/:id/events', async (c) => {
+  app.post('/api/colognes/:id/events', small, async (c) => {
     const body = await jsonBody(c);
     const type = oneOf(body.type, ['view', 'save'] as const);
     if (!type) return err(c, 400, 'invalid_input');
@@ -139,7 +164,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
 
   app.get('/api/facets', (c) => c.json(store.facets()));
 
-  app.post('/api/insights', async (c) => {
+  app.post('/api/insights', small, async (c) => {
     const body = await jsonBody(c);
     const season = oneOf(body.season, SEASONS) as Season | undefined;
     const res = insights(store, { owned: ids(body.owned), saved: ids(body.saved), season });
@@ -161,6 +186,9 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     return c.json({ releases: releases.map(card), popular: popular.map(card), articles });
   });
 
+  // Reading a photo takes most of the computer for a few seconds: one at a time, and a few more may wait their turn.
+  let turn: Promise<unknown> = Promise.resolve();
+  let waiting = 0;
   app.post('/api/identify', bodyLimit({ maxSize: 8 * 1024 * 1024, onError: (c) => err(c, 413, 'image_too_large') }), async (c) => {
     let bytes: Uint8Array | null = null;
     const type = c.req.header('content-type') ?? '';
@@ -176,11 +204,20 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
       if (typeof body.image === 'string') bytes = new Uint8Array(Buffer.from(body.image.replace(/^data:[^,]*,/, ''), 'base64'));
     }
     if (!bytes?.length) return err(c, 400, 'no_image');
+    // Phones send photos already made small; a huge one would take all the memory once decoded.
+    const size = imageSize(bytes);
+    if (size && size.width * size.height > 40_000_000) return err(c, 413, 'image_too_large');
+    if (waiting >= 4) return err(c, 429, 'busy');
+    waiting++;
+    const mine = turn.then(() => identify(bytes));
+    turn = mine.catch(() => undefined);
     try {
-      const m = await identify(bytes);
+      const m = await mine;
       return c.json({ text: m.text, ...summarize(m) });
     } catch {
       return err(c, 422, 'unreadable_image');
+    } finally {
+      waiting--;
     }
   });
 
