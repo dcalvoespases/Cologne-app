@@ -99,7 +99,8 @@ export default function TabsLayout() {
 
   // Triggers must be direct children of TabList, or expo-router never registers them and the tabs do nothing.
   return (
-    <Tabs style={{ flex: 1, backgroundColor: c.bg }}>
+    // In a browser, Back goes through the tabs you visited; on Android it goes to Today and then out, as apps do there.
+    <Tabs options={{ backBehavior: Platform.OS === 'web' ? 'fullHistory' : 'firstRoute' }} style={{ flex: 1, backgroundColor: c.bg }}>
       <TabSlot style={{ flex: 1 }} renderFn={renderFn} />
       <View style={[styles.rule, { backgroundColor: c.line }]} />
       <TabList accessibilityRole="tablist" style={[styles.bar, { paddingBottom: insets.bottom }]} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>

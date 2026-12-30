@@ -30,7 +30,7 @@
       "description": "A personal cologne companion: identify bottles, track your collection, find cheaper clones."
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": false }],
       [
         "expo-splash-screen",
         {
