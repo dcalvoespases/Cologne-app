@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseMoney } from '../src/lib/money.ts';
-import { choose, dayBefore, partNow, sameDay, wearDay } from '../src/lib/wear.ts';
+import { readSaved } from '../src/lib/saved.ts';
+import { canUndo, choose, dayBefore, partNow, sameDay, undoPatch, wearDay, wearPatch, wornIn } from '../src/lib/wear.ts';
 import type { Entry } from '../src/lib/store';
 
 test('money fields read amounts the way people write them', () => {
@@ -35,4 +36,37 @@ test('yesterday\'s bottle is not suggested again while another one suits the sea
   assert.deepEqual(choose(['a', 'b'], entries, 'winter', now), { front: 'a' });
   // Not worn yesterday: the first one.
   assert.deepEqual(choose(['c', 'a'], entries, 'winter', now), { front: 'c' });
+});
+
+test('undoing a wear works after saving, also the very first one', () => {
+  const now = new Date(2026, 11, 11, 9);
+  const saved = (e: Entry) => JSON.parse(JSON.stringify(e)) as Entry;
+  const fresh = { id: 'a', status: 'owned', addedAt: '', snapshot: { seasons: [] } } as unknown as Entry;
+  const first = saved({ ...fresh, ...wearPatch(fresh, 'day', now) });
+  assert.ok(canUndo(first, now));
+  const back = { ...first, ...undoPatch(first) };
+  assert.deepEqual([back.wornCount, back.lastWorn, back.wornPart, back.undo], [undefined, undefined, undefined, undefined]);
+});
+
+test('a bottle worn by day and again at night counts as worn in both', () => {
+  const at = (h: number) => new Date(2026, 11, 11, h);
+  const fresh = { id: 'a', status: 'owned', addedAt: '', snapshot: { seasons: [] } } as unknown as Entry;
+  const day = { ...fresh, ...wearPatch(fresh, 'day', at(9)) };
+  const both = { ...day, ...wearPatch(day, 'evening', at(20)) };
+  assert.equal(wornIn(both, 'day', at(21)), at(9).toISOString());
+  assert.equal(wornIn(both, 'evening', at(21)), at(20).toISOString());
+  assert.equal(wornIn(day, 'evening', at(21)), undefined);
+  assert.equal(wornIn(both, 'day', new Date(2026, 11, 12, 9)), undefined);
+});
+
+test('a damaged or newer save opens with whatever can be shown', () => {
+  const defaults = { language: 'en', themeMode: 'auto', hemisphere: 'north', spendingCap: null, expert: false } as const;
+  const good = { id: 'a', status: 'owned', addedAt: '2026-01-01T00:00:00.000Z', wornCount: 3, note: 'hi', snapshot: { id: 'a', name: 'A', brand: 'B', accords: ['woody'], seasons: ['winter', 'monsoon'] } };
+  const s = readSaved({ entries: { a: good, b: null, c: { status: 'owned' }, d: { ...good, lastWorn: 'x', snapshot: { name: 'D' } } }, removed: { z: 5, y: 'x' }, settings: { themeMode: 'midnight', expert: true } }, defaults);
+  assert.deepEqual(Object.keys(s.entries), ['a', 'd']);
+  assert.deepEqual([s.entries.a.wornCount, s.entries.a.note, s.entries.a.snapshot.seasons], [3, 'hi', ['winter']]);
+  assert.deepEqual([s.entries.d.lastWorn, s.entries.d.snapshot.accords, s.entries.d.snapshot.brand], [undefined, [], '']);
+  assert.deepEqual(s.removed, { z: 5 });
+  assert.deepEqual([s.settings.themeMode, s.settings.expert, s.settings.hemisphere], ['auto', true, 'north']);
+  assert.deepEqual(readSaved(null, defaults), { entries: {}, removed: {}, settings: defaults });
 });

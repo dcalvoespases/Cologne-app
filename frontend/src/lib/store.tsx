@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 import { api, type Card, type CollectionItem } from './api';
+import { readEntry, readSaved } from './saved';
 import { PALETTES, seasonFor, type Season } from './theme';
 
 export type Status = 'owned' | 'saved' | 'wishlist';
@@ -53,8 +54,10 @@ const toItems = (s: State): CollectionItem[] => [
 function merge(s: State, items: CollectionItem[]): State {
   const entries = { ...s.entries }, removed = { ...s.removed };
   let changed = false;
-  for (const { id, at, entry } of items) {
+  for (const { id, at, entry: sent } of items) {
     if (at <= (entries[id] ? entryAt(entries[id]) : removed[id] ?? -1)) continue;
+    const entry = sent && readEntry(id, sent);
+    if (sent && !entry) continue;
     changed = true;
     delete entries[id];
     delete removed[id];
@@ -66,6 +69,8 @@ function merge(s: State, items: CollectionItem[]): State {
 
 interface Ctx extends Omit<State, 'removed'> {
   ready: boolean;
+  now: Date; // the clock, moved on when the hour changes and on coming back to the app
+  visit: number; // goes up on coming back to the app or online: time to ask again for what failed
   synced: boolean | null; // whether the server has the latest changes; null until the first try ends
   setStatus: (card: Card, status: Status | null) => void;
   update: (id: string, patch: Partial<Entry>) => void;
@@ -82,13 +87,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [synced, setSynced] = useState<boolean | null>(null);
   const [edits, setEdits] = useState(0);
   const latest = useRef(state);
+  const [now, setNow] = useState(() => new Date());
+  const [visit, setVisit] = useState(0);
+
+  // Seasons, wear days and evenings all change on the hour, so that is as often as the screens need to know.
+  useEffect(() => {
+    const tick = () => setNow((was) => { const d = new Date(); return d.getHours() === was.getHours() && d.toDateString() === was.toDateString() ? was : d; });
+    const timer = setInterval(tick, 30_000);
+    const back = AppState.addEventListener('change', (s) => { if (s === 'active') tick(); });
+    return () => { clearInterval(timer); back.remove(); };
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (!raw) return;
-        const saved = JSON.parse(raw) as Partial<State>;
-        setState({ entries: saved.entries ?? {}, removed: saved.removed ?? {}, settings: { ...DEFAULT.settings, ...saved.settings } });
+        if (raw) setState(readSaved(JSON.parse(raw), DEFAULT.settings));
       })
       .catch(() => undefined) // a broken save starts fresh instead of crashing
       .finally(() => setReady(true));
@@ -112,11 +125,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [ready, edits, sync]);
   useEffect(() => {
     if (!ready) return;
-    const active = AppState.addEventListener('change', (now) => { if (now === 'active') sync(); });
-    if (Platform.OS === 'web') window.addEventListener('online', sync);
+    const back = () => { sync(); setVisit((n) => n + 1); };
+    const active = AppState.addEventListener('change', (s) => { if (s === 'active') back(); });
+    if (Platform.OS === 'web') window.addEventListener('online', back);
     return () => {
       active.remove();
-      if (Platform.OS === 'web') window.removeEventListener('online', sync);
+      if (Platform.OS === 'web') window.removeEventListener('online', back);
     };
   }, [ready, sync]);
 
@@ -153,9 +167,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setSettings = useCallback((patch: Partial<Settings>) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })), []);
 
   const value = useMemo<Ctx>(() => ({
-    ...state, ready, synced, setStatus, update, restore, setSettings,
+    ...state, ready, now, visit, synced, setStatus, update, restore, setSettings,
     ids: (status) => Object.values(state.entries).filter((e) => e.status === status).map((e) => e.id),
-  }), [state, ready, synced, setStatus, update, restore, setSettings]);
+  }), [state, ready, now, visit, synced, setStatus, update, restore, setSettings]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
@@ -168,8 +182,8 @@ export function useStore(): Ctx {
 
 /** The season right now, and the palette the app wears (the season's, or the one picked in Settings). */
 export function useTheme() {
-  const { settings } = useStore();
-  const season = seasonFor(new Date(), settings.hemisphere);
+  const { settings, now } = useStore();
+  const season = seasonFor(now, settings.hemisphere);
   const look = settings.themeMode === 'auto' ? season : settings.themeMode;
   return { season, look, c: PALETTES[look] };
 }

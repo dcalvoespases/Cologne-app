@@ -23,7 +23,12 @@ export const wearPatch = (e: Entry, part: Part, d = new Date()): Partial<Entry> 
 });
 /** Undo is offered while the wear is from this wear day and nothing else changed it. */
 export const canUndo = (e?: Entry, d = new Date()) => !!e?.undo && sameDay(e.lastWorn, d);
-export const undoPatch = (e: Entry): Partial<Entry> => ({ ...e.undo, undo: undefined });
+// All three by name: a first wear has nothing before it, and saving drops empty fields.
+export const undoPatch = (e: Entry): Partial<Entry> => ({ wornCount: e.undo?.wornCount, lastWorn: e.undo?.lastWorn, wornPart: e.undo?.wornPart, undo: undefined });
+
+/** When it was worn in this part of `d`'s wear day; the wear before the last one counts too, for a bottle worn by day and again at night. */
+export const wornIn = (e: Entry, part: Part, d = new Date()): string | undefined =>
+  [e, { ...e, ...undoPatch(e) }].find((x) => sameDay(x.lastWorn, d) && wornPart(x) === part)?.lastWorn;
 
 /**
  * What I own, best to wear first. `best` is the server's order; without it (offline) the ones made for the season come first.

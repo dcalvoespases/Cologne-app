@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatBottle } from '@/components/icons';
@@ -12,11 +12,11 @@ import { api } from '@/lib/api';
 import { useStore, useTheme } from '@/lib/store';
 import { familyOf, radius, space, suits, type } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
-import { canUndo, choose, partNow, sameDay, undoPatch, wearDay, wearOrder, wearPatch, wornPart, type Part } from '@/lib/wear';
+import { canUndo, choose, partNow, undoPatch, wearDay, wearOrder, wearPatch, wornIn, wornPart, type Part } from '@/lib/wear';
 
 export default function Home() {
   const { t } = useTranslation();
-  const { ids, entries, update, ready } = useStore();
+  const { ids, entries, update, ready, now } = useStore();
   const { c, season } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: screen } = useWindowDimensions();
@@ -27,12 +27,6 @@ export default function Home() {
   const saved = [...ids('saved'), ...ids('wishlist')];
   const insights = useAsync(() => api.insights(owned, saved, season), `${owned.join()}|${saved.join()}|${season}`);
 
-  // The clock, read again on coming back to the app, so the date, the season and the part of the day are never stale.
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setNow(new Date()); });
-    return () => sub.remove();
-  }, []);
   const day = wearDay(now);
   // Today or Tonight follows the clock; a choice lasts for the rest of that wear day only.
   const [chose, setChose] = useState<{ day: string; part: Part } | null>(null);
@@ -50,8 +44,9 @@ export default function Home() {
     setDecided((d) => ({ ...d, [key]: { order, ...choose(order, entries, season, now) } }));
   }
   const pick = decided[key];
-  // What was worn in this part of this wear day is shown as a fact, not as a recommendation.
-  const worn = pick && owned.find((id) => sameDay(entries[id].lastWorn, now) && wornPart(entries[id]) === part);
+  // What was worn in this part of this wear day, the latest if more than one, is shown as a fact, not as a recommendation.
+  const wornNow = (id: string) => wornIn(entries[id], part, now) ?? '';
+  const worn = pick && owned.filter(wornNow).sort((a, b) => wornNow(b).localeCompare(wornNow(a)))[0];
   const frontId = worn ?? pick?.front;
   const front = frontId ? entries[frontId] : undefined;
   const others = pick ? pick.order.filter((id) => id !== frontId).slice(0, 3) : [];
@@ -120,7 +115,7 @@ export default function Home() {
                     // Undo sits beside the state, so nothing below moves.
                     <View style={{ flexDirection: 'row', gap: space.s }}>
                       <Button kind="chosen" label={t(`home.wearing.${part}`)} style={{ flex: 1, backgroundColor: c.surface, borderColor: c.surface }} />
-                      {canUndo(front, now) ? <UndoButton onPress={() => update(front.id, undoPatch(front))} /> : null}
+                      {canUndo(front, now) && wornPart(front) === part ? <UndoButton onPress={() => update(front.id, undoPatch(front))} /> : null}
                     </View>
                   ) : (
                     <Button label={t(`home.wear.${part}`)} onPress={() => update(front.id, wearPatch(front, part))} />

@@ -21,6 +21,11 @@ export default function CologneScreen() {
   const { t } = useTranslation();
   const { data, error, loading, reload } = useAsync(() => api.get(id), `${id}`);
   const kept = useStore().entries[id];
+  // Kept after a removal too: without a connection the page and its Undo must stay.
+  const [known, setKnown] = useState<Card | null>(null);
+  if (kept && known?.id !== id) setKnown(kept.snapshot);
+  // A cologne in my collection still shows what this device knows about it.
+  const shown = data ?? (error && error !== 'not_found' && known?.id === id ? fromCard(known) : null);
   useEffect(() => { api.event(id, 'view'); }, [id]);
   // The page shows straight away; verified notes swap in quietly once the server has them.
   useEffect(() => {
@@ -42,11 +47,8 @@ export default function CologneScreen() {
           <Notice title={t('cologne.notFound')} body={t('cologne.notFoundBody')} action={<Button kind="secondary" label={t('tabs.browse')} onPress={() => router.replace('/browse')} />} />
         </View>
       ) : null}
-      {error && error !== 'not_found' && !data ? (
-        // A cologne in my collection still shows what this device knows about it.
-        kept ? <Detail c={fromCard(kept.snapshot)} notice={<ErrorNotice code={error} onRetry={reload} />} /> : <View style={contentStyle}><ErrorNotice code={error} onRetry={reload} /></View>
-      ) : null}
-      {data ? <Detail c={data} /> : null}
+      {error && error !== 'not_found' && !shown ? <View style={contentStyle}><ErrorNotice code={error} onRetry={reload} /></View> : null}
+      {shown ? <Detail c={shown} notice={error && !data ? <ErrorNotice code={error} onRetry={reload} /> : null} /> : null}
     </Page>
   );
 }
@@ -255,14 +257,14 @@ function Fact({ label, value }: { label: string; value: string }) {
 function MyBottle({ id, expert }: { id: string; expert: boolean }) {
   const { t } = useTranslation();
   const { c } = useTheme();
-  const { entries, update } = useStore();
+  const { entries, update, now } = useStore();
   const e = entries[id];
   return (
     <Section title={t('cologne.mine')}>
-      {sameDay(e.lastWorn) ? (
+      {sameDay(e.lastWorn, now) ? (
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <Button kind="chosen" label={t('cologne.woreToday')} style={{ flex: 1 }} />
-          {canUndo(e) ? <UndoButton onPress={() => update(id, undoPatch(e))} /> : null}
+          {canUndo(e, now) ? <UndoButton onPress={() => update(id, undoPatch(e))} /> : null}
         </View>
       ) : <Button label={t('cologne.wore')} onPress={() => update(id, wearPatch(e, partNow()))} />}
       <View accessibilityLiveRegion="polite">

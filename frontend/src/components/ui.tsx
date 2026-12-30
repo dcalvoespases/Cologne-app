@@ -3,14 +3,14 @@ import { router, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatBottle, Icon, type IconName } from '@/components/icons';
 import { pictureUrl, trimmedUrl, type Card } from '@/lib/api';
 import { parseMoney } from '@/lib/money';
 import { money } from '@/i18n';
-import { useTheme } from '@/lib/store';
+import { useStore, useTheme } from '@/lib/store';
 import { ease, fonts, radius, space, type, type Palette } from '@/lib/theme';
 
 type Tone = 'ink' | 'muted' | 'accent';
@@ -61,7 +61,8 @@ export const readable: ViewStyle = { width: '100%', maxWidth: 608 };
 
 /** Measures the width really available, not the window's, so a scrollbar or a side column never breaks a grid. */
 export function useWidth() {
-  const [width, setWidth] = useState(0);
+  // The window's until it is measured, so the first frame already has its final shape.
+  const [width, setWidth] = useState(Math.min(useWindowDimensions().width, 960));
   return { width, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setWidth(Math.floor(e.nativeEvent.layout.width)) };
 }
 
@@ -182,7 +183,10 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
  */
 export function Picture({ item, size = 56, height, trim }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number; height?: number; trim?: boolean }) {
   const { c } = useTheme();
-  const [failed, setFailed] = useState(() => missing.has(item.id));
+  const { visit } = useStore();
+  const key = `${item.id} ${visit}`;
+  const [lost, setLost] = useState('');
+  const failed = lost === key || missing.has(key);
   const [square, setSquare] = useState(false);
   const h = height ?? size;
   const box: ViewStyle = height ? { width: '100%', height } : { width: size, height: size };
@@ -190,14 +194,14 @@ export function Picture({ item, size = 56, height, trim }: { item: Pick<Card, 'i
     <View style={[box, { borderRadius: h > 64 ? radius.m : radius.s, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
       {failed || item.picture === false
         ? <FlatBottle id={item.id} accords={item.accords} height={h * 0.6} />
-        : <Image source={{ uri: trim ? trimmedUrl(item.id) : pictureUrl(item.id) }} onError={() => { missing.add(item.id); setFailed(true); }} contentFit="contain" accessible={false} accessibilityIgnoresInvertColors
+        : <Image source={{ uri: trim ? trimmedUrl(item.id) : pictureUrl(item.id) }} onError={() => { missing.add(key); setLost(key); }} contentFit="contain" accessible={false} accessibilityIgnoresInvertColors
           // A photo with its own background comes back square and fills the tile; a bottle cut to its edges gets some air.
           onLoad={(e) => trim && setSquare(e.source.width === e.source.height)}
           style={trim && !square ? { width: '84%', height: '84%' } : StyleSheet.absoluteFill} />}
     </View>
   );
 }
-/** Pictures the server doesn't have, though an older saved entry says so: asked for once per visit, then drawn. */
+/** Pictures that couldn't be fetched and in which visit: drawn until you come back to the app or online, then asked for again. */
 const missing = new Set<string>();
 
 /**

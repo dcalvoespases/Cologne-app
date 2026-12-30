@@ -92,7 +92,7 @@ export default function Collection() {
 
         {tab === 'owned' && list.length && data && settings.expert ? (
           <Section title={t('collection.gaps')}>
-            <View style={{ flexDirection: 'row', gap: space.m }}>
+            <View style={{ flexDirection: 'row', gap: space.s }}>
               {SEASONS.map((s) => {
                 const n = data.gaps.seasons.find((x) => x.season === s)!.owned.length;
                 return (
@@ -175,13 +175,16 @@ function Place({ item, width, detail }: { item: Card; width: number; detail?: st
  * Only without any photo, a flat drawn bottle.
  */
 function Standing({ item, width, height }: { item: Card; width: number; height: number }) {
-  const [step, setStep] = useState<'stand' | 'photo' | 'none'>(item.picture === false ? 'none' : 'stand');
+  const { visit } = useStore();
+  const [{ step, asked }, setTry] = useState<{ step: 'stand' | 'photo' | 'none'; asked: number }>({ step: item.picture === false ? 'none' : 'stand', asked: visit });
+  // Asked for again on coming back to the app or online.
+  if (step === 'none' && item.picture !== false && asked !== visit) setTry({ step: 'stand', asked: visit });
   if (step === 'stand') {
-    return <Image source={{ uri: standingUrl(item.id) }} onError={() => setStep('photo')} contentFit="contain" contentPosition="bottom left" accessible={false} style={{ width, height }} />;
+    return <Image source={{ uri: standingUrl(item.id) }} onError={() => setTry({ step: 'photo', asked: visit })} contentFit="contain" contentPosition="bottom left" accessible={false} style={{ width, height }} />;
   }
   if (step === 'photo') {
     const side = Math.min(width, height);
-    return <Image source={{ uri: pictureUrl(item.id) }} onError={() => setStep('none')} contentFit="contain" accessible={false} style={{ width: side, height: side, borderRadius: radius.s }} />;
+    return <Image source={{ uri: pictureUrl(item.id) }} onError={() => setTry({ step: 'none', asked: visit })} contentFit="contain" accessible={false} style={{ width: side, height: side, borderRadius: radius.s }} />;
   }
   return <FlatBottle id={item.id} accords={item.accords} height={height * 0.8} />;
 }
