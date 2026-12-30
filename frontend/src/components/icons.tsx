@@ -1,38 +1,50 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
-import { useTheme } from '@/lib/store';
-import { accordColor, type Family } from '@/lib/theme';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import { FAMILIES, familyOf, type Family } from '@/lib/theme';
 
 export type TabIconName = 'today' | 'browse' | 'identify' | 'collection' | 'news';
+export type IconName = 'back' | 'gear' | 'search' | 'filters' | 'close' | 'check' | 'chevron' | 'external';
 
 // Body of the bottle: width, height, corner. A cologne always gets the same one.
 const BOTTLES = [[26, 32, 4], [32, 28, 9], [20, 34, 3], [30, 30, 15]] as const;
+const INK = '#15181A';
 
-/** A drawn bottle for colognes without a picture: the liquid shows its accords, the strongest one on top. */
-export function BottleIcon({ id, accords, size, bare }: { id: string; accords: string[]; size: number; bare?: boolean }) {
-  const { c } = useTheme();
+/** A flat bottle for colognes without a picture: the body in the color of its smell, neck and cap in ink. Its base is the bottom edge. */
+export function FlatBottle({ id, accords, height }: { id: string; accords: string[]; height: number }) {
   let hash = 0;
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   const [w, h, r] = BOTTLES[hash % BOTTLES.length];
-  const x = (56 - w) / 2, y = 50 - h;
-  const bands = accords.slice(0, 4);
-  // Bands of 5, 4, 3, 2 parts, like the accords bar on the cologne page: how many parts come before band i.
-  const before = (i: number) => i * (bands.length + 1) - (i * (i - 1)) / 2;
-  const part = h / Math.max(1, before(bands.length));
-  const clip = `bottle-${id}`;
+  const family = familyOf(accords);
+  const H = h + 11;
   return (
-    <View aria-hidden>
-      <Svg width={size} height={size} viewBox="0 0 56 56">
-        <Defs><ClipPath id={clip}><Rect x={x} y={y} width={w} height={h} rx={r} /></ClipPath></Defs>
-        {bare ? null : <Rect width={56} height={56} fill={c.surface} />}
-        <G clipPath={`url(#${clip})`}>
-          <Rect x={x} y={y} width={w} height={h} fill={bare ? c.surface : c.accentSoft} />
-          {bands.map((a, i) => <Rect key={a} x={x} y={y + before(i) * part} width={w} height={h} fill={accordColor(a)} />)}
-        </G>
-        <Rect x={x} y={y} width={w} height={h} rx={r} fill="none" stroke={c.ink} strokeWidth={1.6} />
-        <Rect x={25} y={y - 4} width={6} height={4} fill={c.ink} />
-        <Rect x={22} y={y - 11} width={12} height={7} rx={1.5} fill={c.ink} />
+    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={(height * w) / H} height={height} viewBox={`0 0 ${w} ${H}`}>
+        <Rect x={0} y={11} width={w} height={h} rx={r} fill={family ? FAMILIES[family].color : '#A5ACB1'} />
+        <Rect x={w / 2 - 3} y={7} width={6} height={4} fill={INK} />
+        <Rect x={w / 2 - 6} y={0} width={12} height={7} rx={1.5} fill={INK} />
+      </Svg>
+    </View>
+  );
+}
+
+const ICONS: Record<IconName, string> = {
+  back: 'M15 5l-7 7 7 7',
+  chevron: 'M9.5 5.5L16 12l-6.5 6.5',
+  close: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L20.5 20.5',
+  filters: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+  external: 'M13.5 4.5H19.5V10.5M19.5 4.5L11 13M17.5 14v4a2 2 0 0 1-2 2h-9.5a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2H10',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5l1.6 1.2-2 3.5-1.9-.7a7.5 7.5 0 0 1-2.1 1.2L14.7 21h-4l-.3-2.3a7.5 7.5 0 0 1-2.1-1.2l-1.9.7-2-3.5 1.6-1.2a7.6 7.6 0 0 1 0-2.6L4.4 9.6l2-3.5 1.9.7a7.5 7.5 0 0 1 2.1-1.2L10.7 3.3h4l.3 2.3a7.5 7.5 0 0 1 2.1 1.2l1.9-.7 2 3.5-1.6 1.2a7.6 7.6 0 0 1 0 2.6z',
+};
+
+/** One line icon set: 24 grid, one stroke weight, round ends. Always decorative; the control around it carries the name. */
+export function Icon({ name, color, size = 24 }: { name: IconName; color: string; size?: number }) {
+  return (
+    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path d={ICONS[name]} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </Svg>
     </View>
   );
@@ -102,7 +114,7 @@ export function FamilyIcon({ name, size = 72 }: { name: Family; size?: number })
  * `fill` is the accent detail shown only on the active tab; pass null for the outline alone.
  */
 export function TabIcon({ name, color, fill, size = 26 }: { name: TabIconName; color: string; fill: string | null; size?: number }) {
-  const s = { stroke: color, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+  const s = { stroke: color, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   const f = fill ? { fill, stroke: 'none' } : null;
   const shapes: Record<TabIconName, ReactNode> = {
     // A sun on the horizon: today.

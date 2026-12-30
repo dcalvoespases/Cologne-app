@@ -12,9 +12,12 @@
     "retry": "Reintentar",
     "close": "Cerrar",
     "offlineTitle": "No se puede conectar con el servidor",
-    "offlineBody": "Tu colección sigue aquí. Comprueba que el servidor está en marcha y vuelve a intentarlo.",
+    "offlineBody": "Tu colección sigue aquí. Lo demás vuelve cuando tengas conexión.",
     "errorTitle": "Algo ha fallado",
-    "errorBody": "El servidor ha respondido con un error. Vuelve a intentarlo en un momento."
+    "errorBody": "El servidor ha respondido con un error. Vuelve a intentarlo en un momento.",
+    "undo": "Deshacer",
+    "clear": "Borrar",
+    "loading": "Cargando"
   },
   "season": {
     "winter": "Invierno",
@@ -32,12 +35,6 @@
       "spring": "esta primavera",
       "summer": "este verano",
       "autumn": "este otoño"
-    },
-    "in": {
-      "winter": "en invierno",
-      "spring": "en primavera",
-      "summer": "en verano",
-      "autumn": "en otoño"
     },
     "the": {
       "winter": "el invierno",
@@ -62,33 +59,33 @@
   "home": {
     "identify": "Identificar un frasco",
     "search": "Buscar por nombre",
-    "headline": "Huele bien",
     "picks": "Buenas opciones ahora",
-    "like": "Parecida a {{name}}"
-  },
-  "shelf": {
+    "like": "Parecida a {{name}}",
     "day": "Hoy",
     "evening": "Esta noche",
-    "wear": {
-      "day": "Me la pongo hoy",
-      "evening": "Me la pongo esta noche"
-    },
-    "wearing": "Hoy la llevas",
-    "open": "Abrir",
-    "all": "Ver las {{count}} de tu estante",
     "why": {
-      "day": "Lo mejor de tu estante para el día {{when}}",
-      "evening": "Lo mejor de tu estante para la noche {{when}}"
+      "day": "La mejor de las tuyas para el día {{when}}",
+      "evening": "La mejor de las tuyas para la noche {{when}}"
     },
-    "lit": {
-      "day": "va bien hoy",
-      "evening": "va bien esta noche"
+    "closest": {
+      "day": "Ninguna de las tuyas es para {{season}}. Esta es la que más se acerca de día.",
+      "evening": "Ninguna de las tuyas es para {{season}}. Esta es la que más se acerca de noche."
     },
-    "empty": "Tu estante está vacío",
-    "emptyBody": "Haz una foto a un frasco que tengas. Cuando esté en el estante, la luz te dirá cuál ponerte."
+    "wear": {
+      "day": "Llevarla hoy",
+      "evening": "Llevarla esta noche"
+    },
+    "wearing": {
+      "day": "La llevas hoy",
+      "evening": "La llevas esta noche"
+    },
+    "more": "Más de las tuyas",
+    "all": "Ver las {{count}}",
+    "empty": "¿Cuál tienes?",
+    "emptyBody": "Haz una foto a un frasco que tengas. Cuando tengas dos o más, aquí verás cuál llevar hoy."
   },
   "browse": {
-    "title": "¿Qué te gusta oler?",
+    "title": "Explorar",
     "searchPlaceholder": "Nombre o marca",
     "results_one": "{{count, number}} colonia",
     "results_other": "{{count, number}} colonias",
@@ -109,7 +106,6 @@
     "pickNote": "Elige una nota",
     "filters": "Filtros",
     "removeFilter": "Quitar {{name}}",
-    "allSmells": "Todos los olores",
     "season": "Estación",
     "occasion": "Ocasión",
     "kind": "Original o versión más barata",
@@ -117,7 +113,10 @@
     "brandNote": "Marca e ingrediente",
     "noteHelp": "Una nota es un ingrediente que se puede oler, como la bergamota o la vainilla.",
     "show_one": "Ver {{count, number}} colonia",
-    "show_other": "Ver {{count, number}} colonias"
+    "show_other": "Ver {{count, number}} colonias",
+    "smells": "¿Qué te gusta oler?",
+    "filtersOn_one": "Filtros, {{count}} activo",
+    "filtersOn_other": "Filtros, {{count}} activos"
   },
   "search": {
     "placeholder": "Escribe un nombre o una marca",
@@ -129,7 +128,9 @@
     "addFailed": "No se ha podido añadir. Inténtalo más tarde.",
     "nothing": "Sin resultados",
     "nothingBody": "Revisa cómo se escribe o prueba con la marca.",
-    "hint": "No pasa nada si hay erratas o faltan acentos."
+    "hint": "No pasa nada si hay erratas o faltan acentos.",
+    "add": "Añadir",
+    "addOne": "Añadir {{name}} de {{brand}}"
   },
   "identify": {
     "title": "¿Qué frasco es este?",
@@ -147,15 +148,13 @@
     "cameraDenied": "El acceso a la cámara está desactivado. Actívalo en los ajustes del móvil o elige una foto."
   },
   "cologne": {
-    "clone": "Versión más barata",
-    "cloneOf": "Versión más barata de {{name}} de {{brand}}",
     "saves": "Cuesta {{price}} menos",
     "cloneNote": "Huele parecido al original, pero suele irse antes",
     "cloneUnknown": "{{brand}} hace sus propias versiones de perfumes conocidos. No se sabe en cuál se inspira este.",
     "save": "Guardar",
     "saved": "Guardada",
-    "own": "Poner en mi estante",
-    "owned": "En mi estante",
+    "own": "La tengo",
+    "owned": "En mi colección",
     "buy": "Dónde comprar",
     "drydown": "Cómo cambia en ti",
     "top": "Salida",
@@ -178,7 +177,7 @@
     "fromScento": "Carácter, según Scento",
     "clones": "Versiones más baratas",
     "clonesBody": "Huelen parecido a esta y cuestan menos. Los aficionados las llaman clones.",
-    "cheaperBy": "{{price}} menos",
+    "cheaperBy": "{{brand}}, {{price}} menos",
     "similar": "También te pueden gustar",
     "shares": "Comparte {{notes}}",
     "mine": "Mi frasco",
@@ -221,14 +220,20 @@
     },
     "accords": "Acordes principales",
     "year": "Año",
-    "drydownHelp": "Una colonia no huele igual todo el día. Estas son sus notas, los ingredientes que se pueden oler, en el orden en que aparecen."
+    "drydownHelp": "Una colonia no huele igual todo el día. Estas son sus notas, los ingredientes que se pueden oler, en el orden en que aparecen.",
+    "cloneBy": "{{brand}}, versión más barata",
+    "original": "La original",
+    "unown": "En mi colección. Toca para quitarla",
+    "unsave": "Guardada. Toca para quitarla",
+    "woreToday": "Llevada hoy",
+    "notFoundBody": "Puede que se haya quitado. Explora para encontrar otra."
   },
   "collection": {
     "title": "Mi estante",
-    "owned": "En el estante",
+    "owned": "Mías",
     "saved": "Guardadas",
     "emptyOwned": "Aún no hay colonias",
-    "emptyOwnedBody": "Haz una foto a un frasco que tengas, o abre su página y ponlo en tu estante.",
+    "emptyOwnedBody": "Haz una foto a un frasco que tengas, o abre su página y toca La tengo.",
     "emptySaved": "No hay colonias guardadas",
     "emptySavedBody": "Guarda las que quieras recordar. Con cada una, las sugerencias aciertan más.",
     "profile": "Tu gusto",
@@ -244,17 +249,18 @@
     "planned": "Pienso comprarla",
     "cheaper": "Versiones más baratas de lo que guardaste",
     "cheaperOf": "Huele parecido a {{name}}",
-    "gap": "Aún no tienes nada para llevar {{when}}.",
+    "gap": "Nada de lo que tienes es para {{season}} todavía.",
     "try": "Prueba {{name}}"
   },
   "news": {
     "title": "Novedades",
     "releases": "Lo último",
-    "trending": "Tendencia",
     "reading": "Lecturas",
     "readingBody": "Artículos del blog de Scento.",
     "noArticles": "Ahora no hay artículos",
-    "noArticlesBody": "No se ha podido conectar con el blog. Inténtalo más tarde."
+    "noArticlesBody": "No se ha podido conectar con el blog. Inténtalo más tarde.",
+    "popular": "Populares",
+    "popularBody": "Las colonias más conocidas del catálogo."
   },
   "settings": {
     "title": "Ajustes",
@@ -267,12 +273,10 @@
     "south": "Sur",
     "cap": "Límite para lo que piensas comprar (€)",
     "capHint": "Déjalo vacío para no tener límite",
-    "data": "Fuentes de datos",
     "dataBody": "Catálogo de las tiendas de las marcas, Wikipedia, Wikidata, la base de datos gratuita de Scento y una lista hecha a mano. Artículos de Scento. Los precios son aproximados.",
-    "collection": "Tu colección",
     "collectionBody": "Se guarda en este dispositivo y en tu servidor, así que todos tus dispositivos muestran la misma.",
     "collectionPending": "Se guarda en este dispositivo. Ahora no se puede conectar con tu servidor; los últimos cambios se enviarán cuando se pueda.",
-    "server": "Servidor",
+    "server": "Servidor: {{address}}",
     "version": "Versión {{v}}",
     "detail": "Cuánto detalle",
     "detailBody": "Experto añade las notas, puntuaciones sobre 5, la intensidad, el perfumista y los huecos de tu colección."

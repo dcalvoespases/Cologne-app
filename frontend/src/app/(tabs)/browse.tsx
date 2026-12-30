@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorNotice } from '@/components/states';
-import { FamilyIcon } from '@/components/icons';
-import { Button, Chip, CologneRow, Loading, Notice, Page, T, contentStyle, useHalf, usePress } from '@/components/ui';
+import { FamilyIcon, Icon } from '@/components/icons';
+import { Button, Chip, CologneRow, Field, IconButton, Notice, Page, RowsLoading, T, contentStyle, rowPress } from '@/components/ui';
 import { money } from '@/i18n';
 import { ApiError, api, type Card, type Facets } from '@/lib/api';
 import { useTheme } from '@/lib/store';
-import { FAMILIES, FAMILY_NAMES, SEASONS, radius, space, fonts, type, type Family, type Season } from '@/lib/theme';
+import { FAMILIES, FAMILY_NAMES, SEASONS, radius, space, type Family, type Season } from '@/lib/theme';
 
 const OCCASIONS = ['work', 'casual', 'date', 'night_out', 'formal', 'sport'] as const;
 const PRICES = [30, 60, 120, 250];
@@ -26,6 +26,7 @@ export default function Browse() {
   const { t } = useTranslation();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
@@ -66,72 +67,79 @@ export default function Browse() {
     ['note', f.note],
   ] as const).filter((x): x is [typeof x[0], string] => !!x[1]);
   const active = !!f.family || chosen.length > 0;
+  const filters = (f.family ? 1 : 0) + chosen.length;
 
   const header = (
     <View style={{ paddingTop: space.l, gap: space.l }}>
       <T v="title" accessibilityRole="header">{t('browse.title')}</T>
-      <View style={{ flexDirection: 'row', gap: space.s }}>
+      <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <Pressable
           accessibilityRole="search"
           accessibilityLabel={t('search.label')}
           onPress={() => router.push('/search')}
-          style={[styles.fakeInput, { flex: 1, borderColor: c.line, backgroundColor: c.surface }]}>
-          <T tone="muted" numberOfLines={1}>{t('browse.searchPlaceholder')}</T>
+          style={(s) => [styles.fakeInput, { borderColor: c.control, backgroundColor: c.surface }]}>
+          <Icon name="search" color={c.muted} size={20} />
+          <T tone="muted" numberOfLines={1} style={{ flex: 1 }}>{t('browse.searchPlaceholder')}</T>
         </Pressable>
-        <Button kind="secondary" label={t('browse.filters')} onPress={() => setOpen(true)} />
+        <IconButton icon="filters" label={filters ? t('browse.filtersOn', { count: filters }) : t('browse.filters')} badge={filters} onPress={() => setOpen(true)} />
       </View>
 
-      {f.family ? (
-        <FamilyTile name={f.family} chosen onPress={() => set({ family: undefined })} />
-      ) : chosen.length === 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-          {FAMILY_NAMES.map((n) => <FamilyTile key={n} name={n} onPress={() => set({ family: n })} />)}
-        </View>
-      ) : null}
-
-      {chosen.length ? (
+      {active ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          {chosen.map(([k, label]) => <Chip key={k} label={`${label} ×`} a11yLabel={t('browse.removeFilter', { name: label })} on onPress={() => set({ [k]: undefined })} />)}
+          {f.family ? <Chip remove on label={t(`family.${f.family}`)} a11yLabel={t('browse.removeFilter', { name: t(`family.${f.family}`) })} onPress={() => set({ family: undefined })} /> : null}
+          {chosen.map(([k, label]) => <Chip key={k} remove on label={label} a11yLabel={t('browse.removeFilter', { name: label })} onPress={() => set({ [k]: undefined })} />)}
         </View>
-      ) : null}
+      ) : (
+        <View style={{ gap: space.m, marginTop: space.s }}>
+          <T v="heading" accessibilityRole="header">{t('browse.smells')}</T>
+          <View style={{ backgroundColor: c.surface, borderRadius: radius.m, overflow: 'hidden' }}>
+            {FAMILY_NAMES.map((n) => (
+              <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${t(`family.${n}`)}, ${t(`family.like.${n}`)}`} onPress={() => set({ family: n })}
+                style={(s) => [styles.family, rowPress(c, s.pressed)]}>
+                <FamilyIcon name={n} size={36} />
+                <View style={{ flex: 1 }}>
+                  <T bold>{t(`family.${n}`)}</T>
+                  <T v="small" tone="muted" numberOfLines={1}>{t(`family.like.${n}`)}</T>
+                </View>
+                <Icon name="chevron" color={c.muted} size={20} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
 
-      <T v={active ? 'small' : 'heading'} tone={active ? 'muted' : 'ink'} accessibilityLiveRegion="polite" style={{ marginTop: active ? 0 : space.l }}>
+      <T v={active ? 'small' : 'heading'} tone={active ? 'muted' : 'ink'} accessibilityLiveRegion="polite" accessibilityRole={active ? undefined : 'header'} style={{ marginTop: active ? 0 : space.l }}>
         {active ? t('browse.results', { count: total }) : sortLabel(f.sort)}
       </T>
     </View>
   );
 
+  // While a new filter loads, the old rows stay where they are, dimmed.
+  const stale = loading && page === 1 && items.length > 0;
   return (
     <Page>
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
-        renderItem={({ item }) => <CologneRow item={item} />}
+        renderItem={({ item }) => <View style={stale && { opacity: 0.5 }}><CologneRow item={item} /></View>}
         ListHeaderComponent={header}
-        ListFooterComponent={loading ? <Loading /> : error ? <ErrorNotice code={error} onRetry={() => setNonce((n) => n + 1)} /> : undefined}
+        ListFooterComponent={loading && !stale ? <RowsLoading n={items.length ? 2 : 5} /> : error ? <ErrorNotice code={error} onRetry={() => setNonce((n) => n + 1)} /> : undefined}
         ListEmptyComponent={!loading && !error ? <Notice title={t('browse.noResults')} body={t('browse.noResultsBody')} /> : undefined}
         onEndReached={() => hasMore && !loading && setPage((p) => p + 1)}
         onEndReachedThreshold={0.4}
         contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}
       />
-      <Modal visible={open} animationType="slide" transparent onRequestClose={() => (picker ? setPicker(null) : close())}>
+      <Modal visible={open} animationType={reduce ? 'none' : 'fade'} transparent onRequestClose={() => (picker ? setPicker(null) : close())}>
+        <View style={styles.dim}>
         <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }} onPress={close} />
-        <View style={[styles.sheet, { backgroundColor: c.bg, borderColor: c.line, paddingBottom: Math.max(insets.bottom, space.xl) }]}>
+        <View style={[styles.sheet, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space.l) }]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T v="heading" accessibilityRole="header">{t(picker === 'brand' ? 'browse.pickBrand' : picker === 'note' ? 'browse.pickNote' : 'browse.filters')}</T>
-            <Button kind="quiet" label={t(picker ? 'common.back' : 'common.close')} onPress={() => (picker ? setPicker(null) : close())} />
+            <View style={{ marginRight: -10 }}><IconButton icon={picker ? 'back' : 'close'} label={t(picker ? 'common.back' : 'common.close')} onPress={() => (picker ? setPicker(null) : close())} /></View>
           </View>
           {picker ? (
             <>
-              <TextInput
-                value={find}
-                onChangeText={setFind}
-                autoCorrect={false}
-                placeholder={t('browse.find')}
-                placeholderTextColor={c.muted}
-                accessibilityLabel={t('browse.find')}
-                style={[type.body, styles.fakeInput, { color: c.ink, borderColor: c.line, backgroundColor: c.surface }]}
-              />
+              <Field value={find} onChangeText={setFind} autoCorrect={false} placeholder={t('browse.find')} accessibilityLabel={t('browse.find')} />
               <FlatList
                 data={options}
                 keyboardShouldPersistTaps="handled"
@@ -140,7 +148,7 @@ export default function Browse() {
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => { set({ [picker]: item.name }); setPicker(null); }}
-                    style={({ pressed }) => [styles.option, pressed && { opacity: 0.6 }]}>
+                    style={(s) => [styles.option, rowPress(c, s.pressed)]}>
                     <T>{item.name}</T>
                     <T v="small" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>{item.count}</T>
                   </Pressable>
@@ -167,6 +175,7 @@ export default function Browse() {
             </>
           )}
         </View>
+        </View>
       </Modal>
     </Page>
   );
@@ -175,45 +184,18 @@ export default function Browse() {
 function Group({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
     <View style={{ gap: space.s }}>
-      <T style={{ fontFamily: fonts.bold }}>{title}</T>
+      <T bold>{title}</T>
       {help ? <T v="small" tone="muted">{help}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>
     </View>
   );
 }
 
-/** One of the six smells. Chosen, it becomes the heading of the list and a tap goes back to all six. */
-function FamilyTile({ name, chosen, onPress }: { name: Family; chosen?: boolean; onPress: () => void }) {
-  const { t } = useTranslation();
-  const { c } = useTheme();
-  const press = usePress(0.97);
-  const half = useHalf();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${t(`family.${name}`)}, ${t(`family.like.${name}`)}`}
-      accessibilityHint={chosen ? t('browse.allSmells') : undefined}
-      accessibilityState={{ selected: !!chosen }}
-      aria-pressed={!!chosen}
-      onPress={onPress}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-      style={chosen ? null : { width: half }}>
-      <Animated.View style={[styles.tileBody, { backgroundColor: FAMILIES[name].color }, press.style]}>
-        <View style={{ alignSelf: 'flex-end' }}><FamilyIcon name={name} /></View>
-        <View style={{ gap: 2 }}>
-          <T v="heading" style={half < 150 ? { fontSize: 21, lineHeight: 25 } : { fontSize: 26, lineHeight: 30 }}>{t(`family.${name}`)}</T>
-          <T v="small">{t(`family.like.${name}`)}</T>
-          {chosen ? <T v="small" style={{ fontFamily: fonts.bold, color: c.ink, marginTop: space.s }}>← {t('browse.allSmells')}</T> : null}
-        </View>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  fakeInput: { minHeight: 48, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: space.l, justifyContent: 'center' },
-  tileBody: { flex: 1, minHeight: 168, padding: space.l, borderRadius: radius.m, justifyContent: 'space-between', gap: space.m },
-  sheet: { maxHeight: '85%', borderTopLeftRadius: radius.m, borderTopRightRadius: radius.m, padding: space.xl, borderTopWidth: 1, gap: space.m, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  option: { minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  fakeInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.m, paddingHorizontal: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s },
+  family: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
+  // The only see-through color in the app: the dimming behind the filter sheet.
+  dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { maxHeight: '85%', borderTopLeftRadius: radius.m, borderTopRightRadius: radius.m, padding: space.l, gap: space.m, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  option: { minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.s, marginHorizontal: -space.s, borderRadius: radius.s },
 });

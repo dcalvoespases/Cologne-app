@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/icons';
 import { ErrorNotice } from '@/components/states';
-import { Button, CologneRow, Loading, Notice, Page, Section, T, contentStyle } from '@/components/ui';
+import { CologneRow, Field, IconButton, Notice, Page, RowsLoading, Section, T, contentStyle, rowPress } from '@/components/ui';
 import { ApiError, api, type Card } from '@/lib/api';
 import { useTheme } from '@/lib/store';
-import { fonts, radius, space, type } from '@/lib/theme';
+import { radius, space } from '@/lib/theme';
 
 type Remote = { name: string; house: string; family: string | null };
 
@@ -15,14 +16,11 @@ export default function Search() {
   const { c } = useTheme();
   const params = useLocalSearchParams<{ q?: string }>();
   const [q, setQ] = useState(params.q ?? '');
-  const [localRes, setLocal] = useState<{ q: string; items: Card[] } | null>(null);
-  const [remoteRes, setRemote] = useState<{ q: string; items: Remote[] } | null>(null);
-  const [errorRes, setError] = useState<{ q: string; code: string } | null>(null);
+  // The last answers stay on screen until newer ones arrive, so the list never blanks while typing.
+  const [local, setLocal] = useState<{ q: string; items: Card[] } | null>(null);
+  const [remote, setRemote] = useState<{ q: string; items: Remote[] } | null>(null);
+  const [error, setError] = useState<{ q: string; code: string } | null>(null);
   const term = q.trim();
-  // Only show answers for what is in the box now.
-  const local = localRes?.q === term && term ? localRes.items : null;
-  const remote = remoteRes?.q === term && term ? remoteRes.items : [];
-  const error = errorRes?.q === term && term ? errorRes.code : null;
   const [adding, setAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState(false);
 
@@ -30,12 +28,13 @@ export default function Search() {
     if (!term) return;
     let live = true;
     const a = setTimeout(() => {
-      api.search(term).then((r) => live && setLocal({ q: term, items: r.items }))
+      api.search(term).then((r) => { if (live) { setLocal({ q: term, items: r.items }); setError(null); } })
         .catch((e) => live && setError({ q: term, code: e instanceof ApiError ? e.code : 'server' }));
     }, 150);
-    // The outside lookup is slower and rate limited, so wait until typing pauses.
+    // The outside lookup is slower and rate limited, so wait until typing pauses; under 3 letters it isn't asked.
     const b = setTimeout(() => {
-      if (term.length >= 3) api.searchRemote(term).then((r) => live && setRemote({ q: term, items: r.items })).catch(() => undefined);
+      if (term.length < 3) { setRemote({ q: term, items: [] }); return; }
+      api.searchRemote(term).then((r) => live && setRemote({ q: term, items: r.items })).catch(() => live && setRemote({ q: term, items: [] }));
     }, 600);
     return () => { live = false; clearTimeout(a); clearTimeout(b); };
   }, [term]);
@@ -52,51 +51,60 @@ export default function Search() {
     }
   };
 
+  const shown = term ? local?.items ?? [] : [];
+  const others = term ? remote?.items ?? [] : [];
+  // "No matches" only once both sources have answered for what is in the box now.
+  const nothing = !!term && local?.q === term && remote?.q === term && !shown.length && !others.length;
+
   return (
     <Page enter>
       <View style={[contentStyle, styles.top]}>
-        <TextInput
-          autoFocus
-          value={q}
-          onChangeText={setQ}
-          placeholder={t('search.placeholder')}
-          placeholderTextColor={c.muted}
-          accessibilityLabel={t('search.label')}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-          style={[type.body, styles.input, { color: c.ink, borderColor: c.line, backgroundColor: c.surface }]}
-        />
-        <Button kind="quiet" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <View style={{ marginLeft: -10 }}>
+          <IconButton icon="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <Field
+            autoFocus
+            value={q}
+            onChangeText={setQ}
+            placeholder={t('search.placeholder')}
+            accessibilityLabel={t('search.label')}
+            returnKeyType="search"
+            autoCorrect={false}
+            autoCapitalize="none"
+            style={{ paddingLeft: 40, paddingRight: 44 }}
+          />
+          <View pointerEvents="none" style={styles.lens}><Icon name="search" color={c.muted} size={20} /></View>
+          {q ? <View style={styles.clear}><IconButton icon="close" label={t('common.clear')} onPress={() => setQ('')} color={c.muted} /></View> : null}
+        </View>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}>
-        {!term ? <T v="small" tone="muted" style={{ marginTop: space.m }}>{t('search.hint')}</T> : null}
-        {error ? <ErrorNotice code={error} /> : null}
-        {term && local === null && !error ? <Loading /> : null}
-        {local?.length ? (
-          <Section title={t('search.inCatalog')} style={{ marginTop: space.xl }}>
-            <View>{local.map((item) => <CologneRow key={item.id} item={item} />)}</View>
-          </Section>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl }]}>
+        {!term ? <T tone="muted">{t('search.hint')}</T> : null}
+        {error?.q === term && term ? <ErrorNotice code={error.code} /> : null}
+        {term && !local && !error ? <RowsLoading /> : null}
+        {shown.length ? (
+          <View accessibilityLabel={t('search.inCatalog')}>{shown.map((item) => <CologneRow key={item.id} item={item} />)}</View>
         ) : null}
-        {local && !local.length && !remote.length ? <Notice title={t('search.nothing')} body={t('search.nothingBody')} /> : null}
-        {remote.length ? (
-          <Section title={t('search.elsewhere')}>
-            <T v="small" tone="muted">{t('search.elsewhereBody')}</T>
-            {addError ? <T v="small" tone="accent" accessibilityLiveRegion="assertive">{t('search.addFailed')}</T> : null}
+        {nothing ? <Notice title={t('search.nothing')} body={t('search.nothingBody')} /> : null}
+        {others.length ? (
+          <Section title={t('search.elsewhere')} style={shown.length ? undefined : { marginTop: 0 }}>
+            <T tone="muted">{t('search.elsewhereBody')}</T>
+            {addError ? <T v="small" bold accessibilityLiveRegion="assertive">{t('search.addFailed')}</T> : null}
             <View>
-              {remote.map((m) => (
+              {others.map((m) => (
                 <Pressable
                   key={m.house + m.name}
                   accessibilityRole="button"
-                  accessibilityLabel={`${m.name}, ${m.house}`}
+                  accessibilityLabel={t('search.addOne', { name: m.name, brand: m.house })}
                   disabled={!!adding}
                   onPress={() => add(m)}
-                  style={({ pressed }) => [styles.remote, pressed && { opacity: 0.6 }]}>
+                  style={(s) => [styles.remote, rowPress(c, s.pressed)]}>
+                  <View style={[styles.empty, { borderColor: c.line }]} />
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontFamily: fonts.bold }}>{m.name}</T>
-                    <T v="small" tone="muted">{m.house}</T>
+                    <T bold numberOfLines={2}>{m.name}</T>
+                    <T v="small" tone="muted" numberOfLines={1}>{m.house}</T>
                   </View>
-                  <T v="small" tone="accent">{adding === m.name ? t('search.adding') : '+'}</T>
+                  <T v="small" tone="accent" bold>{adding === m.name ? t('search.adding') : t('search.add')}</T>
                 </Pressable>
               ))}
             </View>
@@ -108,7 +116,10 @@ export default function Search() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingTop: space.m, paddingBottom: space.s },
-  input: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: space.l },
-  remote: { flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.l, paddingVertical: space.s },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.s },
+  lens: { position: 'absolute', left: space.m, top: 0, bottom: 0, justifyContent: 'center' },
+  clear: { position: 'absolute', right: 2, top: 0, bottom: 0, justifyContent: 'center' },
+  // Same height as a catalog row; an empty frame where its picture would be.
+  remote: { flexDirection: 'row', alignItems: 'center', minHeight: 72, gap: space.m, paddingVertical: space.s, paddingHorizontal: space.s, marginHorizontal: -space.s, borderRadius: radius.m },
+  empty: { width: 56, height: 56, borderRadius: radius.s, borderWidth: 1 },
 });

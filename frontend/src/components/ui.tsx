@@ -1,128 +1,159 @@
 import { Image } from 'expo-image';
-import { Link, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { router, type Href } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BottleIcon } from '@/components/icons';
+import { FlatBottle, Icon, type IconName } from '@/components/icons';
 import { pictureUrl, type Card } from '@/lib/api';
-import { money, smells } from '@/i18n';
+import { money } from '@/i18n';
 import { useTheme } from '@/lib/store';
-import { FAMILIES, ease, familyOf, fonts, radius, space, type } from '@/lib/theme';
+import { ease, fonts, radius, space, type, type Palette } from '@/lib/theme';
 
 type Tone = 'ink' | 'muted' | 'accent';
+const EXPO_OUT = Easing.bezier(...ease);
+const web = Platform.OS === 'web';
 
-export function T({ v = 'body', tone = 'ink', style, ...p }: TextProps & { v?: keyof typeof type; tone?: Tone }) {
+export function T({ v = 'body', tone = 'ink', bold, style, ...p }: TextProps & { v?: keyof typeof type; tone?: Tone; bold?: boolean }) {
   const { c } = useTheme();
-  return <Text {...p} style={[type[v], { color: tone === 'accent' ? c.accentText : c[tone] }, v === 'display' || v === 'title' || v === 'heading' ? styles.balance : styles.wrap, style]} />;
+  return <Text {...p} style={[type[v], bold && { fontFamily: fonts.bold }, { color: tone === 'accent' ? c.accentText : c[tone] }, v === 'body' || v === 'small' ? styles.wrap : styles.balance, style]} />;
 }
 
-/**
- * Page frame: background, safe area, readable width.
- * `enter`: screens opened on top fade up on the web, where the native slide doesn't exist.
- */
-export function Page({ children, top = true, enter, style }: { children: ReactNode; top?: boolean; enter?: boolean; style?: StyleProp<ViewStyle> }) {
+// Keyboard focus rings come from one CSS rule in public/index.html, shown only for :focus-visible.
+
+/** Fades a screen in from part of the way, so there is never a blank frame. Not on native, where the system slides pages. */
+export const fadeIn = FadeIn.duration(140).withInitialValues({ opacity: 0.4 });
+
+/** Page frame: background and safe area. `enter`: pages opened on top fade in on the web. */
+export function Page({ children, top = true, enter }: { children: ReactNode; top?: boolean; enter?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
-  const entering = enter && Platform.OS === 'web' && !reduce ? FadeInDown.duration(360).easing(EXPO_OUT).withInitialValues({ transform: [{ translateY: 14 }] }) : undefined;
-  return <Animated.View entering={entering} style={[{ flex: 1, backgroundColor: c.bg, paddingTop: top ? insets.top : 0 }, style]}>{children}</Animated.View>;
+  return <Animated.View entering={enter && web && !reduce ? fadeIn : undefined} style={{ flex: 1, backgroundColor: c.bg, paddingTop: top ? insets.top : 0 }}>{children}</Animated.View>;
 }
 
-const EXPO_OUT = Easing.bezier(...ease);
-// Hover lift eases on the web instead of snapping.
-const webEase = Platform.OS === 'web' ? ({ transitionProperty: 'transform', transitionDuration: '220ms', transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' } as ViewStyle) : null;
-
-/** Press feedback that eases down and back instead of snapping. */
-export function usePress(to = 0.97) {
+/** Press feedback: a small give in 100 ms, back in 160 ms. None with reduced motion. */
+export function usePress() {
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return {
     style,
-    onPressIn: () => { if (!reduce) scale.set(withTiming(to, { duration: 90 })); },
-    onPressOut: () => { scale.set(withTiming(1, { duration: 280, easing: EXPO_OUT })); },
+    onPressIn: () => { if (!reduce) scale.set(withTiming(0.97, { duration: 100, easing: EXPO_OUT })); },
+    onPressOut: () => { scale.set(withTiming(1, { duration: reduce ? 0 : 160, easing: EXPO_OUT })); },
   };
 }
 
-export const contentStyle: ViewStyle = { paddingHorizontal: space.xl, width: '100%', maxWidth: 640, alignSelf: 'center' };
+/** Rows darken while pressed: on at once, off in 160 ms. */
+export const rowPress = (c: Palette, pressed: boolean): ViewStyle =>
+  pressed ? { backgroundColor: c.line } : ({ backgroundColor: 'transparent', ...(web ? { transitionProperty: 'background-color', transitionDuration: '160ms' } : null) } as ViewStyle);
 
-/** Width of one of two columns inside the page, with a space.m gap. */
-export function useHalf() {
-  return (Math.min(useWindowDimensions().width, 640) - 2 * space.xl - space.m) / 2;
+export const contentStyle: ViewStyle = { paddingHorizontal: space.l, width: '100%', maxWidth: 640, alignSelf: 'center' };
+
+/** Measures the width really available, not the window's, so a scrollbar or a side column never breaks a grid. */
+export function useWidth() {
+  const [width, setWidth] = useState(0);
+  return { width, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setWidth(Math.round(e.nativeEvent.layout.width)) };
 }
 
-export function Button({ label, onPress, kind = 'primary', disabled, busy, style, accessibilityHint }: {
-  label: string; onPress?: () => void; kind?: 'primary' | 'secondary' | 'quiet'; disabled?: boolean; busy?: boolean;
-  style?: StyleProp<ViewStyle>; accessibilityHint?: string;
+/** True after `ms`, so quick answers never flash a placeholder. */
+export function useLater(ms = 200) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), ms); return () => clearTimeout(t); }, [ms]);
+  return late;
+}
+
+/**
+ * primary: the one main action. secondary: outlined. quiet: a text action.
+ * chosen: a state you are in (owned, worn today); a check and the season's soft color.
+ */
+export function Button({ label, onPress, kind = 'primary', disabled, busy, style, accessibilityHint, a11yLabel }: {
+  label: string; onPress?: () => void; kind?: 'primary' | 'secondary' | 'quiet' | 'chosen'; disabled?: boolean; busy?: boolean;
+  style?: StyleProp<ViewStyle>; accessibilityHint?: string; a11yLabel?: string;
 }) {
   const { c } = useTheme();
-  const bg = kind === 'primary' ? c.accent : 'transparent';
-  const fg = kind === 'primary' ? c.accentInk : kind === 'secondary' ? c.ink : c.accentText;
+  const look = {
+    primary: { backgroundColor: c.button, borderColor: c.button },
+    secondary: { backgroundColor: c.surface, borderColor: c.control },
+    quiet: { backgroundColor: 'transparent', borderColor: 'transparent' },
+    chosen: { backgroundColor: c.accentSoft, borderColor: c.accentSoft },
+  }[kind];
+  const fg = kind === 'primary' ? c.buttonInk : kind === 'quiet' ? c.accentText : c.ink;
   const press = usePress();
+  const content = busy ? <ActivityIndicator color={fg} /> : (
+    <>
+      {kind === 'chosen' ? <Icon name="check" color={c.ink} size={20} /> : null}
+      <Text numberOfLines={1} style={[type.body, { fontFamily: fonts.bold, color: fg }]}>{label}</Text>
+    </>
+  );
+  // A state with nothing to do is said, not offered as a button.
+  if (!onPress) return <View accessibilityLiveRegion="polite" style={[styles.button, look, style]}>{content}</View>;
   return (
     <Pressable
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={a11yLabel ?? label}
       accessibilityHint={accessibilityHint}
       aria-disabled={!!disabled}
       aria-busy={!!busy}
       disabled={disabled || busy}
       onPress={onPress}
-      style={(s) => {
-        const { pressed, hovered, focused } = s as typeof s & { hovered?: boolean; focused?: boolean };
-        return [
-          { borderRadius: radius.s, opacity: disabled ? 0.45 : 1 },
-          webEase,
-          hovered && !disabled && !pressed && { transform: [{ translateY: -1 }] },
-          focused && Platform.OS === 'web' && { outlineColor: c.accentText, outlineWidth: 2, outlineOffset: 3, outlineStyle: 'solid' } as ViewStyle,
-          style,
-        ];
-      }}>
-      <Animated.View style={[styles.button, { backgroundColor: bg, borderColor: kind === 'secondary' ? c.line : 'transparent' }, kind === 'quiet' && styles.quiet, press.style]}>
-        {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} style={[type.body, { fontFamily: fonts.bold, color: fg }]}>{label}</Text>}
-      </Animated.View>
+      style={(s) => [{ borderRadius: radius.m }, style]}>
+      <Animated.View style={[styles.button, look, kind === 'quiet' && styles.quiet, disabled && { opacity: 0.45 }, press.style]}>{content}</Animated.View>
     </Pressable>
   );
 }
 
-/** A filter control. Pills are only for things you can tap. */
-export function Chip({ label, on, onPress, a11yLabel }: { label: string; on: boolean; onPress: () => void; a11yLabel?: string }) {
+/** A 44 x 44 button with only an icon; `label` is what screen readers say. */
+export function IconButton({ icon, label, onPress, color, badge }: { icon: IconName; label: string; onPress: () => void; color?: string; badge?: number }) {
   const { c } = useTheme();
-  const press = usePress(0.94);
+  const press = usePress();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
+      style={(s) => [styles.iconButton]}>
+      <Animated.View style={press.style}><Icon name={icon} color={color ?? c.ink} /></Animated.View>
+      {badge ? <View style={[styles.badge, { backgroundColor: c.ink }]}><Text style={[type.small, { color: c.surface, fontFamily: fonts.bold, lineHeight: 16 }]}>{badge}</Text></View> : null}
+    </Pressable>
+  );
+}
+
+/** A filter or setting. `remove`: a chosen filter that a tap takes away. */
+export function Chip({ label, on, onPress, a11yLabel, remove }: { label: string; on: boolean; onPress: () => void; a11yLabel?: string; remove?: boolean }) {
+  const { c } = useTheme();
+  const press = usePress();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11yLabel ?? label}
-      accessibilityState={{ selected: on }}
-      aria-pressed={on}
+      accessibilityState={remove ? undefined : { selected: on }}
+      aria-pressed={remove ? undefined : on}
       onPress={onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      hitSlop={6}
-      style={(s) => [{ borderRadius: 18 },
-        (s as { focused?: boolean }).focused && Platform.OS === 'web' && { outlineColor: c.accentText, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid' } as ViewStyle]}>
-      <Animated.View style={[styles.chip, { backgroundColor: on ? c.ink : c.surface, borderColor: on ? c.ink : c.line }, press.style]}>
-        <Text numberOfLines={1} style={[type.small, { color: on ? c.bg : c.ink }]}>{label}</Text>
+      hitSlop={4}
+      style={(s) => [{ borderRadius: 20 }]}>
+      <Animated.View style={[styles.chip, { backgroundColor: on ? c.ink : c.surface, borderColor: on ? c.ink : c.control }, remove && { paddingRight: space.s }, press.style]}>
+        <Text numberOfLines={1} style={[type.small, { color: on ? c.surface : c.ink }]}>{label}</Text>
+        {remove ? <Icon name="close" color={on ? c.surface : c.ink} size={18} /> : null}
       </Animated.View>
     </Pressable>
   );
 }
 
-/** Text tabs with an underline on the active one. `ink`: on a painted wall. */
-export function Segmented<K extends string>({ options, value, onChange, ink }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; ink?: boolean }) {
+/** Text tabs with a line under the chosen one. */
+export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   const { c } = useTheme();
   return (
     <View accessibilityRole="tablist" style={styles.segmented}>
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Pressable key={o.key} accessibilityRole="tab" aria-selected={on} onPress={() => onChange(o.key)} hitSlop={8} style={styles.segment}>
-            <Text style={[type.body, { fontFamily: fonts.bold, color: on || ink ? c.ink : c.muted }]}>{o.label}</Text>
-            <View style={{ height: 2, marginTop: 6, backgroundColor: on ? (ink ? c.ink : c.accent) : 'transparent' }} />
+          <Pressable key={o.key} accessibilityRole="tab" aria-selected={on} onPress={() => onChange(o.key)} hitSlop={4}
+            style={(s) => [styles.segment, s.pressed && !on && { opacity: 0.7 }]}>
+            <Text style={[type.body, { fontFamily: fonts.bold, color: on ? c.ink : c.muted }]}>{o.label}</Text>
+            <View style={{ height: 2, marginTop: 6, backgroundColor: on ? c.accentText : 'transparent' }} />
           </Pressable>
         );
       })}
@@ -131,94 +162,66 @@ export function Segmented<K extends string>({ options, value, onChange, ink }: {
 }
 
 /**
- * What the bottle looks like; a drawn bottle in its accord colors when there is no picture or no connection.
- * Pictures come without their white background: small ones get it back, `onColor` ones stand on the card.
+ * The bottle's own photo on a white tile, the same way everywhere. Without a photo, a flat bottle in the color of its smell.
+ * The tile has its final size before the photo arrives, so nothing below it moves.
  */
-export function Picture({ item, size = 56, onColor }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number; onColor?: boolean }) {
+export function Picture({ item, size = 56, height }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number; height?: number }) {
   const { c } = useTheme();
   const [failed, setFailed] = useState(false);
-  const missing = failed || item.picture === false;
+  const h = height ?? size;
+  const box: ViewStyle = height ? { width: '100%', height } : { width: size, height: size };
   return (
-    <View style={[{ width: size, height: size, borderRadius: radius.s, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, !onColor && { backgroundColor: c.surface }]}>
-      {missing
-        ? <BottleIcon id={item.id} accords={item.accords} size={size} bare={onColor} />
-        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="cover" accessible={false} accessibilityLabel="" accessibilityIgnoresInvertColors style={{ width: size, height: size }} />}
+    <View style={[box, { borderRadius: h > 64 ? radius.m : radius.s, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
+      {failed || item.picture === false
+        ? <FlatBottle id={item.id} accords={item.accords} height={h * 0.6} />
+        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="contain" accessible={false} accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} />}
     </View>
   );
 }
 
-/**
- * A cologne as a flat color card: the color is its smell family, the bottle is the only picture.
- * `tile`: half width, for two columns.
- */
-export function CologneCard({ item, detail, tile }: { item: Card; detail?: string; tile?: boolean }) {
+// Pressables open pages themselves: expo-router's Link drops style functions, and with them press and focus feedback.
+export const go = (to: Href) => () => router.push(to);
+const href = (id: string) => `/cologne/${id}` as Href;
+
+/** A cologne in a list: small tile, name, one muted line, the price at the right. */
+export function CologneRow({ item, detail, right }: { item: Card; detail?: string; right?: ReactNode }) {
   const { t } = useTranslation();
   const { c } = useTheme();
-  const press = usePress(0.98);
-  const half = useHalf();
-  const narrow = half < 150; // the smallest phones
-  const family = familyOf(item.accords);
-  const smell = smells(item.accords, 2);
-  const line = detail ?? smell.charAt(0).toUpperCase() + smell.slice(1);
-  const card = (
-    <Link href={`/cologne/${item.id}` as Href} asChild>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={[item.name, item.brand, family && t(`family.${family}`), line].filter(Boolean).join(', ')}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-        style={{ flexGrow: 1, borderRadius: radius.m }}>
-        <Animated.View style={[tile ? styles.cardTile : styles.card, { backgroundColor: family ? FAMILIES[family].color : c.accentSoft }, press.style]}>
-          {tile ? <Picture item={item} size={112} onColor /> : null}
-          <View style={tile ? { alignSelf: 'stretch', gap: 2 } : { flex: 1, justifyContent: 'space-between', gap: space.l }}>
-            <T v="small" numberOfLines={1}>{item.brand}</T>
-            <View style={{ gap: space.xs }}>
-              <T v="heading" style={tile ? { fontSize: 18, lineHeight: 22 } : narrow ? { fontSize: 23, lineHeight: 27 } : { fontSize: 28, lineHeight: 33 }} numberOfLines={tile ? 2 : 3}>{item.name}</T>
-              {line ? <T v="small" numberOfLines={tile ? 1 : 2}>{line}</T> : null}
-            </View>
-          </View>
-          {tile ? null : <Picture item={item} size={narrow ? 104 : 136} onColor />}
-        </Animated.View>
+  const line = detail ?? (item.kind === 'clone' ? t('cologne.cloneBy', { brand: item.brand }) : item.brand);
+  return (
+      <Pressable accessibilityRole="link" accessibilityLabel={`${item.name}, ${line}`} onPress={go(href(item.id))} style={(s) => [styles.row, rowPress(c, s.pressed)]}>
+        <Picture item={item} />
+        <View style={{ flex: 1 }}>
+          <T bold numberOfLines={2}>{item.name}</T>
+          <T v="small" tone="muted" numberOfLines={2}>{line}</T>
+        </View>
+        {right ?? (item.price != null ? <T v="small" tone="muted" style={styles.tabular}>{money(item.price)}</T> : null)}
       </Pressable>
-    </Link>
   );
-  return tile ? <View style={{ width: half }}>{card}</View> : card;
 }
 
-export function CologneRow({ item, detail, right }: { item: Card; detail?: ReactNode; right?: ReactNode }) {
-  const { t } = useTranslation();
-  const { c } = useTheme();
-  const press = usePress(0.985);
+/** A cologne in a grid: square white tile, name and one line under it, all one touch target. */
+export function CologneTile({ item, detail, width }: { item: Card; detail?: string; width: number }) {
+  const press = usePress();
   return (
-    <Link href={`/cologne/${item.id}` as Href} asChild>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`${item.name}, ${item.brand}${item.kind === 'clone' ? `, ${t('cologne.clone')}` : ''}`}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-        style={{ borderRadius: radius.s }}>
-        <Animated.View style={[styles.row, press.style]}>
-          <Picture item={item} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <T v="body" style={{ fontFamily: fonts.bold }} numberOfLines={2}>{item.name}</T>
-            <T v="small" tone="muted" numberOfLines={1}>
-              {item.brand}
-              {item.kind === 'clone' && !detail ? <Text style={{ color: c.accentText }}>{`  ${t('cologne.clone')}`}</Text> : null}
-            </T>
-            {detail ? <T v="small" tone="muted" numberOfLines={2}>{detail}</T> : null}
+      <Pressable accessibilityRole="link" accessibilityLabel={[item.name, detail].filter(Boolean).join(', ')} onPress={go(href(item.id))} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
+        style={(s) => [{ width, borderRadius: radius.m }]}>
+        <Animated.View style={[{ gap: space.s }, press.style]}>
+          <Picture item={item} size={width} />
+          <View>
+            <T bold numberOfLines={2}>{item.name}</T>
+            {detail ? <T v="small" tone="muted" numberOfLines={1}>{detail}</T> : null}
           </View>
-          {right ?? (item.price != null ? <T v="small" tone="muted" style={styles.tabular}>{money(item.price)}</T> : null)}
         </Animated.View>
       </Pressable>
-    </Link>
   );
 }
 
 export function Section({ title, action, children, style }: { title: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ marginTop: space.xxxl, gap: space.m }, style]}>
+    <View style={[{ marginTop: space.xxl, gap: space.m }, style]}>
       <View style={styles.sectionHead}>
-        <T v="heading" accessibilityRole="header">{title}</T>
+        <T v="heading" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</T>
         {action}
       </View>
       {children}
@@ -226,25 +229,56 @@ export function Section({ title, action, children, style }: { title: string; act
   );
 }
 
-/** `ink`: on a painted wall, where the accent would not stand out. */
-export function TextLink({ label, href, onPress, ink }: { label: string; href?: Href; onPress?: () => void; ink?: boolean }) {
+export function TextLink({ label, href: to, onPress }: { label: string; href?: Href; onPress?: () => void }) {
   const inner = (
-    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={10} style={styles.textLink}>
-      <T v="small" tone={ink ? 'ink' : 'accent'} style={{ fontFamily: fonts.bold }}>{label}</T>
+    <Pressable accessibilityRole="link" onPress={to ? go(to) : onPress} hitSlop={4} style={(s) => [styles.textLink, s.pressed && { opacity: 0.7 }]}>
+      <T v="small" tone="accent" bold>{label}</T>
     </Pressable>
   );
-  return href ? <Link href={href} asChild>{inner}</Link> : inner;
+  return inner;
 }
 
-export function Loading() {
+/** A row that opens something: a page in the app or, with `external`, a website. */
+export function LinkRow({ label, detail, onPress, external }: { label: string; detail?: string; onPress: () => void; external?: boolean }) {
   const { c } = useTheme();
-  return <View style={{ padding: space.xxl, alignItems: 'center' }}><ActivityIndicator color={c.muted} /></View>;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={[label, detail].filter(Boolean).join(', ')} onPress={onPress} style={(s) => [styles.linkRow, rowPress(c, s.pressed)]}>
+      <View style={{ flex: 1 }}>
+        <T bold numberOfLines={2}>{label}</T>
+        {detail ? <T v="small" tone="muted" numberOfLines={2}>{detail}</T> : null}
+      </View>
+      <Icon name={external ? 'external' : 'chevron'} color={c.muted} size={20} />
+    </Pressable>
+  );
+}
+
+/** Still blocks with the final size of what is coming. */
+export function Block({ w, h, r = radius.s }: { w: ViewStyle['width']; h: number; r?: number }) {
+  const { c } = useTheme();
+  return <View style={{ width: w, height: h, borderRadius: r, backgroundColor: c.line }} />;
+}
+
+/** Rows that are on their way; shown only if the answer takes more than 200 ms. */
+export function RowsLoading({ n = 5 }: { n?: number }) {
+  const { t } = useTranslation();
+  const late = useLater();
+  if (!late) return <View style={{ minHeight: 72 * n }} />;
+  return (
+    <View accessibilityLabel={t('common.loading')} accessibilityRole="progressbar" style={{ minHeight: 72 * n }}>
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={styles.row}>
+          <Block w={56} h={56} />
+          <View style={{ flex: 1, gap: space.s }}><Block w="60%" h={14} /><Block w="35%" h={12} /></View>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 /** Empty, offline and error states all say what happened and what to do. */
 export function Notice({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <View accessibilityRole="summary" style={{ paddingVertical: space.xxl, gap: space.s }}>
+    <View accessibilityRole="summary" accessibilityLiveRegion="polite" style={{ paddingVertical: space.xl, gap: space.s }}>
       <T v="heading">{title}</T>
       {body ? <T tone="muted">{body}</T> : null}
       {action ? <View style={{ marginTop: space.s, alignSelf: 'flex-start' }}>{action}</View> : null}
@@ -252,24 +286,19 @@ export function Notice({ title, body, action }: { title: string; body?: string; 
   );
 }
 
-/** Big number, small label. */
-export function Stat({ value, label, faded }: { value: string; label: string; faded?: boolean }) {
-  return (
-    <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${label}: ${value}`}>
-      <T v="number" tone={faded ? 'muted' : 'ink'}>{value}</T>
-      <T v="small" tone="muted" numberOfLines={1}>{label}</T>
-    </View>
-  );
+/** A text box: white, with a border that can be seen, 16 px text so phones don't zoom. */
+export function Field({ style, ...p }: TextInputProps) {
+  const { c } = useTheme();
+  return <TextInput placeholderTextColor={c.muted} {...p} style={[type.body, styles.input, { color: c.ink, borderColor: c.control, backgroundColor: c.surface }, style]} />;
 }
 
 /** Numeric input that keeps what you type and reports a clean number. */
 export function NumberField({ label, value, onChange }: { label: string; value?: number; onChange: (v: number | undefined) => void }) {
-  const { c } = useTheme();
   const [text, setText] = useState(value != null ? String(value) : '');
   return (
     <View style={{ gap: space.xs }}>
       <T v="small" tone="muted">{label}</T>
-      <TextInput
+      <Field
         value={text}
         inputMode="decimal"
         accessibilityLabel={label}
@@ -279,25 +308,26 @@ export function NumberField({ label, value, onChange }: { label: string; value?:
           const n = Number.parseFloat(clean.replace(',', '.'));
           onChange(Number.isFinite(n) && n >= 0 ? n : undefined);
         }}
-        style={[type.body, styles.input, { color: c.ink, borderColor: c.line, backgroundColor: c.surface, fontVariant: ['tabular-nums'] }]}
+        style={styles.tabular}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { minHeight: 176, flexDirection: 'row', alignItems: 'stretch', gap: space.m, padding: space.l, borderRadius: radius.m },
-  cardTile: { flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: space.m, padding: space.m, paddingTop: space.l, borderRadius: radius.m },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: space.m, paddingVertical: space.s },
-  wrap: Platform.OS === 'web' ? ({ textWrap: 'pretty' } as TextStyle) : {},
-  balance: Platform.OS === 'web' ? ({ textWrap: 'balance' } as TextStyle) : {},
-  button: { minHeight: 52, paddingHorizontal: space.xl, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.m, paddingHorizontal: space.m, paddingVertical: space.s },
+  wrap: web ? ({ textWrap: 'pretty' } as TextStyle) : {},
+  balance: web ? ({ textWrap: 'balance' } as TextStyle) : {},
+  button: { minHeight: 52, paddingHorizontal: space.l, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', borderWidth: 1, flexDirection: 'row', gap: space.s },
   quiet: { paddingHorizontal: space.s, minHeight: 44 },
-  chip: { minHeight: 36, paddingHorizontal: space.m, borderRadius: 18, borderWidth: 1, justifyContent: 'center' },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m },
+  badge: { position: 'absolute', top: 0, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: space.m, borderRadius: 20, borderWidth: 1, alignItems: 'center', flexDirection: 'row', gap: space.xs },
   segmented: { flexDirection: 'row', gap: space.xl },
-  segment: { minHeight: 44, justifyContent: 'flex-end' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingVertical: space.m, minHeight: 64, borderRadius: radius.s },
+  segment: { minHeight: 44, justifyContent: 'flex-end', borderRadius: radius.s },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingHorizontal: space.s, marginHorizontal: -space.s, minHeight: 72, borderRadius: radius.m },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingHorizontal: space.s, marginHorizontal: -space.s, minHeight: 56, borderRadius: radius.m },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.l },
-  textLink: { minHeight: 44, justifyContent: 'center' },
+  textLink: { minHeight: 44, justifyContent: 'center', borderRadius: radius.s },
   tabular: { fontVariant: ['tabular-nums'] },
 });

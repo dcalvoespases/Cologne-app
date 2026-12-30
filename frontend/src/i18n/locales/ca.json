@@ -12,9 +12,12 @@
     "retry": "Torna-ho a provar",
     "close": "Tanca",
     "offlineTitle": "No es pot connectar amb el servidor",
-    "offlineBody": "La teva col·lecció continua aquí. Comprova que el servidor funciona i torna-ho a provar.",
+    "offlineBody": "La teva col·lecció continua aquí. La resta torna quan tinguis connexió.",
     "errorTitle": "Alguna cosa ha fallat",
-    "errorBody": "El servidor ha respost amb un error. Torna-ho a provar d'aquí a una estona."
+    "errorBody": "El servidor ha respost amb un error. Torna-ho a provar d'aquí a una estona.",
+    "undo": "Desfés",
+    "clear": "Esborra",
+    "loading": "Carregant"
   },
   "season": {
     "winter": "Hivern",
@@ -32,12 +35,6 @@
       "spring": "aquesta primavera",
       "summer": "aquest estiu",
       "autumn": "aquesta tardor"
-    },
-    "in": {
-      "winter": "a l'hivern",
-      "spring": "a la primavera",
-      "summer": "a l'estiu",
-      "autumn": "a la tardor"
     },
     "the": {
       "winter": "l'hivern",
@@ -62,33 +59,33 @@
   "home": {
     "identify": "Identifica un flascó",
     "search": "Cerca pel nom",
-    "headline": "Fes bona olor",
     "picks": "Bones opcions ara",
-    "like": "Semblant a {{name}}"
-  },
-  "shelf": {
+    "like": "Semblant a {{name}}",
     "day": "Avui",
-    "evening": "Aquest vespre",
-    "wear": {
-      "day": "Me la poso avui",
-      "evening": "Me la poso aquest vespre"
-    },
-    "wearing": "Avui la portes",
-    "open": "Obre",
-    "all": "Mostra les {{count}} del teu prestatge",
+    "evening": "Aquesta nit",
     "why": {
-      "day": "El millor del teu prestatge per al dia {{when}}",
-      "evening": "El millor del teu prestatge per al vespre {{when}}"
+      "day": "La millor de les teves per al dia {{when}}",
+      "evening": "La millor de les teves per al vespre {{when}}"
     },
-    "lit": {
-      "day": "va bé avui",
-      "evening": "va bé aquest vespre"
+    "closest": {
+      "day": "Cap de les teves és per a {{season}}. Aquesta és la que s'hi acosta més de dia.",
+      "evening": "Cap de les teves és per a {{season}}. Aquesta és la que s'hi acosta més al vespre."
     },
-    "empty": "El teu prestatge és buit",
-    "emptyBody": "Fes una foto a un flascó que tinguis. Quan sigui al prestatge, la llum et dirà quina posar-te."
+    "wear": {
+      "day": "Porta-la avui",
+      "evening": "Porta-la aquesta nit"
+    },
+    "wearing": {
+      "day": "La portes avui",
+      "evening": "La portes aquesta nit"
+    },
+    "more": "Més de les teves",
+    "all": "Mira-les totes ({{count}})",
+    "empty": "Quina tens?",
+    "emptyBody": "Fes una foto a un flascó que tinguis. Quan en tinguis dos o més, aquí veuràs quin portar avui."
   },
   "browse": {
-    "title": "Què t'agrada olorar?",
+    "title": "Explora",
     "searchPlaceholder": "Nom o marca",
     "results_one": "{{count, number}} colònia",
     "results_other": "{{count, number}} colònies",
@@ -109,7 +106,6 @@
     "pickNote": "Tria una nota",
     "filters": "Filtres",
     "removeFilter": "Treu {{name}}",
-    "allSmells": "Totes les olors",
     "season": "Estació",
     "occasion": "Ocasió",
     "kind": "Original o versió més barata",
@@ -117,7 +113,10 @@
     "brandNote": "Marca i ingredient",
     "noteHelp": "Una nota és un ingredient que es pot olorar, com la bergamota o la vainilla.",
     "show_one": "Mostra {{count, number}} colònia",
-    "show_other": "Mostra {{count, number}} colònies"
+    "show_other": "Mostra {{count, number}} colònies",
+    "smells": "Què t'agrada olorar?",
+    "filtersOn_one": "Filtres, {{count}} actiu",
+    "filtersOn_other": "Filtres, {{count}} actius"
   },
   "search": {
     "placeholder": "Escriu un nom o una marca",
@@ -129,7 +128,9 @@
     "addFailed": "No s'ha pogut afegir. Torna-ho a provar més tard.",
     "nothing": "Cap resultat",
     "nothingBody": "Revisa com s'escriu o prova amb la marca.",
-    "hint": "No passa res si hi ha errades o falten accents."
+    "hint": "No passa res si hi ha errades o falten accents.",
+    "add": "Afegeix",
+    "addOne": "Afegeix {{name}} de {{brand}}"
   },
   "identify": {
     "title": "Quin flascó és aquest?",
@@ -147,15 +148,13 @@
     "cameraDenied": "L'accés a la càmera està desactivat. Activa'l als ajustos del mòbil o tria una foto."
   },
   "cologne": {
-    "clone": "Versió més barata",
-    "cloneOf": "Versió més barata de {{name}} de {{brand}}",
     "saves": "Costa {{price}} menys",
     "cloneNote": "Fa una olor semblant a l'original, però sol marxar abans",
     "cloneUnknown": "{{brand}} fa les seves pròpies versions de perfums coneguts. No se sap en quin s'inspira aquest.",
     "save": "Desa",
     "saved": "Desada",
-    "own": "Posa-la al meu prestatge",
-    "owned": "Al meu prestatge",
+    "own": "La tinc",
+    "owned": "A la meva col·lecció",
     "buy": "On comprar-la",
     "drydown": "Com canvia en tu",
     "top": "Sortida",
@@ -178,7 +177,7 @@
     "fromScento": "Caràcter, segons Scento",
     "clones": "Versions més barates",
     "clonesBody": "Fan una olor semblant a aquesta i costen menys. Els aficionats en diuen clons.",
-    "cheaperBy": "{{price}} menys",
+    "cheaperBy": "{{brand}}, {{price}} menys",
     "similar": "També et poden agradar",
     "shares": "Comparteix {{notes}}",
     "mine": "El meu flascó",
@@ -221,14 +220,20 @@
     },
     "accords": "Acords principals",
     "year": "Any",
-    "drydownHelp": "Una colònia no fa la mateixa olor tot el dia. Aquestes són les seves notes, els ingredients que es poden olorar, en l'ordre en què apareixen."
+    "drydownHelp": "Una colònia no fa la mateixa olor tot el dia. Aquestes són les seves notes, els ingredients que es poden olorar, en l'ordre en què apareixen.",
+    "cloneBy": "{{brand}}, versió més barata",
+    "original": "L'original",
+    "unown": "A la meva col·lecció. Toca per treure-la",
+    "unsave": "Desada. Toca per treure-la",
+    "woreToday": "Portada avui",
+    "notFoundBody": "Potser s'ha tret. Explora per trobar-ne una altra."
   },
   "collection": {
     "title": "El meu prestatge",
-    "owned": "Al prestatge",
+    "owned": "Meves",
     "saved": "Desades",
     "emptyOwned": "Encara no hi ha colònies",
-    "emptyOwnedBody": "Fes una foto a un flascó que tinguis, o obre la seva pàgina i posa'l al teu prestatge.",
+    "emptyOwnedBody": "Fes una foto a un flascó que tinguis, o obre la seva pàgina i toca La tinc.",
     "emptySaved": "No hi ha colònies desades",
     "emptySavedBody": "Desa les que vulguis recordar. Amb cadascuna, els suggeriments encerten més.",
     "profile": "El teu gust",
@@ -244,17 +249,18 @@
     "planned": "Penso comprar-la",
     "cheaper": "Versions més barates del que has desat",
     "cheaperOf": "Fa una olor semblant a {{name}}",
-    "gap": "Encara no tens res per portar {{when}}.",
+    "gap": "Encara no tens res fet per a {{season}}.",
     "try": "Prova {{name}}"
   },
   "news": {
     "title": "Novetats",
     "releases": "El més nou",
-    "trending": "Tendència",
     "reading": "Lectures",
     "readingBody": "Articles del blog de Scento.",
     "noArticles": "Ara no hi ha articles",
-    "noArticlesBody": "No s'ha pogut connectar amb el blog. Torna-ho a provar més tard."
+    "noArticlesBody": "No s'ha pogut connectar amb el blog. Torna-ho a provar més tard.",
+    "popular": "Populars",
+    "popularBody": "Les colònies més conegudes del catàleg."
   },
   "settings": {
     "title": "Ajustos",
@@ -267,12 +273,10 @@
     "south": "Sud",
     "cap": "Límit per al que penses comprar (€)",
     "capHint": "Deixa-ho buit per no tenir límit",
-    "data": "Fonts de dades",
     "dataBody": "Catàleg de les botigues de les marques, Viquipèdia, Wikidata, la base de dades gratuïta de Scento i una llista feta a mà. Articles de Scento. Els preus són aproximats.",
-    "collection": "La teva col·lecció",
     "collectionBody": "Es desa en aquest dispositiu i al teu servidor, així que tots els teus dispositius mostren la mateixa.",
     "collectionPending": "Es desa en aquest dispositiu. Ara no es pot connectar amb el teu servidor; els últims canvis s'enviaran quan es pugui.",
-    "server": "Servidor",
+    "server": "Servidor: {{address}}",
     "version": "Versió {{v}}",
     "detail": "Quant detall",
     "detailBody": "Expert afegeix les notes, puntuacions sobre 5, la intensitat, el perfumista i els buits de la teva col·lecció."

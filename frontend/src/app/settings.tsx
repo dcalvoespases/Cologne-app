@@ -1,69 +1,68 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { Button, Chip, NumberField, Page, Section, T, contentStyle } from '@/components/ui';
+import { Chip, IconButton, NumberField, Page, T, contentStyle } from '@/components/ui';
 import { LANGUAGES } from '@/i18n';
 import { API } from '@/lib/api';
 import { useStore } from '@/lib/store';
 import { SEASONS, space } from '@/lib/theme';
+
+function Group({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: space.s }}>
+      <T bold accessibilityRole="header">{title}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>
+      {help ? <T v="small" tone="muted">{help}</T> : null}
+    </View>
+  );
+}
 
 export default function Settings() {
   const { t } = useTranslation();
   const { settings, setSettings, synced } = useStore();
   return (
     <Page enter>
-      <ScrollView contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}>
-        <View style={{ alignSelf: 'flex-start', marginTop: space.s, marginLeft: -space.s }}>
-          <Button kind="quiet" label={`← ${t('common.back')}`} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <ScrollView contentContainerStyle={[contentStyle, { paddingTop: space.xs, paddingBottom: space.xxxl, gap: space.xl }]}>
+        <View style={{ gap: space.s }}>
+          <View style={{ marginLeft: -10 }}>
+            <IconButton icon="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          </View>
+          <T v="title" accessibilityRole="header">{t('settings.title')}</T>
         </View>
-        <T v="title" accessibilityRole="header" style={{ marginTop: space.l }}>{t('settings.title')}</T>
 
-        <Section title={t('settings.language')}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            <Chip label={t('settings.followPhone')} on={settings.language === null} onPress={() => setSettings({ language: null })} />
-            {LANGUAGES.map((l) => <Chip key={l.code} label={l.name} on={settings.language === l.code} onPress={() => setSettings({ language: l.code })} />)}
-          </View>
-        </Section>
+        <Group title={t('settings.language')}>
+          <Chip label={t('settings.followPhone')} on={settings.language === null} onPress={() => setSettings({ language: null })} />
+          {LANGUAGES.map((l) => <Chip key={l.code} label={l.name} on={settings.language === l.code} onPress={() => setSettings({ language: l.code })} />)}
+        </Group>
 
-        <Section title={t('settings.detail')}>
-          <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Chip label={t('view.simple')} on={!settings.expert} onPress={() => setSettings({ expert: false })} />
-            <Chip label={t('view.expert')} on={settings.expert} onPress={() => setSettings({ expert: true })} />
-          </View>
-          <T v="small" tone="muted">{t('settings.detailBody')}</T>
-        </Section>
+        <Group title={t('settings.detail')} help={t('settings.detailBody')}>
+          <Chip label={t('view.simple')} on={!settings.expert} onPress={() => setSettings({ expert: false })} />
+          <Chip label={t('view.expert')} on={settings.expert} onPress={() => setSettings({ expert: true })} />
+        </Group>
 
-        <Section title={t('settings.color')}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            <Chip label={t('settings.auto')} on={settings.themeMode === 'auto'} onPress={() => setSettings({ themeMode: 'auto' })} />
-            {SEASONS.map((s) => <Chip key={s} label={t(`season.${s}`)} on={settings.themeMode === s} onPress={() => setSettings({ themeMode: s })} />)}
-          </View>
-        </Section>
+        <Group title={t('settings.color')}>
+          <Chip label={t('settings.auto')} on={settings.themeMode === 'auto'} onPress={() => setSettings({ themeMode: 'auto' })} />
+          {SEASONS.map((s) => <Chip key={s} label={t(`season.${s}`)} on={settings.themeMode === s} onPress={() => setSettings({ themeMode: s })} />)}
+        </Group>
 
-        <Section title={t('settings.hemisphere')}>
-          <View style={{ flexDirection: 'row', gap: space.s }}>
-            <Chip label={t('settings.north')} on={settings.hemisphere === 'north'} onPress={() => setSettings({ hemisphere: 'north' })} />
-            <Chip label={t('settings.south')} on={settings.hemisphere === 'south'} onPress={() => setSettings({ hemisphere: 'south' })} />
-          </View>
-        </Section>
+        <Group title={t('settings.hemisphere')}>
+          <Chip label={t('settings.north')} on={settings.hemisphere === 'north'} onPress={() => setSettings({ hemisphere: 'north' })} />
+          <Chip label={t('settings.south')} on={settings.hemisphere === 'south'} onPress={() => setSettings({ hemisphere: 'south' })} />
+        </Group>
 
-        <Section title={t('settings.cap')}>
+        <View style={{ gap: space.s }}>
+          <T bold accessibilityRole="header">{t('settings.cap')}</T>
           <NumberField label={t('settings.capHint')} value={settings.spendingCap ?? undefined} onChange={(v) => setSettings({ spendingCap: v ?? null })} />
-        </Section>
+        </View>
 
-        <Section title={t('settings.collection')}>
-          <T tone="muted">{t(synced === false ? 'settings.collectionPending' : 'settings.collectionBody')}</T>
-        </Section>
-
-        <Section title={t('settings.data')}>
-          <T tone="muted">{t('settings.dataBody')}</T>
-        </Section>
-
-        <Section title={t('settings.server')}>
-          <T v="small" tone="muted" selectable>{API || (typeof window !== 'undefined' ? window.location.origin : '')}</T>
+        <View style={{ gap: space.s, marginTop: space.s }}>
+          <T v="small" tone="muted">{t(synced === false ? 'settings.collectionPending' : 'settings.collectionBody')}</T>
+          <T v="small" tone="muted">{t('settings.dataBody')}</T>
+          <T v="small" tone="muted" selectable>{t('settings.server', { address: API || (typeof window !== 'undefined' ? window.location.origin : '') })}</T>
           <T v="small" tone="muted">{t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</T>
-        </Section>
+        </View>
       </ScrollView>
     </Page>
   );

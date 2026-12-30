@@ -49,7 +49,7 @@ export interface Facets { brands: { name: string; count: number }[]; accords: { 
 export interface IdentifyResult { text: string; words: string[]; confident: boolean; candidates: (Card & { score: number })[] }
 /** One cologne of the collection as it travels to the server; a null entry means it was removed. */
 export interface CollectionItem { id: string; at: number; entry: Entry | null }
-export interface News { releases: Card[]; trending: Card[]; articles: { title: string; summary: string; url: string }[] }
+export interface News { releases: Card[]; popular: Card[]; articles: { title: string; summary: string; url: string }[] }
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }
@@ -72,7 +72,7 @@ const qs = (o: Record<string, string | number | undefined>) =>
 
 /** Small square picture of a cologne; 404 when there is none. */
 export const pictureUrl = (id: string) => `${API}/api/colognes/${encodeURIComponent(id)}/image`;
-/** Cut right to the bottle, to stand on the shelf. */
+/** Cut right to the bottle, to stand on a line; 404 when the photo keeps its background. */
 export const standingUrl = (id: string) => `${pictureUrl(id)}?stand`;
 
 export const api = {

@@ -1,22 +1,25 @@
-import { router } from 'expo-router';
+import { Image } from 'expo-image';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Shelf, Wall, partNow } from '@/components/shelf';
-import { Button, CologneCard, CologneRow, Notice, Page, Section, Segmented, Stat, T, TextLink, contentStyle } from '@/components/ui';
+import { FlatBottle } from '@/components/icons';
+import { Button, CologneRow, go, CologneTile, Notice, Section, Segmented, T, TextLink, contentStyle, usePress, useWidth } from '@/components/ui';
 import { money, smells } from '@/i18n';
-import { api } from '@/lib/api';
-import { useStore, useTheme } from '@/lib/store';
+import { api, pictureUrl, standingUrl, type Card } from '@/lib/api';
+import { useStore, useTheme, type Entry } from '@/lib/store';
 import { SEASONS, radius, space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
-import { wearOrder } from '@/lib/wear';
+
+const wide = { ...contentStyle, maxWidth: 960 };
 
 export default function Collection() {
   const { t } = useTranslation();
-  const { season } = useTheme();
+  const { c, season } = useTheme();
   const insets = useSafeAreaInsets();
-  const width = Math.min(useWindowDimensions().width, 960) - 2 * space.m;
+  const { width, onLayout } = useWidth();
   const { entries, ids, settings } = useStore();
   const [tab, setTab] = useState<'owned' | 'saved'>('owned');
   const owned = ids('owned');
@@ -25,56 +28,42 @@ export default function Collection() {
 
   const list = Object.values(entries).filter((e) => (e.status === 'owned') === (tab === 'owned')).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
   const planned = list.filter((e) => e.status === 'wishlist');
-  const part = partNow();
-  const shown = tab === 'owned' ? list : [];
-  const columns = Math.max(3, Math.min(6, Math.floor(width / 150)));
-  const rows = Array.from({ length: Math.max(1, Math.ceil(shown.length / columns)) }, (_, i) => shown.slice(i * columns, (i + 1) * columns));
-  const lit = wearOrder(shown, data?.wear?.[part], season)[0];
-  const label = (id: string) => (entries[id]?.wornCount ? t('cologne.woreCount', { count: entries[id].wornCount }) : undefined);
-  const gap = data?.gaps.seasons.find((g) => !g.owned.length && g.suggestion);
+  // The season now first, so the gap named is the one that matters today.
+  const gap = data && [season, ...SEASONS].map((s) => data.gaps.seasons.find((g) => g.season === s)!).find((g) => !g.owned.length && g.suggestion);
+  const worn = (e: Entry) => (e.wornCount ? t('cologne.woreCount', { count: e.wornCount }) : undefined);
 
   return (
-    <Page top={false}>
-      <ScrollView contentContainerStyle={{ paddingBottom: space.xxxl }}>
-        <Wall part={part} style={{ paddingTop: insets.top + space.l }}>
-          <View style={[contentStyle, { marginBottom: tab === 'owned' ? 0 : space.l }]}>
-            <T v="title" accessibilityRole="header">{t('collection.title')}</T>
-            <View style={{ marginTop: space.m }}>
-          <Segmented
-            ink
-            value={tab}
-            onChange={setTab}
-            options={[
-              { key: 'owned', label: `${t('collection.owned')} ${owned.length}` },
-              { key: 'saved', label: `${t('collection.saved')} ${saved.length}` },
-            ]}
-          />
-            </View>
-          </View>
-          {tab === 'owned' ? rows.map((row, i) => (
-            <Shelf key={i} items={row.map((e) => e.snapshot)} columns={columns} width={width} part={part} lit={lit} ghosts={i === rows.length - 1 && row.length < columns} labels={list.length > 0} detail={label} onPress={(id) => router.push(`/cologne/${id}`)} />
-          )) : null}
-        </Wall>
-        <View style={contentStyle}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + space.l, paddingBottom: space.xxxl }}>
+      <View style={[wide, { gap: space.s, marginBottom: space.l }]} onLayout={onLayout}>
+        <T v="title" accessibilityRole="header">{t('collection.title')}</T>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { key: 'owned', label: `${t('collection.owned')} ${owned.length}` },
+            { key: 'saved', label: `${t('collection.saved')} ${saved.length}` },
+          ]}
+        />
+      </View>
 
-        {list.length === 0 ? (
+      {list.length === 0 ? (
+        <View style={wide}>
           <Notice
             title={t(tab === 'owned' ? 'collection.emptyOwned' : 'collection.emptySaved')}
             body={t(tab === 'owned' ? 'collection.emptyOwnedBody' : 'collection.emptySavedBody')}
             action={tab === 'owned' ? <Button label={t('home.identify')} onPress={() => router.push('/identify')} /> : <Button kind="secondary" label={t('tabs.browse')} onPress={() => router.push('/browse')} />}
           />
-        ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m, marginTop: tab === 'saved' && list.length ? space.xl : 0 }}>
-          {tab === 'saved' && list.map((e) => (
-            <CologneCard
-              key={e.id}
-              tile
-              item={e.snapshot}
-              detail={e.status === 'wishlist' ? t('collection.planned') : undefined}
-            />
-          ))}
         </View>
+      ) : tab === 'owned' ? (
+        // Content width minus the page margins, so the rows line up with the title.
+        <Shelf items={list} width={width - 2 * space.l} detail={worn} />
+      ) : (
+        <View style={[wide, { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xl }]}>
+          {width ? list.map((e) => <CologneTile key={e.id} item={e.snapshot} width={tileWidth(width - 2 * space.l)} detail={e.status === 'wishlist' ? t('collection.planned') : e.snapshot.brand} />) : null}
+        </View>
+      )}
 
+      <View style={wide}>
         {tab === 'saved' && planned.length ? <Budget total={planned.reduce((s, e) => s + (e.wishPrice ?? e.snapshot.price ?? 0), 0)} /> : null}
         {tab === 'saved' && data?.dupes.length ? (
           <Section title={t('collection.cheaper')}>
@@ -92,8 +81,8 @@ export default function Collection() {
             ) : null}
             {!settings.expert && gap?.suggestion ? (
               <View>
-                <T>{t('collection.gap', { when: t(`season.in.${gap.season}`) })}</T>
-                <TextLink label={t('collection.try', { name: gap.suggestion.name })} href={`/cologne/${gap.suggestion.id}`} />
+                <T>{t('collection.gap', { season: t(`season.the.${gap.season}`) })}</T>
+                <TextLink label={t('collection.try', { name: gap.suggestion.name })} href={`/cologne/${gap.suggestion.id}` as Href} />
               </View>
             ) : null}
           </Section>
@@ -104,24 +93,93 @@ export default function Collection() {
             <View style={{ flexDirection: 'row', gap: space.m }}>
               {SEASONS.map((s) => {
                 const n = data.gaps.seasons.find((x) => x.season === s)!.owned.length;
-                return <Stat key={s} value={String(n)} label={t(`season.${s}`)} faded={!n} />;
+                return (
+                  <View key={s} style={{ flex: 1 }} accessible accessibilityLabel={`${t(`season.${s}`)}: ${n}`}>
+                    <T v="title" tone={n ? 'ink' : 'muted'} style={{ fontVariant: ['tabular-nums'] }}>{n}</T>
+                    <T v="small" tone="muted" numberOfLines={1}>{t(`season.${s}`)}</T>
+                  </View>
+                );
               })}
             </View>
-            <View style={{ gap: space.xs, marginTop: space.m }}>
+            <View>
               {data.gaps.occasions.map((g) => (
                 <View key={g.occasion} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.l, minHeight: 44 }}>
                   <T tone={g.owned.length ? 'ink' : 'muted'}>{t(`occasion.${g.occasion}`)}</T>
                   {g.owned.length ? <T v="small" tone="muted">{t('collection.covered')}</T>
-                    : g.suggestion ? <TextLink label={g.suggestion.name} href={`/cologne/${g.suggestion.id}`} /> : null}
+                    : g.suggestion ? <TextLink label={g.suggestion.name} href={`/cologne/${g.suggestion.id}` as Href} /> : null}
                 </View>
               ))}
             </View>
           </Section>
         ) : null}
-        </View>
-      </ScrollView>
-    </Page>
+      </View>
+    </ScrollView>
   );
+}
+
+/** Two columns on a phone, as many 160 px ones as fit on wider screens, up to six. */
+const tileWidth = (w: number) => {
+  const n = w < 568 ? 2 : Math.max(2, Math.min(6, Math.floor((w + space.m) / (160 + space.m))));
+  return (w - (n - 1) * space.m) / n;
+};
+
+/** The bottles I own standing in rows on one thin line, names under it. White, edge to edge on a phone. */
+function Shelf({ items, width, detail }: { items: Entry[]; width: number; detail: (e: Entry) => string | undefined }) {
+  const { c } = useTheme();
+  // Three across on a 390 px phone, two on the smallest, up to six on a big screen.
+  const columns = Math.max(2, Math.min(6, Math.floor(width / 112)));
+  const slot = width / columns;
+  const rows = Array.from({ length: Math.ceil(items.length / columns) }, (_, i) => items.slice(i * columns, (i + 1) * columns));
+  return (
+    <View style={{ backgroundColor: c.surface, paddingVertical: space.xl }}>
+      <View style={[wide, { gap: space.xl }]}>
+        {width > 0 ? rows.map((row, i) => (
+          <View key={i} style={{ flexDirection: 'row' }}>
+            {row.map((e) => <Place key={e.id} item={e.snapshot} width={slot} detail={detail(e)} />)}
+            {/* The line runs on under the empty places of the last row. */}
+            {row.length < columns ? <View style={{ width: slot * (columns - row.length), height: Math.round(slot * 1.25), borderBottomWidth: 1, borderColor: c.control }} /> : null}
+          </View>
+        )) : null}
+      </View>
+    </View>
+  );
+}
+
+/** One bottle and its name: one touch target. */
+function Place({ item, width, detail }: { item: Card; width: number; detail?: string }) {
+  const { c } = useTheme();
+  const press = usePress();
+  const h = Math.round(width * 1.25);
+  return (
+      <Pressable accessibilityRole="link" accessibilityLabel={[item.name, item.brand, detail].filter(Boolean).join(', ')} onPress={go(`/cologne/${item.id}` as Href)} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
+        style={(s) => [{ width, borderRadius: radius.s }]}>
+        <View style={{ height: h, borderBottomWidth: 1, borderColor: c.control, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <Animated.View style={[{ width: width - space.l, height: h - space.s, justifyContent: 'flex-end', alignItems: 'center' }, press.style]}>
+            <Standing item={item} width={width - space.l} height={h - space.s} />
+          </Animated.View>
+        </View>
+        <View style={{ paddingTop: space.s, paddingHorizontal: space.xs }}>
+          <T v="small" bold numberOfLines={2} style={{ textAlign: 'center' }}>{item.name}</T>
+          {detail ? <T v="small" tone="muted" numberOfLines={1} style={{ textAlign: 'center' }}>{detail}</T> : null}
+        </View>
+      </Pressable>
+  );
+}
+
+/**
+ * The bottle cut to its base, standing on the line. A photo that keeps its background is shown as it is, square, its bottom on the line.
+ * Only without any photo, a flat drawn bottle.
+ */
+function Standing({ item, width, height }: { item: Card; width: number; height: number }) {
+  const [step, setStep] = useState<'stand' | 'photo' | 'none'>(item.picture === false ? 'none' : 'stand');
+  if (step === 'stand') {
+    return <Image source={{ uri: standingUrl(item.id) }} onError={() => setStep('photo')} contentFit="contain" contentPosition="bottom" accessible={false} style={{ width, height }} />;
+  }
+  if (step === 'photo') {
+    const side = Math.min(width, height);
+    return <Image source={{ uri: pictureUrl(item.id) }} onError={() => setStep('none')} contentFit="contain" accessible={false} style={{ width: side, height: side, borderRadius: radius.s }} />;
+  }
+  return <FlatBottle id={item.id} accords={item.accords} height={height * 0.6} />;
 }
 
 /** What the planned bottles add up to, against the limit from Settings. */
@@ -134,10 +192,10 @@ function Budget({ total }: { total: number }) {
       {cap ? (
         <>
           <T>{t('collection.spendingOf', { total: money(total), cap: money(cap) })}</T>
-          <View style={{ height: 6, backgroundColor: c.line, borderRadius: radius.s, overflow: 'hidden' }} accessibilityElementsHidden>
-            <View style={{ width: `${Math.min(100, (total / cap) * 100)}%`, height: '100%', backgroundColor: total > cap ? c.ink : c.accent }} />
+          <View style={{ height: 6, backgroundColor: c.line, borderRadius: 3, overflow: 'hidden' }} accessibilityElementsHidden>
+            <View style={{ width: `${Math.min(100, (total / cap) * 100)}%`, height: '100%', backgroundColor: total > cap ? c.ink : c.accentText }} />
           </View>
-          <T v="small" tone={total > cap ? 'accent' : 'muted'}>
+          <T v="small" tone={total > cap ? 'ink' : 'muted'} bold={total > cap}>
             {total > cap ? t('collection.spendingOver', { amount: money(total - cap) }) : t('collection.spendingLeft', { amount: money(cap - total) })}
           </T>
         </>

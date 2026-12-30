@@ -1,18 +1,20 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { Easing, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { Drydown } from '@/components/drydown';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ErrorNotice } from '@/components/states';
-import { Button, CologneRow, Loading, Notice, NumberField, Page, Picture, Section, Segmented, T, TextLink, contentStyle } from '@/components/ui';
+import { Block, Button, CologneRow, Field, IconButton, LinkRow, Notice, NumberField, Page, Picture, Section, Segmented, T, TextLink, contentStyle, useLater } from '@/components/ui';
 import { money, shortDate, smells } from '@/i18n';
 import { api, type Cologne } from '@/lib/api';
 import { useStore, useTheme, type Status } from '@/lib/store';
-import { FAMILIES, ease, familyOf, fonts, radius, space, type } from '@/lib/theme';
+import { fonts, radius, space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
+import { sameDay } from '@/lib/wear';
+
+/** The bottle's tile: 42 % of the screen's height, between 240 and 360 px. */
+const useTile = () => Math.round(Math.min(360, Math.max(240, useWindowDimensions().height * 0.42)));
 
 export default function CologneScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,29 +28,46 @@ export default function CologneScreen() {
     return () => clearTimeout(timer);
   }, [data, reload]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <Page enter>
-      <View style={[contentStyle, { paddingTop: space.s }]}>
-        <View style={{ alignSelf: 'flex-start', marginLeft: -space.s }}><Button kind="quiet" label={`← ${t('common.back')}`} onPress={back} /></View>
+      <View style={[contentStyle, { paddingTop: space.xs }]}>
+        <View style={{ marginLeft: -10 }}>
+          <IconButton icon="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        </View>
       </View>
-      {loading && !data ? <Loading /> : null}
-      {error === 'not_found' ? <View style={contentStyle}><Notice title={t('cologne.notFound')} /></View> : null}
+      {loading && !data ? <Placeholder /> : null}
+      {error === 'not_found' ? (
+        <View style={contentStyle}>
+          <Notice title={t('cologne.notFound')} body={t('cologne.notFoundBody')} action={<Button kind="secondary" label={t('tabs.browse')} onPress={() => router.replace('/browse')} />} />
+        </View>
+      ) : null}
       {error && error !== 'not_found' && !data ? <View style={contentStyle}><ErrorNotice code={error} onRetry={reload} /></View> : null}
       {data ? <Detail c={data} /> : null}
     </Page>
   );
 }
 
+/** The page's shape while it loads: tile and three lines, still, after 200 ms. */
+function Placeholder() {
+  const tile = useTile();
+  const late = useLater();
+  if (!late) return null;
+  return (
+    <View style={[contentStyle, { gap: space.s, marginTop: space.s }]}>
+      <Block w="100%" h={tile} r={radius.m} />
+      <View style={{ height: space.l }} />
+      <Block w="30%" h={16} />
+      <Block w="70%" h={30} />
+      <Block w="85%" h={16} />
+    </View>
+  );
+}
+
 function Detail({ c: col }: { c: Cologne }) {
   const { t } = useTranslation();
-  const { c } = useTheme();
   const { entries, setStatus, update, settings, setSettings } = useStore();
+  const tile = useTile();
   const entry = entries[col.id];
-  const scrollY = useSharedValue(0);
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
-  const [drydownY, setDrydownY] = useState(0);
 
   const toggle = (s: Status) => {
     const next = entry?.status === s ? null : s;
@@ -57,55 +76,59 @@ function Detail({ c: col }: { c: Cologne }) {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
   };
 
-  const family = familyOf(col.accords);
   const { expert } = settings;
   const saving = col.original?.price && col.price ? col.original.price - col.price : 0;
   const hasNotes = col.top.length + col.heart.length + col.base.length > 0;
+  const owned = entry?.status === 'owned';
   const kept = entry?.status === 'saved' || entry?.status === 'wishlist';
   const open = (url: string) => WebBrowser.openBrowserAsync(url);
-  const score = (n: number) => (expert ? ` · ${n}/5` : '');
+  const score = (n: number) => (expert ? ` (${n}/5)` : '');
   const shops = [...(col.officialUrl ? [{ name: t('cologne.official'), url: col.officialUrl }] : []), ...col.buy];
+  const notes = [
+    { label: t('cologne.top'), time: t('cologne.topTime'), list: col.top },
+    { label: t('cologne.heart'), time: t('cologne.heartTime'), list: col.heart },
+    { label: t('cologne.base'), time: t('cologne.baseTime'), list: col.base },
+  ].filter((n) => n.list.length);
 
   return (
-    <Animated.ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl * 2 }]}>
-      <View style={[styles.hero, { backgroundColor: family ? FAMILIES[family].color : c.accentSoft }]}>
-        <Picture item={col} size={236} onColor />
-        <Plank on={entry?.status === 'owned'} />
-      </View>
+    <ScrollView contentContainerStyle={[contentStyle, { paddingTop: space.xs, paddingBottom: space.xxxl * 2 }]}>
+      <Picture item={col} height={tile} />
 
-      <View style={{ marginTop: space.xl, gap: space.xs }}>
+      <View style={{ marginTop: space.l, gap: space.xs }}>
         <T tone="muted">{col.brand}</T>
         <T v="title" accessibilityRole="header">{col.name}</T>
-        {col.accords.length ? <T style={{ fontSize: 18, lineHeight: 26, marginTop: space.s }}>{t('cologne.smells', { smells: smells(col.accords, 4) })}</T> : null}
+        {col.accords.length ? <T>{t('cologne.smells', { smells: smells(col.accords, 4) })}</T> : null}
       </View>
 
       <View style={styles.actions}>
-        <Toggle on={entry?.status === 'owned'} label={t(entry?.status === 'owned' ? 'cologne.owned' : 'cologne.own')} onPress={() => toggle('owned')} />
-        <Toggle on={kept} label={t(kept ? 'cologne.saved' : 'cologne.save')} onPress={() => toggle(kept ? entry.status : 'saved')} />
+        <Button style={{ flexGrow: 1 }} kind={owned ? 'chosen' : 'primary'} label={t(owned ? 'cologne.owned' : 'cologne.own')}
+          a11yLabel={owned ? t('cologne.unown') : undefined} onPress={() => toggle('owned')} />
+        <Button kind={kept ? 'chosen' : 'secondary'} label={t(kept ? 'cologne.saved' : 'cologne.save')}
+          a11yLabel={kept ? t('cologne.unsave') : undefined} onPress={() => toggle(kept ? entry.status : 'saved')} />
       </View>
       {kept ? (
-        <View style={{ marginTop: space.s, gap: space.m }}>
+        <View style={{ marginTop: space.s, gap: space.s }}>
           <TextLink label={t(entry.status === 'wishlist' ? 'cologne.unplan' : 'cologne.plan')} onPress={() => toggle(entry.status === 'wishlist' ? 'saved' : 'wishlist')} />
           {entry.status === 'wishlist' ? <NumberField label={t('cologne.wishPrice')} value={entry.wishPrice ?? col.price ?? undefined} onChange={(v) => update(col.id, { wishPrice: v })} /> : null}
         </View>
       ) : null}
 
-      {entry?.status === 'owned' ? <MyBottle id={col.id} expert={expert} /> : null}
+      {owned ? <MyBottle id={col.id} expert={expert} /> : null}
 
       {col.original ? (
-        <View style={[styles.cloneBox, { backgroundColor: c.accentSoft }]}>
-          <TextLink label={t('cologne.cloneOf', { name: col.original.name, brand: col.original.brand })} href={`/cologne/${col.original.id}`} />
-          <T v="small">{[saving > 0 ? t('cologne.saves', { price: money(saving) }) : null, t('cologne.cloneNote')].filter(Boolean).join('. ')}</T>
-        </View>
+        <Section title={t('cologne.original')}>
+          <T tone="muted">{[saving > 0 ? t('cologne.saves', { price: money(saving) }) : null, t('cologne.cloneNote')].filter(Boolean).join('. ')}.</T>
+          <View><CologneRow item={col.original} /></View>
+        </Section>
       ) : null}
 
-      <View style={{ marginTop: space.xxl }}>
+      <View style={{ marginTop: space.xxl, gap: space.m }}>
         <Segmented
           value={expert ? 'expert' : 'simple'}
           onChange={(v) => setSettings({ expert: v === 'expert' })}
           options={[{ key: 'simple', label: t('view.simple') }, { key: 'expert', label: t('view.expert') }]}
         />
-        <View style={{ marginTop: space.m }}>
+        <View style={{ gap: space.m }}>
           {col.seasons.length ? <Fact label={t('cologne.wear')} value={col.seasons.slice(0, expert ? 4 : 2).map((s) => t(`season.${s}`)).join(', ')} /> : null}
           {col.time || col.occasions.length ? (
             <Fact label={t('cologne.goodFor')} value={[...(col.time ? [t(`time.${col.time}`)] : []), ...(expert || !col.time ? col.occasions.map((o) => t(`occasion.${o}`)) : [])].join(', ')} />
@@ -115,7 +138,7 @@ function Detail({ c: col }: { c: Cologne }) {
           {col.price ? <Fact label={t('cologne.price')} value={col.size ? t('cologne.approx', { price: money(col.price), size: col.size }) : t('cologne.approxAny', { price: money(col.price) })} /> : null}
           {expert ? (
             <>
-              {col.sizes.length ? <Fact label={t('cologne.sizes')} value={`${col.sizes.join(' · ')} ml`} /> : null}
+              {col.sizes.length ? <Fact label={t('cologne.sizes')} value={`${col.sizes.join(', ')} ml`} /> : null}
               {col.concentration ? <Fact label={t('cologne.concentration')} value={t(`concentration.${col.concentration}`, { defaultValue: col.concentration })} /> : null}
               {col.accords.length ? <Fact label={t('cologne.accords')} value={col.accords.join(', ')} /> : null}
               {col.perfumer ? <Fact label={t('cologne.perfumer')} value={col.perfumer} /> : null}
@@ -126,13 +149,17 @@ function Detail({ c: col }: { c: Cologne }) {
       </View>
 
       {expert && hasNotes ? (
-        <View onLayout={(e) => setDrydownY(e.nativeEvent.layout.y)}>
-          <Section title={t('cologne.drydown')}>
-            <T v="small" tone="muted">{t('cologne.drydownHelp')}</T>
-            <Drydown scrollY={scrollY} originY={drydownY} top={col.top} heart={col.heart} base={col.base} />
-            <T v="small" tone="muted" style={{ marginTop: space.l }}>{t({ scento: 'cologne.notesVerified', brand: 'cologne.notesBrand', curated: 'cologne.notesCurated' }[col.notesSource])}</T>
-          </Section>
-        </View>
+        <Section title={t('cologne.drydown')}>
+          <T tone="muted">{t('cologne.drydownHelp')}</T>
+          {notes.map((n) => (
+            <View key={n.label} accessible accessibilityLabel={`${n.label}, ${n.time}: ${n.list.join(', ')}`}>
+              <T bold>{n.label}</T>
+              <T v="small" tone="muted">{n.time}</T>
+              <T style={{ marginTop: space.xs }}>{n.list.join(', ')}</T>
+            </View>
+          ))}
+          <T v="small" tone="muted">{t({ scento: 'cologne.notesVerified', brand: 'cologne.notesBrand', curated: 'cologne.notesCurated' }[col.notesSource])}</T>
+        </Section>
       ) : null}
 
       {col.reputation || (expert && (col.description || (col.kind === 'clone' && !col.original))) ? (
@@ -143,23 +170,12 @@ function Detail({ c: col }: { c: Cologne }) {
         </Section>
       ) : null}
 
-      <Section title={t('cologne.buy')}>
-        <View>
-          {shops.map((b) => (
-            <Pressable key={b.url} accessibilityRole="link" accessibilityLabel={`${t('cologne.buy')}: ${b.name}`}
-              onPress={() => open(b.url)} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-              <T>{b.name}</T><T tone="accent">↗</T>
-            </Pressable>
-          ))}
-        </View>
-      </Section>
-
       {col.clones.length ? (
         <Section title={t('cologne.clones')}>
-          <T v="small" tone="muted">{t('cologne.clonesBody')}</T>
+          <T tone="muted">{t('cologne.clonesBody')}</T>
           <View>
             {col.clones.slice(0, expert ? undefined : 3).map((x) => (
-              <CologneRow key={x.id} item={x} detail={col.price && x.price && x.price < col.price ? t('cologne.cheaperBy', { price: money(col.price - x.price) }) : undefined} />
+              <CologneRow key={x.id} item={x} detail={col.price && x.price && x.price < col.price ? t('cologne.cheaperBy', { brand: x.brand, price: money(col.price - x.price) }) : undefined} />
             ))}
           </View>
         </Section>
@@ -175,56 +191,24 @@ function Detail({ c: col }: { c: Cologne }) {
         </Section>
       ) : null}
 
-      {expert && col.scentoUrl ? <View style={{ marginTop: space.xxl }}><TextLink label={t('cologne.openScento')} onPress={() => open(col.scentoUrl!)} /></View> : null}
-    </Animated.ScrollView>
+      {shops.length ? (
+        <Section title={t('cologne.buy')}>
+          <View>{shops.map((b) => <LinkRow key={b.url} external label={b.name} onPress={() => open(b.url)} />)}</View>
+        </Section>
+      ) : null}
+
+      {expert && col.scentoUrl ? <View style={{ marginTop: space.xl }}><LinkRow external label={t('cologne.openScento')} onPress={() => open(col.scentoUrl!)} /></View> : null}
+    </ScrollView>
   );
 }
 
-/** One plain fact per line: what it is on the left, the answer on the right. */
+/** What it is in a narrow column on the left, the answer beside it. */
 function Fact({ label, value }: { label: string; value: string }) {
-  const { c } = useTheme();
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.fact, { borderColor: c.line }]}>
-      <T tone="muted">{label}</T>
-      <T style={{ flex: 1, textAlign: 'right', fontFamily: fonts.bold }}>{value}</T>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', gap: space.m }}>
+      <T tone="muted" style={{ width: 120 }}>{label}</T>
+      <T style={{ flex: 1 }}>{value}</T>
     </View>
-  );
-}
-
-/** Toggle with a short settle when it turns on: the one state change people repeat often enough to feel. */
-function Toggle({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
-  const { c } = useTheme();
-  const reduce = useReducedMotion();
-  const scale = useSharedValue(1);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  return (
-    <Animated.View style={[{ flex: 1 }, style]}>
-      <Pressable
-        accessibilityRole="switch"
-        aria-checked={on}
-        accessibilityLabel={label}
-        onPress={() => {
-          if (!reduce && !on) scale.set(withSequence(withTiming(1.06, { duration: 110 }), withTiming(1, { duration: 160 })));
-          onPress();
-        }}
-        style={[styles.toggle, { backgroundColor: on ? c.ink : 'transparent', borderColor: on ? c.ink : c.line }]}>
-        <T style={{ color: on ? c.bg : c.ink, fontFamily: fonts.bold }} numberOfLines={1}>{label}</T>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-/** Owning a cologne slides a shelf under its bottle. */
-function Plank({ on }: { on: boolean }) {
-  const reduce = useReducedMotion();
-  const x = useSharedValue(on ? 0 : -1);
-  useEffect(() => { x.set(withTiming(on ? 0 : -1, { duration: reduce ? 0 : on ? 420 : 240, easing: Easing.bezier(...ease) })); }, [on, x, reduce]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: `${x.get() * 101}%` }] }));
-  return (
-    <Animated.View pointerEvents="none" style={[styles.plank, style]}>
-      <View style={{ height: 14, backgroundColor: 'rgba(255,255,255,0.45)' }} />
-      <View style={{ height: 12, backgroundColor: 'rgba(255,255,255,0.75)' }} />
-    </Animated.View>
   );
 }
 
@@ -233,45 +217,47 @@ function MyBottle({ id, expert }: { id: string; expert: boolean }) {
   const { c } = useTheme();
   const { entries, update } = useStore();
   const e = entries[id];
-  const today = new Date().toISOString().slice(0, 10);
-  const woreToday = e.lastWorn?.slice(0, 10) === today;
+  const woreToday = sameDay(e.lastWorn);
   return (
     <Section title={t('cologne.mine')}>
-      <View style={{ gap: space.s }}>
-        <T v="small" tone="muted">{t('cologne.rating')}</T>
+      {woreToday
+        ? <Button kind="chosen" label={t('cologne.woreToday')} />
+        : <Button kind="secondary" label={t('cologne.wore')} onPress={() => update(id, { wornCount: (e.wornCount ?? 0) + 1, lastWorn: new Date().toISOString() })} />}
+      <View accessibilityLiveRegion="polite">
+        <T v="small" tone="muted">{t('cologne.woreCount', { count: e.wornCount ?? 0 })}</T>
+        {e.lastWorn ? <T v="small" tone="muted">{t('cologne.lastWorn', { date: shortDate(e.lastWorn) })}</T> : null}
+        {expert || e.compliments ? <T v="small" tone="muted">{t('cologne.compliments', { count: e.compliments ?? 0 })}</T> : null}
+      </View>
+      <View style={{ gap: space.s, marginTop: space.s }}>
+        <T bold>{t('cologne.rating')}</T>
         <View style={{ flexDirection: 'row', gap: space.s }}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} accessibilityRole="button" accessibilityLabel={t('cologne.rate', { n })} accessibilityState={{ selected: e.rating === n }} aria-pressed={e.rating === n}
-              onPress={() => update(id, { rating: e.rating === n ? undefined : n })}
-              style={[styles.rate, { borderColor: (e.rating ?? 0) >= n ? c.accent : c.line, backgroundColor: (e.rating ?? 0) >= n ? c.accentSoft : 'transparent' }]}>
-              <T v="heading" tone={(e.rating ?? 0) >= n ? 'accent' : 'muted'}>{n}</T>
-            </Pressable>
-          ))}
+          {[1, 2, 3, 4, 5].map((n) => {
+            const on = (e.rating ?? 0) >= n;
+            return (
+              <Pressable key={n} accessibilityRole="button" accessibilityLabel={t('cologne.rate', { n })} accessibilityState={{ selected: e.rating === n }} aria-pressed={e.rating === n}
+                onPress={() => update(id, { rating: e.rating === n ? undefined : n })}
+                style={(s) => [styles.rate, { backgroundColor: on ? c.button : c.surface }, s.pressed && { opacity: 0.8 }]}>
+                <T bold style={{ color: on ? c.buttonInk : c.ink, fontFamily: fonts.bold }}>{n}</T>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', gap: space.m, flexWrap: 'wrap' }}>
-        <Button kind="secondary" label={t('cologne.wore')} disabled={woreToday}
-          onPress={() => update(id, { wornCount: (e.wornCount ?? 0) + 1, lastWorn: new Date().toISOString() })} />
-        {expert ? <Button kind="secondary" label={t('cologne.compliment')} onPress={() => update(id, { compliments: (e.compliments ?? 0) + 1 })} /> : null}
-      </View>
-      <T v="small" tone="muted" accessibilityLiveRegion="polite">
-        {[t('cologne.woreCount', { count: e.wornCount ?? 0 }), e.lastWorn ? t('cologne.lastWorn', { date: shortDate(e.lastWorn) }) : null, expert || e.compliments ? t('cologne.compliments', { count: e.compliments ?? 0 }) : null].filter(Boolean).join(' · ')}
-      </T>
+      {expert ? <Button kind="secondary" label={t('cologne.compliment')} onPress={() => update(id, { compliments: (e.compliments ?? 0) + 1 })} /> : null}
       {expert ? <View style={{ flexDirection: 'row', gap: space.m }}>
         <View style={{ flex: 1 }}><NumberField label={t('cologne.bottleSize')} value={e.bottleSize} onChange={(v) => update(id, { bottleSize: v })} /></View>
         <View style={{ flex: 1 }}><NumberField label={t('cologne.pricePaid')} value={e.pricePaid} onChange={(v) => update(id, { pricePaid: v })} /></View>
       </View> : null}
       {expert || e.note ? <View style={{ gap: space.xs }}>
         <T v="small" tone="muted">{t('cologne.note')}</T>
-        <TextInput
+        <Field
           multiline
           value={e.note ?? ''}
           onChangeText={(note) => update(id, { note })}
           placeholder={t('cologne.notePlaceholder')}
-          placeholderTextColor={c.muted}
           accessibilityLabel={t('cologne.note')}
           maxLength={2000}
-          style={[type.body, styles.input, { minHeight: 96, color: c.ink, borderColor: c.line, backgroundColor: c.surface, textAlignVertical: 'top' }]}
+          style={{ minHeight: 96, textAlignVertical: 'top' }}
         />
       </View> : null}
     </Section>
@@ -279,13 +265,6 @@ function MyBottle({ id, expert }: { id: string; expert: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: space.xl, borderRadius: radius.m, marginTop: space.s, overflow: 'hidden' },
-  plank: { position: 'absolute', left: 0, right: 0, bottom: space.xl - 14, zIndex: -1 },
-  fact: { flexDirection: 'row', gap: space.l, justifyContent: 'space-between', paddingVertical: space.m, borderBottomWidth: 1 },
-  cloneBox: { marginTop: space.xl, padding: space.l, borderRadius: radius.m, gap: space.xs },
-  actions: { flexDirection: 'row', gap: space.s, marginTop: space.xl },
-  toggle: { minHeight: 52, alignItems: 'center', paddingHorizontal: space.l, borderRadius: radius.s, borderWidth: 1, justifyContent: 'center' },
-  link: { minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rate: { width: 48, height: 48, borderRadius: radius.s, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: radius.s, paddingHorizontal: space.m, paddingVertical: space.s },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginTop: space.xl },
+  rate: { width: 48, height: 48, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center' },
 });
