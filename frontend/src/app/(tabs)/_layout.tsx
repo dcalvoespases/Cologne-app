@@ -21,7 +21,7 @@ const TABS: { name: string; href: '/' | '/browse' | '/identify' | '/collection' 
 ];
 
 /** Icon-only tab: outlined, or in ink with the season's fill when chosen. The name is for screen readers and the mouse tooltip. */
-function TabButton({ label, icon, isFocused, onPress, ...props }: Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'> & { label: string; icon: TabIconName }) {
+function TabButton({ label, icon, isFocused, onPress, ref, ...props }: Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'> & { label: string; icon: TabIconName }) {
   const { c } = useTheme();
   const press = usePress();
   return (
@@ -36,8 +36,12 @@ function TabButton({ label, icon, isFocused, onPress, ...props }: Omit<TabTrigge
       accessibilityRole="tab"
       accessibilityLabel={label}
       aria-selected={!!isFocused}
-      {...(Platform.OS === 'web' ? { title: label } : null)}
-      style={(s) => [styles.tab]}>
+      ref={(node) => {
+        // React Native Web drops a `title` prop, so the mouse tooltip is set on the element itself.
+        if (Platform.OS === 'web' && node) (node as unknown as HTMLElement).title = label;
+        if (typeof ref === 'function') ref(node); else if (ref) ref.current = node;
+      }}
+      style={styles.tab}>
       <Animated.View style={press.style}>
         <TabIcon name={icon} color={isFocused ? c.ink : c.muted} fill={isFocused ? c.accent : null} />
       </Animated.View>
@@ -93,18 +97,18 @@ export default function TabsLayout() {
   const renderFn: TabSlotProps['renderFn'] = (descriptor, options) =>
     defaultTabsSlotRender({ ...descriptor, render: () => <Scene focused={options.isFocused}>{descriptor.render()}</Scene> }, options);
 
+  // Triggers must be direct children of TabList, or expo-router never registers them and the tabs do nothing.
   return (
-    <Tabs style={{ flex: 1 }}>
+    <Tabs style={{ flex: 1, backgroundColor: c.bg }}>
       <TabSlot style={{ flex: 1 }} renderFn={renderFn} />
-      <TabList accessibilityRole="tablist" style={[styles.bar, { backgroundColor: c.bg, borderTopColor: c.line, paddingBottom: insets.bottom }]}>
-        <View style={styles.group} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
-          <Glide index={index} width={barWidth} />
-          {TABS.map((tab) => (
-            <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton label={t(tab.label)} icon={tab.icon} />
-            </TabTrigger>
-          ))}
-        </View>
+      <View style={[styles.rule, { backgroundColor: c.line }]} />
+      <TabList accessibilityRole="tablist" style={[styles.bar, { paddingBottom: insets.bottom }]} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
+        <Glide index={index} width={barWidth} />
+        {TABS.map((tab) => (
+          <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+            <TabButton label={t(tab.label)} icon={tab.icon} />
+          </TabTrigger>
+        ))}
       </TabList>
     </Tabs>
   );
@@ -112,8 +116,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   // From 900 px wide the five icons stay grouped in the middle instead of spreading over the screen.
-  bar: { borderTopWidth: 1, flexDirection: 'row', justifyContent: 'center' },
-  group: { flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center' },
+  rule: { height: 1 },
+  bar: { flexDirection: 'row', width: '100%', maxWidth: 480, alignSelf: 'center' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 56, borderRadius: 12 },
   // Just under the 26 px icon, centred in the 56 px tab.
   glide: { position: 'absolute', top: 28 + 13 + 4, left: 0, alignItems: 'center' },
