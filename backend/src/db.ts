@@ -170,6 +170,12 @@ function fromRow(r: Row): Cologne {
   };
 }
 
+// The hand-picked catalog lists the well-known colognes; that list, not what one person taps, is what "popular" means here.
+let fameRank: Map<string, number> | null = null;
+const fame = (c: Cologne) => (fameRank ??= new Map((JSON.parse(readFileSync(CATALOG_FILE, 'utf8')) as { id: string }[]).map((x, i) => [x.id, i]))).get(c.id) ?? Infinity;
+/** Best known first: the hand-picked list in its own order, then colognes people have an opinion on, then the newest. */
+export const byFame = (a: Cologne, b: Cologne) => fame(a) - fame(b) || +!!b.reputation - +!!a.reputation || (b.year ?? 0) - (a.year ?? 0);
+
 export interface ListFilters {
   q?: string;
   brand?: string;
@@ -287,7 +293,7 @@ export class Store {
         name: (a, b) => a.name.localeCompare(b.name),
         newest: (a, b) => (b.year ?? 0) - (a.year ?? 0),
         price: (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9),
-        popular: (a, b) => b.views + 3 * b.saves - (a.views + 3 * a.saves),
+        popular: byFame,
       };
       items = [...items].sort(by[f.sort ?? 'name'] ?? by.name);
     }

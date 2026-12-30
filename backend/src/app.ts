@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { OCCASIONS, SEASONS, type CollectionItem, type Cologne, type Season, type Store } from './db.ts';
+import { OCCASIONS, SEASONS, byFame, type CollectionItem, type Cologne, type Season, type Store } from './db.ts';
 import { currentSeason, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
 import { identifyPhoto, matchPhoto } from './identify.ts';
@@ -153,12 +153,12 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
   app.get('/api/news', async (c) => {
     const all = store.all();
     const releases = [...all].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 20);
-    const trending = [...all].sort((a, b) => b.views + 3 * b.saves - (a.views + 3 * a.saves) || (b.year ?? 0) - (a.year ?? 0)).slice(0, 20);
+    const popular = [...all].sort(byFame).slice(0, 20);
     const season = currentSeason();
     const [seasonal, launches] = await Promise.all([journal(store, `${season} fragrances`), journal(store, 'new releases')]);
     const seen = new Set<string>();
     const articles = [...seasonal, ...launches].filter((a) => !seen.has(a.url) && seen.add(a.url)).slice(0, 12);
-    return c.json({ releases: releases.map(card), trending: trending.map(card), articles });
+    return c.json({ releases: releases.map(card), popular: popular.map(card), articles });
   });
 
   app.post('/api/identify', bodyLimit({ maxSize: 8 * 1024 * 1024, onError: (c) => err(c, 413, 'image_too_large') }), async (c) => {

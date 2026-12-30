@@ -70,7 +70,8 @@ export function eveningFit(c: Cologne): number {
   return 0.5 + (main.filter((a) => AFTER_DARK.has(a)).length - main.filter((a) => DAYLIGHT.has(a)).length) / 6;
 }
 
-const isCoveredSeason = (c: Cologne, s: Season) => c.seasons.slice(0, 2).includes(s);
+/** Made for a season: one of its first two. Gaps, the pick to wear and the app all use this one rule, so they never disagree. */
+export const suits = (c: Pick<Cologne, 'seasons'>, s: Season) => c.seasons.slice(0, 2).includes(s);
 
 /** Head start for colognes people have an opinion on, over the thousands we only know the notes of. */
 const KNOWN = 0.12;
@@ -131,8 +132,8 @@ export function insights(store: Store, input: InsightsInput) {
       .reduce<{ c: Cologne; s: number } | null>((best, c) => { const x = score(c, s); return best && best.s >= x ? best : { c, s: x }; }, null)?.c ?? null;
 
   const seasons = SEASONS.map((s) => {
-    const have = owned.filter((c) => isCoveredSeason(c, s));
-    const pick = have.length ? null : bestFor((c) => isCoveredSeason(c, s), s);
+    const have = owned.filter((c) => suits(c, s));
+    const pick = have.length ? null : bestFor((c) => suits(c, s), s);
     return { season: s, owned: have.map((c) => c.id), suggestion: pick ? { id: pick.id, name: pick.name, brand: pick.brand, cheaperClone: cheapestClone(pick.id) } : null };
   });
   const occasions = OCCASIONS.map((o) => {
@@ -156,7 +157,7 @@ export function insights(store: Store, input: InsightsInput) {
 
   // What I own, the best one to wear first. Season and hour multiply, so one that suits both a bit beats one that suits only one of them.
   const wearFor = (fit: (c: Cologne) => number) =>
-    owned.map((c) => ({ id: c.id, s: (0.3 + seasonFit(c, season)) * (0.3 + fit(c)) })).sort((a, b) => b.s - a.s).map((x) => x.id);
+    owned.map((c) => ({ id: c.id, s: (0.3 + (suits(c, season) ? seasonFit(c, season) : 0)) * (0.3 + fit(c)) })).sort((a, b) => b.s - a.s).map((x) => x.id);
   const wear = { day: wearFor((c) => 1 - eveningFit(c)), evening: wearFor(eveningFit) };
 
   return { season, wear, recommendations, gaps: { seasons, occasions }, profile, dupes };

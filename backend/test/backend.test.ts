@@ -7,7 +7,7 @@ import { join } from 'node:path';
 process.env.SCENTO_ENABLED = 'false'; // tests never call the network
 const { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, Store } = await import('../src/db.ts');
 const { matchScore, normalize, tokens } = await import('../src/text.ts');
-const { currentSeason, insights, similar } = await import('../src/recommend.ts');
+const { currentSeason, eveningFit, insights, similar } = await import('../src/recommend.ts');
 const { matchPhoto } = await import('../src/identify.ts');
 const { createApp } = await import('../src/app.ts');
 const { squarePicture, standing } = await import('../src/pictures.ts');
@@ -91,6 +91,16 @@ test('insights: the owned one that suits the season and the hour comes first', (
   assert.equal(insights(store, { owned: [dark, light], saved: [], season: 'summer' }).wear.day[0], light);
   assert.deepEqual([...winter.day].sort(), [light, dark].sort());
   assert.deepEqual(insights(store, { owned: [], saved: [], season: 'winter' }).wear, { day: [], evening: [] });
+});
+
+test('insights: a season listed late counts neither as covered nor for the pick to wear', () => {
+  const owned = ['dior-sauvage-edp', 'chanel-allure-homme-sport'];
+  assert.ok(store.get(owned[0])!.seasons.indexOf('winter') >= 2, 'it lists winter, but late');
+  const r = insights(store, { owned, saved: [], season: 'winter' });
+  // Collection says nothing is made for winter, so the pick must not lean on winter either: only the hour decides.
+  assert.deepEqual(r.gaps.seasons.find((g) => g.season === 'winter')!.owned, []);
+  const byHour = [...owned].sort((a, b) => eveningFit(store.get(a)!) - eveningFit(store.get(b)!));
+  assert.deepEqual(r.wear.day, byHour);
 });
 
 test('identify: words on the bottle find the right cologne', () => {
@@ -202,6 +212,10 @@ test('api: health, list, detail, insights, events', async () => {
   assert.ok(ins.recommendations.length > 0);
   assert.equal((await app.request('/api/colognes/creed-aventus/events', { method: 'POST', body: '{"type":"hack"}' })).status, 400);
   assert.equal((await app.request('/api/colognes/creed-aventus/events', { method: 'POST', body: '{"type":"save"}' })).status, 200);
+  const news = await (await app.request('/api/news')).json();
+  const catalog = JSON.parse(readFileSync(CATALOG_FILE, 'utf8'));
+  assert.equal(news.popular[0].id, catalog[0].id, 'popular follows the hand-picked catalog, not taps');
+  assert.equal(news.trending, undefined);
   const s = await (await app.request('/api/search?q=aventus')).json();
   assert.equal(s.items[0].id, 'creed-aventus');
   assert.equal((await app.request('/api/nothing')).status, 404);
