@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Cologne</title>
     <meta name="description" content="Identify colognes from a photo, keep track of your collection and find cheaper clones." />
-    <meta name="theme-color" content="#EFF5FA" />
+    <meta name="theme-color" content="#F3F4F5" />
     <meta property="og:title" content="Cologne" />
     <meta property="og:description" content="Identify colognes from a photo, keep track of your collection and find cheaper clones." />
     <meta property="og:type" content="website" />
@@ -22,10 +22,14 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <style id="expo-reset">
       html, body { height: 100%; }
-      body { overflow: hidden; overflow-x: clip; background: #EFF5FA; }
+      /* No grey flash on tap, no text resizing on rotation, no bounce that shows the page behind. */
+      html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; color-scheme: light; }
+      body { overflow: hidden; overflow-x: clip; background: #F3F4F5; }
       #root { display: flex; height: 100%; flex: 1; }
+      /* Things you tap answer at once and never start a text selection; zoom stays allowed. */
+      [role="button"], [role="link"], [role="tab"], a, button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       /* One visible focus ring for everything you can reach with a keyboard */
-      [tabindex]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #0A1620 !important; outline-offset: 2px; border-radius: 6px; }
+      [tabindex]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #15181A !important; outline-offset: 2px; border-radius: 8px; }
       @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
     </style>
   </head>

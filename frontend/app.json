@@ -25,8 +25,7 @@
       "favicon": "./assets/images/favicon.png",
       "name": "Cologne",
       "shortName": "Cologne",
-      "themeColor": "#0288D1",
-      "backgroundColor": "#EFF5FA",
+      "backgroundColor": "#F3F4F5",
       "lang": "en",
       "description": "A personal cologne companion: identify bottles, track your collection, find cheaper clones."
     },
@@ -35,7 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#EFF5FA",
+          "backgroundColor": "#F3F4F5",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 152
         }
