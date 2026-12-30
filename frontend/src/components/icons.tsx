@@ -63,7 +63,7 @@ export function FamilyIcon({ name, size = 72 }: { name: Family; size?: number })
     ),
     floral: (
       <>
-        {[0, 72, 144, 216, 288].map((a) => <Ellipse key={a} cx={32} cy={17} rx={10} ry={13} fill="#FFF6FA" transform={`rotate(${a} 32 32)`} />)}
+        {[0, 72, 144, 216, 288].map((a) => <Ellipse key={a} cx={32} cy={17} rx={10} ry={13} fill="#F8A5C6" transform={`rotate(${a} 32 32)`} />)}
         <Circle cx={32} cy={32} r={7.5} fill="#FFC21F" />
       </>
     ),

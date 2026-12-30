@@ -74,6 +74,8 @@ const qs = (o: Record<string, string | number | undefined>) =>
 export const pictureUrl = (id: string) => `${API}/api/colognes/${encodeURIComponent(id)}/image`;
 /** Cut right to the bottle, to stand on a line; 404 when the photo keeps its background. */
 export const standingUrl = (id: string) => `${pictureUrl(id)}?stand`;
+/** Cut right to the bottle when it can be, otherwise the square picture: for big tiles, so bottles come out about the same height. */
+export const trimmedUrl = (id: string) => `${pictureUrl(id)}?trim`;
 
 export const api = {
   list: (f: Record<string, string | number | undefined>) => call<Page>(`/api/colognes?${qs(f)}`),

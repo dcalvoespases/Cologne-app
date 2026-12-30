@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, type GestureResponderEvent, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatBottle, Icon, type IconName } from '@/components/icons';
-import { pictureUrl, type Card } from '@/lib/api';
+import { pictureUrl, trimmedUrl, type Card } from '@/lib/api';
+import { parseMoney } from '@/lib/money';
 import { money } from '@/i18n';
 import { useTheme } from '@/lib/store';
 import { ease, fonts, radius, space, type, type Palette } from '@/lib/theme';
@@ -17,7 +19,8 @@ const web = Platform.OS === 'web';
 
 export function T({ v = 'body', tone = 'ink', bold, style, ...p }: TextProps & { v?: keyof typeof type; tone?: Tone; bold?: boolean }) {
   const { c } = useTheme();
-  return <Text {...p} style={[type[v], bold && { fontFamily: fonts.bold }, { color: tone === 'accent' ? c.accentText : c[tone] }, v === 'body' || v === 'small' ? styles.wrap : styles.balance, style]} />;
+  // One H1 per screen (its title); section titles are H2.
+  return <Text aria-level={p.accessibilityRole === 'header' ? (v === 'title' ? 1 : 2) : undefined} {...p} style={[type[v], bold && { fontFamily: fonts.bold }, { color: tone === 'accent' ? c.accentText : c[tone] }, v === 'body' || v === 'small' ? styles.wrap : styles.balance, style]} />;
 }
 
 // Keyboard focus rings come from one CSS rule in public/index.html, shown only for :focus-visible.
@@ -49,12 +52,17 @@ export function usePress() {
 export const rowPress = (c: Palette, pressed: boolean): ViewStyle =>
   pressed ? { backgroundColor: c.line } : ({ backgroundColor: 'transparent', ...(web ? { transitionProperty: 'background-color', transitionDuration: '160ms' } : null) } as ViewStyle);
 
-export const contentStyle: ViewStyle = { paddingHorizontal: space.l, width: '100%', maxWidth: 640, alignSelf: 'center' };
+/** One 960 px column on every screen, so the left edge and the title never move between tabs. */
+export const contentStyle: ViewStyle = { paddingHorizontal: space.l, width: '100%', maxWidth: 960, alignSelf: 'center' };
+/** On each screen's scrolling area: keeps room for a desktop scrollbar even when there is nothing to scroll, so the column never shifts between tabs. */
+export const pageScroll = (web ? { dataSet: { page: 'scroll' } } : {}) as object;
+/** Text-heavy screens keep a comfortable reading width inside that column, on the same left edge. */
+export const readable: ViewStyle = { width: '100%', maxWidth: 608 };
 
 /** Measures the width really available, not the window's, so a scrollbar or a side column never breaks a grid. */
 export function useWidth() {
   const [width, setWidth] = useState(0);
-  return { width, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setWidth(Math.round(e.nativeEvent.layout.width)) };
+  return { width, onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setWidth(Math.floor(e.nativeEvent.layout.width)) };
 }
 
 /** True after `ms`, so quick answers never flash a placeholder. */
@@ -104,6 +112,13 @@ export function Button({ label, onPress, kind = 'primary', disabled, busy, style
       <Animated.View style={[styles.button, look, kind === 'quiet' && styles.quiet, disabled && { opacity: 0.45 }, press.style]}>{content}</Animated.View>
     </Pressable>
   );
+}
+
+/** Undo appears where the finger just was, so for 500 ms it ignores taps: a quick double tap must not undo what it did. */
+export function UndoButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const { t } = useTranslation();
+  const [shown] = useState(() => Date.now());
+  return <Button kind="secondary" label={t('common.undo')} style={style} onPress={() => { if (Date.now() - shown >= 500) onPress(); }} />;
 }
 
 /** A 44 x 44 button with only an icon; `label` is what screen readers say. */
@@ -165,23 +180,47 @@ export function Segmented<K extends string>({ options, value, onChange }: { opti
  * The bottle's own photo on a white tile, the same way everywhere. Without a photo, a flat bottle in the color of its smell.
  * The tile has its final size before the photo arrives, so nothing below it moves.
  */
-export function Picture({ item, size = 56, height }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number; height?: number }) {
+export function Picture({ item, size = 56, height, trim }: { item: Pick<Card, 'id' | 'accords' | 'picture'>; size?: number; height?: number; trim?: boolean }) {
   const { c } = useTheme();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(() => missing.has(item.id));
+  const [square, setSquare] = useState(false);
   const h = height ?? size;
   const box: ViewStyle = height ? { width: '100%', height } : { width: size, height: size };
   return (
     <View style={[box, { borderRadius: h > 64 ? radius.m : radius.s, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
       {failed || item.picture === false
         ? <FlatBottle id={item.id} accords={item.accords} height={h * 0.6} />
-        : <Image source={{ uri: pictureUrl(item.id) }} onError={() => setFailed(true)} contentFit="contain" accessible={false} accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} />}
+        : <Image source={{ uri: trim ? trimmedUrl(item.id) : pictureUrl(item.id) }} onError={() => { missing.add(item.id); setFailed(true); }} contentFit="contain" accessible={false} accessibilityIgnoresInvertColors
+          // A photo with its own background comes back square and fills the tile; a bottle cut to its edges gets some air.
+          onLoad={(e) => trim && setSquare(e.source.width === e.source.height)}
+          style={trim && !square ? { width: '84%', height: '84%' } : StyleSheet.absoluteFill} />}
     </View>
   );
 }
+/** Pictures the server doesn't have, though an older saved entry says so: asked for once per visit, then drawn. */
+const missing = new Set<string>();
 
-// Pressables open pages themselves: expo-router's Link drops style functions, and with them press and focus feedback.
-export const go = (to: Href) => () => router.push(to);
-const href = (id: string) => `/cologne/${id}` as Href;
+/**
+ * What makes a Pressable a real link. On the web it is an <a href>, so Enter, middle-click and "open in new tab" work;
+ * a plain click opens the page inside the app, without reloading. `external` opens a website in a new tab, or in the in-app browser on a phone.
+ */
+export function linkProps(to: string, external?: boolean) {
+  return {
+    accessibilityRole: 'link' as const,
+    ...(web ? { href: to, ...(external ? { hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } : null) } : null),
+    onPress: (e?: GestureResponderEvent) => {
+      if (web) {
+        const m = e as unknown as MouseEvent | undefined;
+        // Modifier keys and other buttons are the browser's: new tab, new window, download.
+        if (external || (m && (m.metaKey || m.ctrlKey || m.shiftKey || m.altKey || (m.button ?? 0) !== 0))) return;
+        m?.preventDefault?.();
+      }
+      if (external) WebBrowser.openBrowserAsync(to);
+      else router.push(to as Href);
+    },
+  };
+}
+export const cologneHref = (id: string) => `/cologne/${encodeURIComponent(id)}`;
 
 /** A cologne in a list: small tile, name, one muted line, the price at the right. */
 export function CologneRow({ item, detail, right }: { item: Card; detail?: string; right?: ReactNode }) {
@@ -189,7 +228,7 @@ export function CologneRow({ item, detail, right }: { item: Card; detail?: strin
   const { c } = useTheme();
   const line = detail ?? (item.kind === 'clone' ? t('cologne.cloneBy', { brand: item.brand }) : item.brand);
   return (
-      <Pressable accessibilityRole="link" accessibilityLabel={`${item.name}, ${line}`} onPress={go(href(item.id))} style={(s) => [styles.row, rowPress(c, s.pressed)]}>
+      <Pressable {...linkProps(cologneHref(item.id))} accessibilityLabel={`${item.name}, ${line}`} style={(s) => [styles.row, rowPress(c, s.pressed)]}>
         <Picture item={item} />
         <View style={{ flex: 1 }}>
           <T bold numberOfLines={2}>{item.name}</T>
@@ -204,7 +243,7 @@ export function CologneRow({ item, detail, right }: { item: Card; detail?: strin
 export function CologneTile({ item, detail, width }: { item: Card; detail?: string; width: number }) {
   const press = usePress();
   return (
-      <Pressable accessibilityRole="link" accessibilityLabel={[item.name, detail].filter(Boolean).join(', ')} onPress={go(href(item.id))} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
+      <Pressable {...linkProps(cologneHref(item.id))} accessibilityLabel={[item.name, detail].filter(Boolean).join(', ')} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
         style={(s) => [{ width, borderRadius: radius.m }]}>
         <Animated.View style={[{ gap: space.s }, press.style]}>
           <Picture item={item} size={width} />
@@ -222,16 +261,18 @@ export function Section({ title, action, children, style }: { title: string; act
     <View style={[{ marginTop: space.xxl, gap: space.m }, style]}>
       <View style={styles.sectionHead}>
         <T v="heading" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</T>
-        {action}
+        {/* Its 44 px touch area must not make the title row taller. */}
+        {action ? <View style={{ marginVertical: -10 }}>{action}</View> : null}
       </View>
       {children}
     </View>
   );
 }
 
-export function TextLink({ label, href: to, onPress }: { label: string; href?: Href; onPress?: () => void }) {
+/** Quiet text that opens a page (`href`) or does something (`onPress`, then it is a button). */
+export function TextLink({ label, href: to, onPress }: { label: string; href?: string; onPress?: () => void }) {
   const inner = (
-    <Pressable accessibilityRole="link" onPress={to ? go(to) : onPress} hitSlop={4} style={(s) => [styles.textLink, s.pressed && { opacity: 0.7 }]}>
+    <Pressable {...(to ? linkProps(to) : { accessibilityRole: 'button' as const, onPress })} hitSlop={4} style={(s) => [styles.textLink, s.pressed && { opacity: 0.7 }]}>
       <T v="small" tone="accent" bold>{label}</T>
     </Pressable>
   );
@@ -239,10 +280,10 @@ export function TextLink({ label, href: to, onPress }: { label: string; href?: H
 }
 
 /** A row that opens something: a page in the app or, with `external`, a website. */
-export function LinkRow({ label, detail, onPress, external }: { label: string; detail?: string; onPress: () => void; external?: boolean }) {
+export function LinkRow({ label, detail, href: to, external }: { label: string; detail?: string; href: string; external?: boolean }) {
   const { c } = useTheme();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={[label, detail].filter(Boolean).join(', ')} onPress={onPress} style={(s) => [styles.linkRow, rowPress(c, s.pressed)]}>
+    <Pressable {...linkProps(to, external)} accessibilityLabel={[label, detail].filter(Boolean).join(', ')} style={(s) => [styles.linkRow, rowPress(c, s.pressed)]}>
       <View style={{ flex: 1 }}>
         <T bold numberOfLines={2}>{label}</T>
         {detail ? <T v="small" tone="muted" numberOfLines={2}>{detail}</T> : null}
@@ -287,7 +328,7 @@ export function Notice({ title, body, action }: { title: string; body?: string; 
 }
 
 /** A text box: white, with a border that can be seen, 16 px text so phones don't zoom. */
-export function Field({ style, ...p }: TextInputProps) {
+export function Field({ style, ...p }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const { c } = useTheme();
   return <TextInput placeholderTextColor={c.muted} {...p} style={[type.body, styles.input, { color: c.ink, borderColor: c.control, backgroundColor: c.surface }, style]} />;
 }
@@ -303,10 +344,9 @@ export function NumberField({ label, value, onChange }: { label: string; value?:
         inputMode="decimal"
         accessibilityLabel={label}
         onChangeText={(s) => {
-          const clean = s.replace(/[^0-9.,]/g, '').slice(0, 8);
+          const clean = s.replace(/[^0-9.,]/g, '').slice(0, 12);
           setText(clean);
-          const n = Number.parseFloat(clean.replace(',', '.'));
-          onChange(Number.isFinite(n) && n >= 0 ? n : undefined);
+          onChange(parseMoney(clean));
         }}
         style={styles.tabular}
       />
@@ -322,12 +362,12 @@ const styles = StyleSheet.create({
   quiet: { paddingHorizontal: space.s, minHeight: 44 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m },
   badge: { position: 'absolute', top: 0, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  chip: { minHeight: 40, paddingHorizontal: space.m, borderRadius: 20, borderWidth: 1, alignItems: 'center', flexDirection: 'row', gap: space.xs },
+  chip: { minHeight: 44, paddingHorizontal: space.m, borderRadius: 20, borderWidth: 1, alignItems: 'center', flexDirection: 'row', gap: space.xs },
   segmented: { flexDirection: 'row', gap: space.xl },
   segment: { minHeight: 44, justifyContent: 'flex-end', borderRadius: radius.s },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingHorizontal: space.s, marginHorizontal: -space.s, minHeight: 72, borderRadius: radius.m },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingHorizontal: space.s, marginHorizontal: -space.s, minHeight: 56, borderRadius: radius.m },
-  sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.l },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.l },
   textLink: { minHeight: 44, justifyContent: 'center', borderRadius: radius.s },
   tabular: { fontVariant: ['tabular-nums'] },
 });

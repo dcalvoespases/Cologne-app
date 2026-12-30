@@ -140,7 +140,9 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
 
   app.get('/api/colognes/:id/image', async (c) => {
     const col = store.get(c.req.param('id'));
-    const img = col && (await (c.req.query('stand') === undefined ? picture : standingPicture)(col, dataDir));
+    // ?stand: cut right to the bottle, or nothing. ?trim: cut right to the bottle when it can be, else the square picture, so big tiles never ask twice.
+    const q = c.req.query();
+    const img = col && ('stand' in q ? await standingPicture(col, dataDir) : 'trim' in q ? (await standingPicture(col, dataDir)) ?? (await picture(col, dataDir)) : await picture(col, dataDir));
     if (!img) return err(c, 404, 'not_found');
     return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400' });
   });
@@ -177,7 +179,8 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
 
   app.get('/api/news', async (c) => {
     const all = store.all();
-    const releases = [...all].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 20);
+    // Within the same year, the ones with a photo first, so the list doesn't open on a row of drawn bottles.
+    const releases = [...all].sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || Number(!!b.imageUrl) - Number(!!a.imageUrl)).slice(0, 20);
     const popular = [...all].sort(byFame).slice(0, 20);
     const season = currentSeason();
     const [seasonal, launches] = await Promise.all([journal(store, `${season} fragrances`), journal(store, 'new releases')]);
