@@ -10,7 +10,7 @@
 <body>
 {{legalbar}}
 <main>
-<div class="top"><h1>Privacy policy</h1><p class="lead">Last updated: 28 December 2026. This policy applies to the Cologne app, in the browser or installed on a phone or computer, to its server and to this website.</p></div>
+<div class="top"><h1>Privacy policy</h1><p class="lead">Last updated: 30 December 2026. This policy applies to the Cologne app, in the browser or installed on a phone or computer, to its server and to this website.</p></div>
 <div class="doc">
 <section class="cols"><h2>Summary</h2><div>
   <p>The app has no accounts, no ads and no analytics. Your collection is kept on your devices and on the server you use, nowhere else. Photos are used to recognize the bottle and are not kept. Your data is not sold, and nothing is used to follow you.</p>
@@ -33,7 +33,7 @@
     <li><strong>What you search for</strong>, to find it in the catalog.</li>
     <li><strong>Your collection</strong>, with ratings, notes and prices, when you open the app, change something or come back to it. The server saves it, as explained above. It is not sent anywhere else.</li>
     <li><strong>Which colognes are in your lists</strong>, only their catalog codes, to calculate your suggestions.</li>
-    <li><strong>That a cologne was opened or saved</strong>. The server adds one to a counter for that cologne, without noting who did it.</li>
+    <li><strong>That a cologne was opened or saved</strong>. The server adds one to a counter for that cologne, without noting who did it. The app doesn't use these counters to rank anything.</li>
   </ul>
   <p>To answer, the server receives the network address (IP) of your phone, as any server does. The app's server does not write it down. If it is reached through a hosting or network service, that service may keep its own records.</p>
 </div></section>
@@ -47,14 +47,16 @@
 <section class="cols"><h2>Other services</h2><div>
   <ul>
     <li><strong>Scento</strong>, a perfume database. When you search for three letters or more, or open a cologne, the server may ask Scento for it. Scento receives the words searched or the name of the cologne, and the address of the server, not of your phone. The answers, with the words searched, are kept on the server so it doesn't ask twice. They are not linked to anyone. See <a href="https://www.scento.com">scento.com</a>.</li>
-    <li><strong>Brand shops and Open Beauty Facts</strong>. The server fetches the pictures of the bottles from them. Your phone gets them from the server.</li>
+    <li><strong>Brand shops and Open Beauty Facts</strong>. The server fetches the pictures of the bottles from them and keeps a small copy of each: when a bottle is shown for the first time, and in the background after the first start, to learn what the bottles look like. It only asks the websites the catalog takes its pictures from. Your phone gets the pictures from the server. These requests carry the name of a picture, nothing about you.</li>
+    <li><strong>Hugging Face</strong>. The first time the server starts, it downloads the free models that read labels and compare bottles, once, from <a href="https://huggingface.co">huggingface.co</a>, and keeps them. Only the files are asked for: no photo and nothing from your collection goes with it. The models then run on the server itself.</li>
+    <li><strong>Brand shops and the European Central Bank</strong>, only when whoever runs the server refreshes the catalog on purpose. The server reads the public product lists of the shops and the bank's daily exchange rates, to turn prices into euros.</li>
     <li><strong>Tailscale</strong>, if the server is reached through it. It connects your devices with encryption and can't read what they send each other. To give the app a secure address, the name of the server is listed in the public record of web certificates. See <a href="https://tailscale.com/privacy-policy">its policy</a>.</li>
     <li><strong>Links you open</strong>. Shops ({{stores}}), official websites and articles open in the browser. A shop link carries the name of the cologne, nothing about you. From there, that website's own policy applies. The app earns nothing from these links.</li>
     <li><strong>Expo Go</strong>. For development, the app can also be opened inside Expo Go, which has <a href="https://expo.dev/privacy">its own policy</a>.</li>
   </ul>
 </div></section>
 <section class="cols"><h2>Keeping it safe</h2><div>
-  <p>The server has no password, so whoever can reach it can see the collection. As it is set up, only its own computer can open it, and Tailscale opens it to your own devices, with encryption. It is not made for the open internet. The development version can be reached by anybody on the same home network, without encryption, so use that one only on a network you trust.</p>
+  <p>The server has no password, so whoever can reach it can see the collection. As it is set up, only its own computer can open it, and Tailscale opens it to your own devices, with encryption. It answers only when it is opened by an address, a name of the home network or Tailscale, or a name its owner adds, and it turns away other websites that try to use it. It is not made for the open internet. The development version can be reached by anybody on the same home network, without encryption, so use that one only on a network you trust.</p>
 </div></section>
 <section class="cols"><h2>Deleting your data</h2><div>
   <ul>
