@@ -25,6 +25,8 @@ i18n.use(initReactI18next).init({
 export function setLanguage(code: string | null) {
   const target = code ?? (LANGUAGES.some((l) => l.code === device) ? device : 'en');
   if (i18n.language !== target) i18n.changeLanguage(target);
+  // So screen readers on the web speak with the right voice.
+  if (typeof document !== 'undefined') document.documentElement.lang = target;
 }
 
 export const money = (n: number, lang = i18n.language) =>
@@ -33,6 +35,15 @@ export const money = (n: number, lang = i18n.language) =>
 /** What a cologne smells of in everyday words: "warm spicy" reads "cinnamon and cloves". */
 export const smells = (accords: string[], max = 3) =>
   accords.slice(0, max).map((a) => i18n.t(`accord.${a.toLowerCase()}`, { defaultValue: a.toLowerCase() })).join(', ');
+
+/**
+ * A sentence about what it smells of. Languages that change "de" before a vowel (Catalan "d'encens") say so
+ * in the `…Vowel` version of the text; in the others both versions are the same.
+ */
+export const smellsLike = (accords: string[], max = 3, key = 'cologne.smells') => {
+  const s = smells(accords, max);
+  return s ? i18n.t(/^[aeiouhàáèéíïòóúü]/i.test(s) ? `${key}Vowel` : key, { smells: s }) : '';
+};
 
 export const shortDate = (iso: string, lang = i18n.language) =>
   new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));

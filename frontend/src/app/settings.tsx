@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { Chip, IconButton, NumberField, Page, T, contentStyle } from '@/components/ui';
+import { Chip, IconButton, NumberField, Page, T, contentStyle, pageScroll, readable } from '@/components/ui';
 import { LANGUAGES } from '@/i18n';
 import { API } from '@/lib/api';
 import { useStore } from '@/lib/store';
@@ -24,7 +24,8 @@ export default function Settings() {
   const { settings, setSettings, synced } = useStore();
   return (
     <Page enter>
-      <ScrollView contentContainerStyle={[contentStyle, { paddingTop: space.xs, paddingBottom: space.xxxl, gap: space.xl }]}>
+      <ScrollView {...pageScroll} contentContainerStyle={[contentStyle, { paddingTop: space.xs, paddingBottom: space.xxxl }]}>
+        <View style={[readable, { gap: space.xl }]}>
         <View style={{ gap: space.s }}>
           <View style={{ marginLeft: -10 }}>
             <IconButton icon="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -62,6 +63,7 @@ export default function Settings() {
           <T v="small" tone="muted">{t('settings.dataBody')}</T>
           <T v="small" tone="muted" selectable>{t('settings.server', { address: API || (typeof window !== 'undefined' ? window.location.origin : '') })}</T>
           <T v="small" tone="muted">{t('settings.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</T>
+        </View>
         </View>
       </ScrollView>
     </Page>

@@ -17,7 +17,9 @@
     "errorBody": "El servidor ha respondido con un error. Vuelve a intentarlo en un momento.",
     "undo": "Deshacer",
     "clear": "Borrar",
-    "loading": "Cargando"
+    "loading": "Cargando",
+    "busyTitle": "El servidor está ocupado",
+    "busyBody": "Ahora mismo está leyendo otras fotos. Vuelve a intentarlo en un momento."
   },
   "season": {
     "winter": "Invierno",
@@ -47,7 +49,7 @@
     "work": "Trabajo",
     "casual": "Diario",
     "date": "Cita",
-    "night_out": "Noche",
+    "night_out": "Salir de noche",
     "formal": "Formal",
     "sport": "Deporte"
   },
@@ -82,7 +84,8 @@
     "more": "Más de las tuyas",
     "all": "Ver las {{count}}",
     "empty": "¿Cuál tienes?",
-    "emptyBody": "Haz una foto a un frasco que tengas. Cuando tengas dos o más, aquí verás cuál llevar hoy."
+    "emptyBody": "Haz una foto a un frasco que tengas. Cuando tengas dos o más, aquí verás cuál llevar hoy.",
+    "again": "Ayer llevaste {{name}}. Esta también va bien para {{season}}."
   },
   "browse": {
     "title": "Explorar",
@@ -145,7 +148,9 @@
     "nothingBody": "Puede que aún no esté en el catálogo. Prueba una foto más cercana y con más luz, o busca por nombre.",
     "noTextTitle": "No se reconoce el frasco",
     "searchInstead": "Buscar por nombre",
-    "cameraDenied": "El acceso a la cámara está desactivado. Actívalo en los ajustes del móvil o elige una foto."
+    "cameraDenied": "El acceso a la cámara está desactivado. Actívalo en los ajustes del móvil o elige una foto.",
+    "notImageTitle": "Ese archivo no es una foto",
+    "notImageBody": "Elige una foto del frasco, por ejemplo un JPG o PNG."
   },
   "cologne": {
     "saves": "Cuesta {{price}} menos",
@@ -181,7 +186,7 @@
     "similar": "También te pueden gustar",
     "shares": "Comparte {{notes}}",
     "mine": "Mi frasco",
-    "rating": "Mi nota",
+    "rating": "Mi valoración",
     "rate": "Puntuar {{n}} de 5",
     "wore": "La llevo hoy",
     "woreCount_one": "Usada {{count}} vez",
@@ -226,7 +231,12 @@
     "unown": "En mi colección. Toca para quitarla",
     "unsave": "Guardada. Toca para quitarla",
     "woreToday": "Llevada hoy",
-    "notFoundBody": "Puede que se haya quitado. Explora para encontrar otra."
+    "notFoundBody": "Puede que se haya quitado. Explora para encontrar otra.",
+    "remove": "Quitar",
+    "removedOwned": "Quitada de tu colección",
+    "removedSaved": "Quitada de guardadas",
+    "alsoWear": "También en",
+    "smellsVowel": "Huele a {{smells}}"
   },
   "collection": {
     "title": "Mi estante",
@@ -245,12 +255,13 @@
     "spendingOf": "{{total}} de {{cap}}",
     "spendingOver": "{{amount}} por encima del límite",
     "spendingLeft": "Quedan {{amount}}",
-    "spendingNoCap": "Total {{total}}. Pon un límite mensual en Ajustes.",
+    "spendingNoCap": "Total {{total}}. Pon un límite en Ajustes.",
     "planned": "Pienso comprarla",
     "cheaper": "Versiones más baratas de lo que guardaste",
     "cheaperOf": "Huele parecido a {{name}}",
     "gap": "Nada de lo que tienes es para {{season}} todavía.",
-    "try": "Prueba {{name}}"
+    "try": "Prueba {{name}}",
+    "profileBodyVowel": "Te van los olores a {{smells}}."
   },
   "news": {
     "title": "Novedades",
@@ -352,5 +363,10 @@
     "Parfum": "Parfum, muy intensa",
     "Elixir": "Elixir, muy intensa",
     "Extrait": "Extrait, la más intensa"
+  },
+  "notFound": {
+    "title": "Esta página no existe",
+    "body": "Puede que la dirección esté mal o ya no sirva.",
+    "home": "Ir a Hoy"
   }
 }

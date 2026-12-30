@@ -17,7 +17,9 @@
     "errorBody": "El servidor ha respost amb un error. Torna-ho a provar d'aquí a una estona.",
     "undo": "Desfés",
     "clear": "Esborra",
-    "loading": "Carregant"
+    "loading": "Carregant",
+    "busyTitle": "El servidor està ocupat",
+    "busyBody": "Ara mateix està llegint altres fotos. Torna-ho a provar en un moment."
   },
   "season": {
     "winter": "Hivern",
@@ -47,7 +49,7 @@
     "work": "Feina",
     "casual": "Dia a dia",
     "date": "Cita",
-    "night_out": "Nit",
+    "night_out": "Sortir de nit",
     "formal": "Formal",
     "sport": "Esport"
   },
@@ -82,7 +84,8 @@
     "more": "Més de les teves",
     "all": "Mira-les totes ({{count}})",
     "empty": "Quina tens?",
-    "emptyBody": "Fes una foto a un flascó que tinguis. Quan en tinguis dos o més, aquí veuràs quin portar avui."
+    "emptyBody": "Fes una foto a un flascó que tinguis. Quan en tinguis dos o més, aquí veuràs quin portar avui.",
+    "again": "Ahir vas portar {{name}}. Aquesta també va bé per a {{season}}."
   },
   "browse": {
     "title": "Explora",
@@ -145,7 +148,9 @@
     "nothingBody": "Potser encara no és al catàleg. Prova una foto més propera i amb més llum, o cerca pel nom.",
     "noTextTitle": "No es reconeix el flascó",
     "searchInstead": "Cerca pel nom",
-    "cameraDenied": "L'accés a la càmera està desactivat. Activa'l als ajustos del mòbil o tria una foto."
+    "cameraDenied": "L'accés a la càmera està desactivat. Activa'l als ajustos del mòbil o tria una foto.",
+    "notImageTitle": "Aquest fitxer no és una foto",
+    "notImageBody": "Tria una foto de l'ampolla, per exemple un JPG o PNG."
   },
   "cologne": {
     "saves": "Costa {{price}} menys",
@@ -181,7 +186,7 @@
     "similar": "També et poden agradar",
     "shares": "Comparteix {{notes}}",
     "mine": "El meu flascó",
-    "rating": "La meva nota",
+    "rating": "La meva valoració",
     "rate": "Puntua {{n}} de 5",
     "wore": "La porto avui",
     "woreCount_one": "Portada {{count}} vegada",
@@ -226,7 +231,12 @@
     "unown": "A la meva col·lecció. Toca per treure-la",
     "unsave": "Desada. Toca per treure-la",
     "woreToday": "Portada avui",
-    "notFoundBody": "Potser s'ha tret. Explora per trobar-ne una altra."
+    "notFoundBody": "Potser s'ha tret. Explora per trobar-ne una altra.",
+    "remove": "Treu",
+    "removedOwned": "Treta de la teva col·lecció",
+    "removedSaved": "Treta de les desades",
+    "alsoWear": "També a",
+    "smellsVowel": "Fa olor d'{{smells}}"
   },
   "collection": {
     "title": "El meu prestatge",
@@ -245,12 +255,13 @@
     "spendingOf": "{{total}} de {{cap}}",
     "spendingOver": "{{amount}} per sobre del límit",
     "spendingLeft": "Queden {{amount}}",
-    "spendingNoCap": "Total {{total}}. Posa un límit mensual a Ajustos.",
+    "spendingNoCap": "Total {{total}}. Posa un límit a Ajustos.",
     "planned": "Penso comprar-la",
     "cheaper": "Versions més barates del que has desat",
     "cheaperOf": "Fa una olor semblant a {{name}}",
     "gap": "Encara no tens res fet per a {{season}}.",
-    "try": "Prova {{name}}"
+    "try": "Prova {{name}}",
+    "profileBodyVowel": "T'agraden les olors d'{{smells}}."
   },
   "news": {
     "title": "Novetats",
@@ -352,5 +363,10 @@
     "Parfum": "Parfum, molt intensa",
     "Elixir": "Elixir, molt intensa",
     "Extrait": "Extrait, la més intensa"
+  },
+  "notFound": {
+    "title": "Aquesta pàgina no existeix",
+    "body": "Potser l'adreça és incorrecta o ja no serveix.",
+    "home": "Ves a Avui"
   }
 }

@@ -1,9 +1,8 @@
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { ErrorNotice } from '@/components/states';
-import { CologneRow, LinkRow, Notice, Page, RowsLoading, Segmented, T, contentStyle } from '@/components/ui';
+import { CologneRow, LinkRow, Notice, Page, RowsLoading, Segmented, T, contentStyle, pageScroll, readable } from '@/components/ui';
 import { api } from '@/lib/api';
 import { space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
@@ -18,7 +17,8 @@ export default function News() {
 
   return (
     <Page>
-      <ScrollView contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl, gap: space.l }]}>
+      <ScrollView {...pageScroll} contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl }]}>
+        <View style={[readable, { gap: space.l }]}>
         <View style={{ gap: space.s }}>
           <T v="title" accessibilityRole="header">{t('news.title')}</T>
           <Segmented<Tab>
@@ -39,10 +39,11 @@ export default function News() {
           data.articles.length ? (
             <View style={{ gap: space.s }}>
               <T tone="muted">{t('news.readingBody')}</T>
-              <View>{data.articles.map((a) => <LinkRow key={a.url} external label={a.title} detail={a.summary} onPress={() => WebBrowser.openBrowserAsync(a.url)} />)}</View>
+              <View>{data.articles.map((a) => <LinkRow key={a.url} external label={a.title} detail={a.summary} href={a.url} />)}</View>
             </View>
           ) : <Notice title={t('news.noArticles')} body={t('news.noArticlesBody')} />
         ) : null}
+        </View>
       </ScrollView>
     </Page>
   );

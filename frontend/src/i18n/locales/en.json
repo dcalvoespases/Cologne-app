@@ -17,7 +17,9 @@
     "errorBody": "The server answered with an error. Try again in a moment.",
     "undo": "Undo",
     "clear": "Clear",
-    "loading": "Loading"
+    "loading": "Loading",
+    "busyTitle": "The server is busy",
+    "busyBody": "It is reading other photos right now. Try again in a moment."
   },
   "season": {
     "winter": "Winter",
@@ -82,7 +84,8 @@
     "more": "More of yours",
     "all": "See all {{count}}",
     "empty": "Which one do you have?",
-    "emptyBody": "Photograph a bottle you own. Once you have two or more, this tells you which one to wear today."
+    "emptyBody": "Photograph a bottle you own. Once you have two or more, this tells you which one to wear today.",
+    "again": "You wore {{name}} yesterday. This one suits {{season}} too."
   },
   "browse": {
     "title": "Browse",
@@ -145,7 +148,9 @@
     "nothingBody": "It may not be in the catalog yet. Try a closer photo with more light, or search by name.",
     "noTextTitle": "Couldn't recognize the bottle",
     "searchInstead": "Search by name instead",
-    "cameraDenied": "Camera access is off. Allow it in your phone's settings or choose a photo instead."
+    "cameraDenied": "Camera access is off. Allow it in your phone's settings or choose a photo instead.",
+    "notImageTitle": "That file isn't a photo",
+    "notImageBody": "Choose a photo of the bottle, like a JPG or PNG."
   },
   "cologne": {
     "saves": "Costs {{price}} less",
@@ -226,7 +231,12 @@
     "unown": "In my collection. Tap to remove it",
     "unsave": "Saved. Tap to remove it",
     "woreToday": "Worn today",
-    "notFoundBody": "It may have been removed. Browse to find another one."
+    "notFoundBody": "It may have been removed. Browse to find another one.",
+    "remove": "Remove",
+    "removedOwned": "Removed from your collection",
+    "removedSaved": "Removed from Saved",
+    "alsoWear": "Also fine in",
+    "smellsVowel": "Smells like {{smells}}"
   },
   "collection": {
     "title": "My shelf",
@@ -245,12 +255,13 @@
     "spendingOf": "{{total}} of {{cap}}",
     "spendingOver": "{{amount}} over your limit",
     "spendingLeft": "{{amount}} left",
-    "spendingNoCap": "Total {{total}}. Set a monthly limit in Settings.",
+    "spendingNoCap": "Total {{total}}. Set a limit in Settings.",
     "planned": "Plan to buy",
     "cheaper": "Cheaper versions of what you saved",
     "cheaperOf": "Smells close to {{name}}",
     "gap": "Nothing you own is made for {{season}} yet.",
-    "try": "Try {{name}}"
+    "try": "Try {{name}}",
+    "profileBodyVowel": "You go for {{smells}}."
   },
   "news": {
     "title": "News",
@@ -352,5 +363,10 @@
     "Parfum": "Parfum, very strong",
     "Elixir": "Elixir, very strong",
     "Extrait": "Extrait, the strongest"
+  },
+  "notFound": {
+    "title": "This page doesn't exist",
+    "body": "The address may be wrong or out of date.",
+    "home": "Go to Today"
   }
 }

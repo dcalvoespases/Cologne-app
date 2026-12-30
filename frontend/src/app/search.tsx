@@ -1,10 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { ErrorNotice } from '@/components/states';
-import { CologneRow, Field, IconButton, Notice, Page, RowsLoading, Section, T, contentStyle, rowPress } from '@/components/ui';
+import { CologneRow, Field, IconButton, Notice, Page, RowsLoading, Section, T, contentStyle, pageScroll, readable, rowPress } from '@/components/ui';
 import { ApiError, api, type Card } from '@/lib/api';
 import { useTheme } from '@/lib/store';
 import { radius, space } from '@/lib/theme';
@@ -24,6 +24,11 @@ export default function Search() {
   const [adding, setAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState(false);
 
+  const [nonce, setNonce] = useState(0);
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
+  // autoFocus alone loses the race with the page opening on the web, so the box is focused once the page is in view.
+  useFocusEffect(useCallback(() => { const timer = setTimeout(() => box.current?.focus(), 50); return () => clearTimeout(timer); }, []));
+
   useEffect(() => {
     if (!term) return;
     let live = true;
@@ -37,7 +42,7 @@ export default function Search() {
       api.searchRemote(term).then((r) => live && setRemote({ q: term, items: r.items })).catch(() => live && setRemote({ q: term, items: [] }));
     }, 600);
     return () => { live = false; clearTimeout(a); clearTimeout(b); };
-  }, [term]);
+  }, [term, nonce]);
 
   const add = async (m: Remote) => {
     setAdding(m.name); setAddError(false);
@@ -58,12 +63,14 @@ export default function Search() {
 
   return (
     <Page enter>
-      <View style={[contentStyle, styles.top]}>
+      <View style={contentStyle}>
+      <View style={[readable, styles.top]}>
         <View style={{ marginLeft: -10 }}>
           <IconButton icon="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         </View>
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <Field
+            ref={box}
             autoFocus
             value={q}
             onChangeText={setQ}
@@ -75,12 +82,14 @@ export default function Search() {
             style={{ paddingLeft: 40, paddingRight: 44 }}
           />
           <View pointerEvents="none" style={styles.lens}><Icon name="search" color={c.muted} size={20} /></View>
-          {q ? <View style={styles.clear}><IconButton icon="close" label={t('common.clear')} onPress={() => setQ('')} color={c.muted} /></View> : null}
+          {q ? <View style={styles.clear}><IconButton icon="close" label={t('common.clear')} onPress={() => { setQ(''); box.current?.focus(); }} color={c.muted} /></View> : null}
         </View>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl }]}>
+      </View>
+      <ScrollView {...pageScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl }]}>
+        <View style={readable}>
         {!term ? <T tone="muted">{t('search.hint')}</T> : null}
-        {error?.q === term && term ? <ErrorNotice code={error.code} /> : null}
+        {error?.q === term && term ? <ErrorNotice code={error.code} onRetry={() => { setError(null); setNonce((n) => n + 1); }} /> : null}
         {term && !local && !error ? <RowsLoading /> : null}
         {shown.length ? (
           <View accessibilityLabel={t('search.inCatalog')}>{shown.map((item) => <CologneRow key={item.id} item={item} />)}</View>
@@ -110,6 +119,7 @@ export default function Search() {
             </View>
           </Section>
         ) : null}
+        </View>
       </ScrollView>
     </Page>
   );

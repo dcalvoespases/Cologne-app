@@ -1,12 +1,11 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorNotice } from '@/components/states';
 import { FamilyIcon, Icon } from '@/components/icons';
-import { Button, Chip, CologneRow, Field, IconButton, Notice, Page, RowsLoading, T, contentStyle, rowPress } from '@/components/ui';
+import { Button, Chip, CologneRow, Field, IconButton, Notice, Page, RowsLoading, T, contentStyle, pageScroll, linkProps, rowPress } from '@/components/ui';
 import { money } from '@/i18n';
 import { ApiError, api, type Card, type Facets } from '@/lib/api';
 import { useTheme } from '@/lib/store';
@@ -27,6 +26,7 @@ export default function Browse() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
+  const wide = useWindowDimensions().width >= 900;
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
@@ -46,7 +46,8 @@ export default function Browse() {
     const { family, ...rest } = f;
     api.list({ ...rest, accord: family && FAMILIES[family].accords.join(), page, limit: 20 })
       .then((r) => live && setRes((prev) => ({ for: want, items: page === 1 ? r.items : [...prev.items, ...r.items], total: r.total, hasMore: r.hasMore, error: null })))
-      .catch((e) => live && setRes((prev) => ({ ...prev, for: want, error: e instanceof ApiError ? e.code : 'server' })));
+      // A failed new filter must not leave the old rows looking like its answer.
+      .catch((e) => live && setRes((prev) => ({ ...prev, ...(page === 1 ? { items: [], total: 0, hasMore: false } : null), for: want, error: e instanceof ApiError ? e.code : 'server' })));
     return () => { live = false; };
     // `want` covers filters, page and retries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,16 +69,16 @@ export default function Browse() {
   ] as const).filter((x): x is [typeof x[0], string] => !!x[1]);
   const active = !!f.family || chosen.length > 0;
   const filters = (f.family ? 1 : 0) + chosen.length;
+  const title = t(picker === 'brand' ? 'browse.pickBrand' : picker === 'note' ? 'browse.pickNote' : 'browse.filters');
 
   const header = (
-    <View style={{ paddingTop: space.l, gap: space.l }}>
+    <View style={{ paddingTop: space.l, paddingBottom: space.xs, gap: space.l }}>
       <T v="title" accessibilityRole="header">{t('browse.title')}</T>
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <Pressable
-          accessibilityRole="search"
+          {...linkProps('/search')}
           accessibilityLabel={t('search.label')}
-          onPress={() => router.push('/search')}
-          style={(s) => [styles.fakeInput, { borderColor: c.control, backgroundColor: c.surface }]}>
+          style={(s) => [styles.fakeInput, { borderColor: c.control, backgroundColor: s.pressed ? c.line : c.surface }]}>
           <Icon name="search" color={c.muted} size={20} />
           <T tone="muted" numberOfLines={1} style={{ flex: 1 }}>{t('browse.searchPlaceholder')}</T>
         </Pressable>
@@ -92,10 +93,11 @@ export default function Browse() {
       ) : (
         <View style={{ gap: space.m, marginTop: space.s }}>
           <T v="heading" accessibilityRole="header">{t('browse.smells')}</T>
-          <View style={{ backgroundColor: c.surface, borderRadius: radius.m, overflow: 'hidden' }}>
+          {/* No overflow clipping, so the keyboard focus ring of a row is never cut. */}
+          <View style={[{ backgroundColor: c.surface, borderRadius: radius.m }, wide && { flexDirection: 'row', flexWrap: 'wrap' }]}>
             {FAMILY_NAMES.map((n) => (
               <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${t(`family.${n}`)}, ${t(`family.like.${n}`)}`} onPress={() => set({ family: n })}
-                style={(s) => [styles.family, rowPress(c, s.pressed)]}>
+                style={(s) => [styles.family, wide && { width: '33.333%' }, rowPress(c, s.pressed)]}>
                 <FamilyIcon name={n} size={36} />
                 <View style={{ flex: 1 }}>
                   <T bold>{t(`family.${n}`)}</T>
@@ -109,7 +111,7 @@ export default function Browse() {
       )}
 
       <T v={active ? 'small' : 'heading'} tone={active ? 'muted' : 'ink'} accessibilityLiveRegion="polite" accessibilityRole={active ? undefined : 'header'} style={{ marginTop: active ? 0 : space.l }}>
-        {active ? t('browse.results', { count: total }) : sortLabel(f.sort)}
+        {active ? (error && !items.length ? '' : t('browse.results', { count: total })) : sortLabel(f.sort)}
       </T>
     </View>
   );
@@ -118,10 +120,14 @@ export default function Browse() {
   const stale = loading && page === 1 && items.length > 0;
   return (
     <Page>
-      <FlatList
+      <FlatList {...pageScroll}
         data={items}
         keyExtractor={(i) => i.id}
-        renderItem={({ item }) => <View style={stale && { opacity: 0.5 }}><CologneRow item={item} /></View>}
+        // From 900 px results come in two columns; a new key, because FlatList can't change its columns in place.
+        key={wide ? 'two' : 'one'}
+        numColumns={wide ? 2 : 1}
+        columnWrapperStyle={wide ? { gap: space.xl } : undefined}
+        renderItem={({ item }) => <View style={[wide && { flex: 1 / 2 }, stale && { opacity: 0.5 }]}><CologneRow item={item} /></View>}
         ListHeaderComponent={header}
         ListFooterComponent={loading && !stale ? <RowsLoading n={items.length ? 2 : 5} /> : error ? <ErrorNotice code={error} onRetry={() => setNonce((n) => n + 1)} /> : undefined}
         ListEmptyComponent={!loading && !error ? <Notice title={t('browse.noResults')} body={t('browse.noResultsBody')} /> : undefined}
@@ -129,19 +135,30 @@ export default function Browse() {
         onEndReachedThreshold={0.4}
         contentContainerStyle={[contentStyle, { paddingBottom: space.xxxl }]}
       />
-      <Modal visible={open} animationType={reduce ? 'none' : 'fade'} transparent onRequestClose={() => (picker ? setPicker(null) : close())}>
+      {/* React Native Web makes this the dialog; the label gives it a name. */}
+      <Modal {...({ 'aria-label': title } as object)} visible={open} animationType={reduce ? 'none' : 'fade'} transparent onRequestClose={() => (picker ? setPicker(null) : close())}>
         <View style={styles.dim}>
-        <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1 }} onPress={close} />
-        <View style={[styles.sheet, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space.l) }]}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T v="heading" accessibilityRole="header">{t(picker === 'brand' ? 'browse.pickBrand' : picker === 'note' ? 'browse.pickNote' : 'browse.filters')}</T>
-            <View style={{ marginRight: -10 }}><IconButton icon={picker ? 'back' : 'close'} label={t(picker ? 'common.back' : 'common.close')} onPress={() => (picker ? setPicker(null) : close())} /></View>
-          </View>
+        <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" focusable={false} style={{ flex: 1 }} onPress={close} />
+        {/* While picking a brand or note the sheet keeps its full height, so it doesn't shrink as you type. */}
+        <View style={[styles.sheet, picker && { height: '85%' }, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, space.l) }]}>
+          {picker ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+              <View style={{ marginLeft: -10 }}><IconButton icon="back" label={t('common.back')} onPress={() => setPicker(null)} /></View>
+              <T v="heading" accessibilityRole="header">{title}</T>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <T v="heading" accessibilityRole="header">{title}</T>
+              <View style={{ marginRight: -10 }}><IconButton icon="close" label={t('common.close')} onPress={close} /></View>
+            </View>
+          )}
           {picker ? (
             <>
               <Field value={find} onChangeText={setFind} autoCorrect={false} placeholder={t('browse.find')} accessibilityLabel={t('browse.find')} />
               <FlatList
                 data={options}
+                style={{ flex: 1 }}
+                ListEmptyComponent={facets ? <T tone="muted" style={{ paddingVertical: space.m }}>{t('search.nothing')}</T> : undefined}
                 keyboardShouldPersistTaps="handled"
                 keyExtractor={(x) => x.name}
                 renderItem={({ item }) => (
@@ -193,7 +210,7 @@ function Group({ title, help, children }: { title: string; help?: string; childr
 
 const styles = StyleSheet.create({
   fakeInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: radius.m, paddingHorizontal: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s },
-  family: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
+  family: { minHeight: 56, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
   // The only see-through color in the app: the dimming behind the filter sheet.
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { maxHeight: '85%', borderTopLeftRadius: radius.m, borderTopRightRadius: radius.m, padding: space.l, gap: space.m, width: '100%', maxWidth: 640, alignSelf: 'center' },
