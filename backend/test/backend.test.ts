@@ -224,8 +224,9 @@ test('api: health, list, detail, insights, events', async () => {
   const catalog = JSON.parse(readFileSync(CATALOG_FILE, 'utf8'));
   assert.equal(news.popular[0].id, catalog[0].id, 'popular follows the hand-picked catalog, not taps');
   assert.equal(news.trending, undefined);
-  const r = news.releases as { year: number; picture: boolean }[];
-  assert.ok(r.every((x, i) => i === 0 || r[i - 1].year > x.year || r[i - 1].picture || !x.picture), 'newest: those with a photo first within a year');
+  const r = news.releases as { date: string; picture: boolean }[];
+  assert.equal(r.length, 20);
+  assert.ok(r.every((x, i) => x.picture && (i === 0 || r[i - 1].date >= x.date)), 'newest first, all with a photo');
   const s = await (await app.request('/api/search?q=aventus')).json();
   assert.equal(s.items[0].id, 'creed-aventus');
   assert.equal((await app.request('/api/nothing')).status, 404);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanName, originalOf, perfumes, pyramid, type Product } from '../src/shops.ts';
+import { cleanName, newest, originalOf, perfumes, pyramid, type Product } from '../src/shops.ts';
 import { normalize } from '../src/text.ts';
 
 const product = (p: Partial<Product>): Product => ({ title: 'X', handle: 'x', images: [{ src: 'https://cdn.example.com/x.png' }], variants: [{ title: '100 ml', price: '100.00' }], ...p });
@@ -37,4 +37,17 @@ test('shops: "inspired by" finds the original only when house and name are both 
   const pool = [{ id: 'a', name: 'Aventus', brand: 'Creed' }, { id: 'b', name: 'Y', brand: 'Yves Saint Laurent' }];
   assert.equal(originalOf('Aventus by Creed', pool), 'a');
   assert.equal(originalOf('a sunny day', pool), null);
+});
+
+test('shops: a new size or a relisting is not a new perfume, and a shop being filled is not a launch', () => {
+  const [c] = perfumes({ host: 'shop.example.com', brand: 'Made Up House' }, [
+    product({ title: 'Night Garden Eau de Parfum 200ml', created_at: '2026-12-01T10:00:00+01:00' }),
+    product({ title: 'Night Garden Candle', created_at: '2019-03-04T10:00:00+01:00' }),
+  ], 1);
+  assert.equal(c.created, '2019-03-04');
+  const e = (id: string, brand: string, created: string, more = {}) => ({ id, name: id, brand, created, kind: 'original' as const, ...more });
+  assert.deepEqual(newest([
+    e('old', 'A', '2026-01-01'), e('new', 'A', '2026-12-01'), e('third', 'A', '2025-01-01'), e('copy', 'B', '2026-12-02', { kind: 'clone' }), e('hers', 'B', '2026-12-02', { gender: 'feminine' }),
+    ...['1', '2', '3', '4'].map((n) => e(n, 'C', '2026-12-03')),
+  ]), [{ id: 'new', date: '2026-12-01' }, { id: 'old', date: '2026-01-01' }]);
 });

@@ -49,7 +49,7 @@ export interface Facets { brands: { name: string; count: number }[]; accords: { 
 export interface IdentifyResult { text: string; words: string[]; confident: boolean; candidates: (Card & { score: number })[] }
 /** One cologne of the collection as it travels to the server; a null entry means it was removed. */
 export interface CollectionItem { id: string; at: number; entry: Entry | null }
-export interface News { releases: Card[]; popular: Card[]; articles: { title: string; summary: string; url: string }[] }
+export interface News { releases: (Card & { date?: string })[]; popular: Card[]; articles: { title: string; summary: string; url: string }[] }
 
 export class ApiError extends Error {
   constructor(public code: string) { super(code); }

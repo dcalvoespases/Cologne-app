@@ -266,6 +266,7 @@
   "news": {
     "title": "News",
     "releases": "Newest",
+    "releasesBody": "The latest arrivals in the brands' own shops.",
     "reading": "Reading",
     "readingBody": "Articles from the Scento journal.",
     "noArticles": "No articles right now",

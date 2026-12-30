@@ -2,7 +2,7 @@
 // Only shops that openly publish their product list, only facts (name, notes, size, price, links), never their texts.
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, type Cologne, type Season } from './db.ts';
+import { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, RELEASES_FILE, type Cologne, type Season } from './db.ts';
 import { normalize, slugify } from './text.ts';
 
 /**
@@ -11,7 +11,7 @@ import { normalize, slugify } from './text.ts';
  */
 export interface Shop { host: string; brand: string; only?: 'perfumes' | 'strict'; copies?: boolean }
 export interface Product {
-  title: string; handle: string; product_type?: string; tags?: string[]; body_html?: string | null;
+  title: string; handle: string; product_type?: string; tags?: string[]; body_html?: string | null; created_at?: string;
   variants?: { title: string; price: string }[]; images?: { src: string }[];
 }
 
@@ -152,11 +152,13 @@ const genderOf = (text: string) => {
   return /\b(unisex|gender ?(less|free|neutral)|mixte)\b/.test(text) || (m && w) ? 'unisex' : m ? 'masculine' : w ? 'feminine' : null;
 };
 
-type Entry = Partial<Cologne> & { inspiredBy?: string };
+type Entry = Partial<Cologne> & { inspiredBy?: string; created?: string };
 
 /** The perfumes among a shop's products; the same perfume in several sizes becomes one. `rate`: euros per unit of the shop's money. */
 export function perfumes(shop: Shop, products: Product[], rate: number): Entry[] {
   const found = new Map<string, Entry>();
+  // A new size or a relisting is not a new perfume: the oldest product with that name in its title gives the date.
+  const listed = products.filter((p) => p.created_at).map((p) => ({ title: ` ${normalize(p.title)} `, day: p.created_at!.slice(0, 10) })).sort((a, b) => a.day.localeCompare(b.day));
   for (const p of products) {
     const label = normalize(`${p.title} ${p.product_type ?? ''}`);
     const labelWithoutBrand = label.replace(normalize(shop.brand), ' ');
@@ -191,7 +193,7 @@ export function perfumes(shop: Shop, products: Product[], rate: number): Entry[]
       kind: shop.copies ? 'clone' : 'original', accords, top, heart, base, seasons: seasonsFor(accords),
       notesSource: top.length ? 'brand' : 'curated',
       price: main ? Math.round(main.price) : null, size: main?.ml || null, sizes: [...new Set(sizes)].sort((a, b) => a - b),
-      officialUrl: `https://${shop.host}/products/${p.handle}`, imageUrl: src.href, ...(inspired && { inspiredBy: inspired }),
+      officialUrl: `https://${shop.host}/products/${p.handle}`, imageUrl: src.href, ...(inspired && { inspiredBy: inspired }), created: listed.find((l) => l.title.includes(` ${normalize(name)} `))?.day ?? p.created_at?.slice(0, 10),
     });
   }
   return [...found.values()];
@@ -203,6 +205,20 @@ export function originalOf(inspired: string, pool: Partial<Cologne>[]): string |
   return pool
     .filter((c) => said.includes(` ${normalize(c.name!)} `) && (said.includes(` ${normalize(c.brand!)} `) || (normalize(c.name!).length >= 8 && said.trim().startsWith(normalize(c.name!)))))
     .sort((a, b) => b.name!.length - a.name!.length)[0]?.id ?? null;
+}
+
+/**
+ * The newest perfumes, at most two of each house. Several listed by one house on the same day are a shop being filled, not a launch,
+ * and copies, women's perfumes and damaged stock are not what the News page is for.
+ */
+export function newest(entries: Entry[], count = 40): { id: string; date: string }[] {
+  const sameDay = Object.groupBy(entries, (c) => `${c.brand} ${c.created}`);
+  const ofHouse = new Map<string, number>();
+  return entries
+    .filter((c) => c.created && c.kind === 'original' && c.gender !== 'feminine' && !/imparfait/i.test(c.name!) && sameDay[`${c.brand} ${c.created}`]!.length <= 3)
+    .sort((a, b) => b.created!.localeCompare(a.created!) || a.id!.localeCompare(b.id!))
+    .filter((c) => { const n = ofHouse.get(c.brand!) ?? 0; ofHouse.set(c.brand!, n + 1); return n < 2; })
+    .slice(0, count).map((c) => ({ id: c.id!, date: c.created! }));
 }
 
 const HEADERS = { 'user-agent': 'CologneApp/1.0 (personal, non-commercial)' };
@@ -271,6 +287,8 @@ if (import.meta.main) {
     if (id) Object.assign(c, { kind: 'clone', cloneOf: id });
     delete c.inspiredBy;
   }
+  writeFileSync(RELEASES_FILE, `[\n${newest(market).map((r) => JSON.stringify(r)).join(',\n')}\n]\n`);
+  for (const c of market) delete c.created;
   // One per line, so a refresh shows what changed.
   writeFileSync(MARKET_FILE, `[\n${market.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`);
   console.log(`${market.length} perfumes from ${new Set(market.map((c) => c.brand)).size} brands`);

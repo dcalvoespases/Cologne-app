@@ -266,6 +266,7 @@
   "news": {
     "title": "Novetats",
     "releases": "El més nou",
+    "releasesBody": "El més nou que ha arribat a les botigues de les marques.",
     "reading": "Lectures",
     "readingBody": "Articles del blog de Scento.",
     "noArticles": "Ara no hi ha articles",

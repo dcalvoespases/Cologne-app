@@ -266,6 +266,7 @@
   "news": {
     "title": "Novedades",
     "releases": "Lo último",
+    "releasesBody": "Lo último que ha llegado a las tiendas de las marcas.",
     "reading": "Lecturas",
     "readingBody": "Artículos del blog de Scento.",
     "noArticles": "Ahora no hay artículos",

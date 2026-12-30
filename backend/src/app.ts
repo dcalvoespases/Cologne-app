@@ -13,6 +13,7 @@ import { enrich, importRemote, journal, searchRemote } from './scento.ts';
 import { identifyPhoto, imageSize, matchPhoto } from './identify.ts';
 import { picture, standingPicture } from './pictures.ts';
 import { normalize } from './text.ts';
+import newReleases from '../catalog/releases.json' with { type: 'json' };
 import stores from '../catalog/stores.json' with { type: 'json' };
 
 export interface AppOptions { store: Store; dataDir: string; webDir?: string; identify?: (img: Uint8Array) => ReturnType<typeof identifyPhoto> }
@@ -179,14 +180,13 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
 
   app.get('/api/news', async (c) => {
     const all = store.all();
-    // Within the same year, the ones with a photo first, so the list doesn't open on a row of drawn bottles.
-    const releases = [...all].sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || Number(!!b.imageUrl) - Number(!!a.imageUrl)).slice(0, 20);
+    const releases = newReleases.flatMap(({ id, date }) => { const c = store.get(id); return c ? [{ ...card(c), date }] : []; }).slice(0, 20);
     const popular = [...all].sort(byFame).slice(0, 20);
     const season = currentSeason();
     const [seasonal, launches] = await Promise.all([journal(store, `${season} fragrances`), journal(store, 'new releases')]);
     const seen = new Set<string>();
     const articles = [...seasonal, ...launches].filter((a) => !seen.has(a.url) && seen.add(a.url)).slice(0, 12);
-    return c.json({ releases: releases.map(card), popular: popular.map(card), articles });
+    return c.json({ releases, popular: popular.map(card), articles });
   });
 
   // Reading a photo takes most of the computer for a few seconds: one at a time, and a few more may wait their turn.

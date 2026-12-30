@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { ErrorNotice } from '@/components/states';
 import { CologneRow, LinkRow, Notice, Page, RowsLoading, Segmented, T, contentStyle, pageScroll, readable } from '@/components/ui';
-import { api } from '@/lib/api';
+import { shortDate } from '@/i18n';
+import { api, type Card } from '@/lib/api';
 import { space } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
 
@@ -13,7 +14,7 @@ export default function News() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('releases');
   const { data, error, loading, reload } = useAsync(() => api.news(), 'news');
-  const list = tab === 'reading' ? null : data?.[tab];
+  const list: (Card & { date?: string })[] | null | undefined = tab === 'reading' ? null : data?.[tab];
 
   return (
     <Page>
@@ -33,8 +34,12 @@ export default function News() {
         </View>
         {loading && !data ? <RowsLoading n={6} /> : null}
         {error && !data ? <ErrorNotice code={error} onRetry={reload} /> : null}
-        {tab === 'popular' && data ? <T tone="muted">{t('news.popularBody')}</T> : null}
-        {list ? <View>{list.map((c) => <CologneRow key={c.id} item={c} detail={tab === 'releases' && c.year ? `${c.brand}, ${c.year}` : undefined} />)}</View> : null}
+        {list ? (
+          <View style={{ gap: space.s }}>
+            <T tone="muted">{t(`news.${tab === 'releases' ? 'releasesBody' : 'popularBody'}`)}</T>
+            <View>{list.map((c) => <CologneRow key={c.id} item={c} detail={c.date ? `${c.brand}, ${shortDate(c.date)}` : undefined} />)}</View>
+          </View>
+        ) : null}
         {data && tab === 'reading' ? (
           data.articles.length ? (
             <View style={{ gap: space.s }}>

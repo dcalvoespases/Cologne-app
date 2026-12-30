@@ -50,6 +50,9 @@ export const HOUSES_FILE = join(here, '..', 'catalog', 'houses.json');
 /** Everything found in the brands' own shops, written by shops.ts. */
 export const MARKET_FILE = join(here, '..', 'catalog', 'market.json');
 
+/** The newest perfumes in those shops and the day each first appeared there, also written by shops.ts. */
+export const RELEASES_FILE = join(here, '..', 'catalog', 'releases.json');
+
 /** How many remote answers the cache keeps. */
 export const REMOTE_ROWS = 3000;
 
