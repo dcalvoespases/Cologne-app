@@ -1,13 +1,13 @@
 # Cologne
 
-A personal cologne website you install on your phone like an app (Android, iPhone or computer). Photograph a bottle and it tells you which cologne it is, shows what it smells like in everyday words and when to wear it (with an Expert view for notes, scores and clones), stands the ones you own on a shelf where the light falls on the one to wear today or tonight, keeps it all on every device, recommends colognes for the current season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
+A personal cologne website you install on your phone like an app (Android, iPhone or computer). Photograph a bottle and it tells you which cologne it is, what it smells like in everyday words and when to wear it, with an Expert view for notes, scores and clones. It keeps the ones you own, picks the one to wear today or tonight, shows every bottle with its real photo, keeps the same collection on every device, recommends colognes for the season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
 
 ## Technologies
 
 - **App (frontend/):** TypeScript, React Native with Expo SDK 58 and Expo Router. The version in use is the web one, installable and able to open without a connection; the same code also builds native Android and iPhone apps. Translations with i18next (English, Spanish, Catalan). Animations with Reanimated.
 - **Server (backend/):** TypeScript run directly by Node 24, Hono for the API, SQLite (built into Node) for the catalog and your collection, PaddleOCR to read bottle labels and SigLIP to compare how bottles look, both free, open source and running on the server (through ONNX Runtime).
 - **Data:** 14,123 colognes from 517 houses, in three files in `backend/catalog`: `colognes.json` (93 well-known ones described by hand), `houses.json` (2,828 from the big houses, put together by hand and from [Wikipedia](https://en.wikipedia.org/wiki/List_of_perfumes) (CC BY-SA), [Wikidata](https://www.wikidata.org) (CC0) and the [Scento open dataset](https://www.scento.com) (CC BY 4.0, Scento Team)) and `market.json` (11,202 read from the brands' own online shops). More are added on demand from the free [Scento Perfume API](https://www.scento.com/developers/perfume-api). Pictures are not in this repository, only links to them: the server fetches a small copy of each. Some come from [Open Beauty Facts](https://world.openbeautyfacts.org) (CC BY-SA); the rest belong to their brands or shops.
-- **Presentation page (site/):** plain HTML, CSS and JavaScript, with GSAP ScrollTrigger (free) for its one scroll scene. The shelf in it is a 3D scene made for this project, drawn with a path tracer and saved as pictures.
+- **Presentation page (site/):** plain HTML, CSS and a little JavaScript, with no libraries. Its pictures are screenshots of the app with made-up data.
 - **Docker:** one image; the server also serves the website. **Tailscale** gives it a private, secure address.
 
 ## Run in development
@@ -57,16 +57,15 @@ npm run typecheck # type check
 npm run catalog   # read the brands' shops again: new colognes, prices and pictures (a few minutes)
 ```
 
-In `frontend/`: `npx tsc --noEmit` and `npx expo lint`.
+In `frontend/`: `npm test` (app logic tests), `npx tsc --noEmit` and `npx expo lint`.
 
-Settings live in environment variables, all optional. See [.env.example](.env.example): `PORT`, `DATA_DIR` (where the SQLite file goes), `SCENTO_ENABLED` (set `false` to use only the built-in catalog) and `EXPO_PUBLIC_API_URL` (only if the phone can't find the server).
+Settings live in environment variables, all optional. See [.env.example](.env.example): `PORT`, `DATA_DIR` (where the SQLite file goes), `SCENTO_ENABLED` (set `false` to use only the built-in catalog), `ALLOWED_HOSTS` (extra names the website may be opened at, comma separated; this computer, IP addresses, names without dots, `*.local` and `*.ts.net` always work), `APP_BIND` (only for `docker-compose.prod.yml`: `0.0.0.0` also opens it to your Wi-Fi) and `EXPO_PUBLIC_API_URL` (only if the phone can't find the server).
 
 ## Deployment
 
-**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors and latest changes read from the app. Texts are edited in `site/*.html`; `site/shots.mjs` retakes the phone pictures after a visible change. To see it before publishing, run these (the first one only once) and open http://localhost:8099:
+**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors and latest changes read from the app. Texts are edited in `site/*.html`; `site/shots.mjs` retakes the app pictures after a visible change. To see it before publishing, run these and open http://localhost:8099:
 
 ```bash
-npm ci --prefix site
 node site/build.mjs
 npx http-server site/dist -p 8099
 ```

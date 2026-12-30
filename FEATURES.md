@@ -4,19 +4,15 @@ What the app does today, screen by screen, and the decisions behind it. The numb
 
 ## The look
 
-One idea per screen: a big headline, one sentence, one main button, then flat color cards with one bottle each. The font is Familjen Grotesk in two weights. The bottom bar is five line icons (a sun on the horizon, a shelf, a viewfinder, a bottle, a page); the chosen one fills with the accent color.
+**The bottle, on white.** Every cologne is shown the same way everywhere: its shop's own photo, uncut, on a plain white tile with rounded corners, and its name underneath in ordinary text. The page itself is a calm light grey all year. There is no painted wall, no window light, no shadows and no colored cards. The font is Familjen Grotesk in two weights and four sizes. There is no dark mode yet.
 
-**The color of a card is its smell.** Every cologne belongs to one of six plain families, by its main accord: Fresh (turquoise), Floral (pink), Fruity (lilac), Sweet (yellow), Warm (orange) and Woody (green). After a few cards you can tell the smell before reading.
+**14. Seasonal color.** The accent follows the season by date: ice blue in winter (`#0288D1`), emerald in spring (`#2ECC71`), amber in summer (`#FFB300`) and burnt orange in autumn (`#E65100`). It only colors what you can press or have chosen: buttons, links, the chosen tab or segment, and states like "In my collection". Winter and autumn buttons use one step deeper (`#0277BD` and `#C74600`) so their labels can be white; spring and summer buttons have dark labels. Colored text uses a deeper shade of the same color, because amber or emerald letters on a light background can't be read (every text is at least 4.5:1). On Today, the top of the screen with the pick sits on a pale tint of the season. Settings lets you fix one season's color or switch the hemisphere.
 
-**Simple and Expert.** A switch on every cologne page (also in Settings) decides how much you see, and the app remembers it. It starts in **Simple**, which uses everyday words only: "Smells like black pepper, lemon and orange", "Lasts long", "Others notice it: across a table". **Expert** adds the note pyramid, scores out of 5, strength (EDT, EDP...), main accords, perfumer, year, sizes, Scento's description, every clone and the notes shared with similar ones, and in the collection the gaps by season and occasion. Nothing was removed for people who know: it is one tap away, with a short explanation of each term.
+**Simple and Expert.** A switch on every cologne page (also in Settings) decides how much you see, and the app remembers it. It starts in **Simple**, which uses everyday words only: "Smells like black pepper, lemon and orange", "Lasts long", "Others notice it: across a table". **Expert** adds the notes in three groups (Opening, Heart, Base, with their times), scores out of 5, strength (EDT, EDP...), main accords, perfumer, year, sizes, Scento's description, every clone and the notes shared with similar ones, and in the collection the gaps by season and occasion. Nothing was removed for people who know: it is one tap away, with a short explanation of each term.
 
-**14. Seasonal color.** The accent follows the season by date: ice blue in winter (`#0288D1`), emerald in spring (`#2ECC71`), amber in summer (`#FFB300`) and burnt orange in autumn (`#E65100`). These fill buttons, the chosen tab and the lines; labels on them are dark, and colored text uses a deeper shade of the same color, because amber or emerald letters on a light background can't be read (every text is at least 4.5:1). Every neutral (background, lines, grey text) leans slightly towards that season's hue. Settings lets you fix one season's color or switch the hemisphere.
+**Moving around.** Almost nothing moves. The bottom bar is five line icons without words (a sun on the horizon, four squares, a viewfinder, a bottle, a page), each with its name for screen readers and as a tooltip on a computer; the chosen one fills with the accent color and a short line glides under it. A new screen fades in quickly, never slides, and keeps its scroll position. Buttons and tiles sink slightly while pressed, and phones give a light tick when you change tab. Once shown, the pick for today never changes under you, and wearing a bottle never reorders anything. "Reduce motion" turns the glide, the fade and the press effect off.
 
-**Signature moment: the drydown.** On a cologne page in Expert, the note pyramid evaporates as you scroll, in the same order it does on skin: the opening lifts away and fades first, the heart softens, the base stays. A thin rail beside it fills with the accent color. With "reduce motion" turned on in the phone, the notes simply stay still.
-
-**Moving around.** Everything else stays calm and eases out, never bounces. A short accent line glides under the bottom bar to the tab you chose, and the new screen slides in from that side. Buttons, filters and list rows sink slightly while pressed, and phones give a light tick when you change tab. A cologne page opens at once with the notes entered by hand; the verified notes swap in a moment later if they weren't fetched yet. "Reduce motion" turns the slides off.
-
-**Pictures.** Every cologne in a list has a small picture of its bottle, and a larger one on its own page. The server fetches each picture once, trims it, takes out its white background so the bottle can stand on a color card, and keeps a small copy. Photos taken on a dark or colored background keep it. When there is no picture, a **drawn bottle** takes its place, filled with one band of color per main accord (citrus yellow, woody brown, aquatic blue and so on), so every cologne has an icon.
+**Pictures.** The server fetches each picture once from the shop it comes from, trims its empty edges, centers it on a white square and keeps a small copy. On white it looks like the original. Photos taken on a dark or colored background simply fill their tile. When there is no picture, a **flat drawn bottle** takes its place: its body in the one color of its smell (Fresh turquoise, Floral pink, Fruity lilac, Sweet yellow, Warm orange, Woody green), neck and cap in black. While a picture loads its tile is already there at its final size, so nothing below it jumps.
 
 ## On your phone and your computer
 
@@ -25,7 +21,7 @@ Cologne is a website that installs like an app: its own icon, full screen, no st
 - **One collection on every device.** Each device keeps its own copy and sends it to your server, which joins them. For each cologne the latest change wins, removals included. If a browser clears its data, the collection comes back the next time you open the app. Settings (language, color, detail) stay separate on each device.
 - **Without a connection** the installed app still opens and shows your collection. What you change is sent when it can reach the server again: at the next change, when the connection returns, or when you come back to the app. Search, suggestions and photos need the server.
 - **Updates arrive by themselves** the next time you open it.
-- The server belongs to one person: it has no accounts, so everybody who can open it shares the same collection. It turns away requests coming from other websites.
+- The server belongs to one person: it has no accounts, so everybody who can open it shares the same collection. It turns away requests coming from other websites, answers only at names that can only be its own (this computer, an address, the home network, Tailscale, or the names in `ALLOWED_HOSTS`) and limits how big a request can be.
 
 The same code still builds native Android and iPhone apps.
 
@@ -33,12 +29,13 @@ The same code still builds native Android and iPhone apps.
 
 ### 1. Today (home feed)
 
-- **Your shelf.** Up to three of the bottles you own (five on a wide screen) stand on a shelf painted in the season's color, and window light falls on the one that suits right now. **Today / Tonight** moves the light to the other one.
-- The pick comes from the seasons and the time of day each cologne is made for. The one you wore yesterday goes to the end of the line; the one you wear today stays in the light.
-- Tapping a bottle brings it forward with its name and what it smells like. **Wear it today** notes the day, **Open** goes to its page.
-- With an empty shelf you see the places waiting for a bottle and one main button, Identify a bottle.
-- Colognes whose picture still has its background, or that have none, are drawn as a glass bottle with the liquid in the color of their smell.
-- Five picks as color cards, each with what it smells like or which of yours it is close to. No more than two of the same smell while there are others.
+- **Today and Tonight** are the title and the switch at once. It follows the clock (evening from 18:00 to 05:00); a choice you make lasts for the rest of that day.
+- **One big pick:** the bottle on its white tile, its brand and name, and one true sentence about why, such as "The best of yours for daytime this winter". If none of yours is made for the season it says so and shows the one that comes closest. A tap on the bottle opens its page.
+- The pick comes from the seasons and the time of day each cologne is made for. The one you wore yesterday isn't suggested again when another one suits, and the sentence says so. A day ends at 05:00, so 00:30 still belongs to last night.
+- **Wear it today** (or tonight) notes it; the button becomes "Wearing it today" with an **Undo** beside it, which brings back the previous count and date for the rest of that day, also after a reload. What you wore in this part of the day stays shown as a fact.
+- **More of yours:** up to three other bottles you own, with a link to see them all.
+- **Good picks right now:** one sentence about the season and five rows, each with which of yours it is close to. No more than two of the same smell while there are others.
+- With nothing owned yet: "Which one do you have?", **Identify a bottle** and Search by name. Without a connection the pick still works from the device.
 
 ### 2. Identify (camera)
 
@@ -47,7 +44,9 @@ The same code still builds native Android and iPhone apps.
 3. The server looks at two things. It **reads the label** (PaddleOCR, made for text in photos) and it **compares how the bottle looks** with the pictures of the catalog (SigLIP). Both are free, open source and run on your own server, so photos go nowhere else.
 4. The two are combined: a bottle with hardly any text, like Invictus, is found by its shape, and two similar bottles are told apart by their label. Typos, words read together and short forms like YSL, JPG or MFK are understood.
 5. If the first look isn't enough, it looks closer at the middle of the photo and then tries it turned on its side.
-6. Sure of the match: it opens the cologne page. Not sure: it shows the closest candidates with their pictures. Nothing found: it offers a search with the words it read already filled in.
+6. Sure of the match: it opens the cologne page. Not sure: "Is it one of these?" with the closest candidates. Nothing found: it offers a search with the words it read already filled in. An error offers Try again with the same photo.
+
+The screen shows a frame where the photo will go, so you see how to take it; your photo then appears in that same place while it looks.
 
 Measured on 51 real photos taken by shoppers (Open Beauty Facts) against the whole catalog: the right cologne came first in 49 and was among the choices in 50; 44 opened directly, none of them wrong. The matching was tuned on those same photos, so expect somewhat less on new ones.
 
@@ -55,7 +54,7 @@ Known limits: only colognes in the catalog can be recognized, and those without 
 
 ### 3. Search
 
-Results appear as you type, tolerating typos and missing accents ("sauvge", "egoiste"). It searches names, brands and notes, although the field only mentions the first two to keep it simple. Below, "Not in the catalog yet" lists matches from the Scento database; tapping one adds it to the catalog and opens it. That is how the catalog grows.
+Results appear as you type, and the last ones stay on screen until the new ones arrive. It tolerates typos and missing accents ("sauvge", "egoiste"). It searches names, brands and notes, although the field only mentions the first two to keep it simple. Below, "Not in the catalog yet" lists matches from the Scento database; tapping one adds it to the catalog and opens it. That is how the catalog grows.
 
 ### 4. Cologne page
 
@@ -63,8 +62,8 @@ Shown only when the data exists (empty fields are hidden):
 
 Simple shows:
 
-- The bottle on its color, brand, name, and what it smells like in everyday words, translated to the app's language.
-- Two buttons: Put on my shelf and Save. Putting it on your shelf slides a shelf under the bottle. Once saved, "I plan to buy it" adds the price you would pay.
+- The bottle on white, brand, name, and what it smells like in everyday words, translated to the app's language.
+- Two buttons: **I own it** (the main one) and **Save**. Once owned, a quiet line says "In my collection" with Remove; removing shows **Undo**, which puts it back exactly as it was. Once saved, "I plan to buy it" adds the price you would pay.
 - For cheaper versions (clones): which original it copies, how much less it costs, and that it usually fades sooner.
 - Best season, day or evening, how long it lasts, from how far others notice it, and the approximate price. The last ones only for the colognes described by hand.
 - What people think: one line that sums up the general opinion (written by hand, in English, not a rating count).
@@ -74,13 +73,13 @@ Simple shows:
 Expert adds to that:
 
 - Longevity and projection out of 5, all its seasons and occasions, bottle sizes, strength, main accords, perfumer and year.
-- How it changes on you: opening, heart and base notes, with who lists them: Scento, the brand itself, or entered by hand. Colognes without a published pyramid don't show it.
+- How it changes on you: opening, heart and base notes, in three still groups with their times, with who lists them: Scento, the brand itself, or entered by hand. Colognes without a published pyramid don't show it.
 - Scento's description, every cheaper version, and which notes similar ones share.
 - When a house copies known perfumes but doesn't say which one this follows, the page says so.
 
 ### 5. Saved, and 6. My shelf
 
-**On the shelf** shows every bottle you own standing on shelves, with its name and how often you wore it on the front edge, and the light on the one that suits now. Tap a bottle to open it. **Saved** shows the ones you like as color tiles. A saved one can be marked as planned to buy. They are stored on the device, so they work offline, and on your own server, so every device shows the same ones.
+**Mine** shows every bottle you own standing in rows on one thin line, cut to its base, with its name and how often you wore it under the line. A photo that keeps its own background is shown as it is, its bottom on the line; only colognes without any photo get the flat drawn bottle. The bottle and its name are one touch target. **Saved** shows the ones you like as white tiles with their brand. A saved one can be marked as planned to buy. They are stored on the device, so they work offline, and on your own server, so every device shows the same ones.
 
 For colognes you own: your own rating and "wore it today" with a count and last date. Expert adds compliments received, bottle size, price paid and a personal note.
 
@@ -100,7 +99,7 @@ Each cologne links to a search for it at Notino, Douglas, Amazon and Google Shop
 
 ### 10. News
 
-Three tabs: **Trending** (what gets opened and saved most in the app), **Newest** (latest releases first) and **Reading** (articles from the Scento journal about the current season and new releases, cached for 12 hours).
+Three tabs: **Newest** (the latest arrivals in the brands' own shops, with their date and photo, newest first), **Popular** (the best-known colognes in the catalog, by the catalog's own fame list, not by what you tap) and **Reading** (articles from the Scento journal about the current season and new releases, cached for 12 hours). `npm run catalog` refreshes the newest arrivals.
 
 ### 11. Seasonal recommendations
 
@@ -142,7 +141,7 @@ English by default. Spanish and Catalan are included; Settings switches language
 
 ## Ideas from the brief, status
 
-- Collection gaps: done (My shelf).
+- Collection gaps: done (My shelf, Expert).
 - Wishlist with prices and a spending cap: done (Saved, "I plan to buy it").
 - Personal notes, rating, wear log and compliments: done.
 - Scent profile: done.
