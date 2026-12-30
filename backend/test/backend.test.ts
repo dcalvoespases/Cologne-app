@@ -198,6 +198,17 @@ test('seed keeps verified notes and counters', () => {
   assert.equal(c.views, 1);
 });
 
+test('opening or saving a cologne never moves it in the suggestions or the search', () => {
+  const s = new Store(':memory:');
+  s.seed();
+  const order = () => [insights(s, { owned: [], saved: [], season: 'winter' }).recommendations.map((r) => r.cologne.id), s.search('sauvage').map((r) => r.cologne.id)];
+  const before = order();
+  // The further down, the more often opened.
+  for (const list of before) list.slice(0, 40).forEach((id, n) => { for (let i = 0; i < n; i++) { s.event(id, 'view'); s.event(id, 'save'); } });
+  assert.deepEqual(order(), before);
+  s.db.close();
+});
+
 test('api: health, list, detail, insights, events', async () => {
   assert.equal((await (await app.request('/api/health')).json()).ok, true);
   const list = await (await app.request('/api/colognes?kind=clone&limit=3&page=2')).json();

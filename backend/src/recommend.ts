@@ -92,7 +92,6 @@ export function insights(store: Store, input: InsightsInput) {
     for (const c of list) for (const [k, v] of features(c)) taste.set(k, (taste.get(k) ?? 0) + v * w);
   }
   const hasTaste = taste.size > 0;
-  const maxPop = Math.max(1, ...all.map((c) => c.views + 3 * c.saves));
   const cheapestClone = (id: string) => store.clonesOf(id)[0]?.id ?? null;
 
   const closestMine = (c: Cologne) => {
@@ -108,7 +107,7 @@ export function insights(store: Store, input: InsightsInput) {
   const score = (c: Cologne, s: Season) => {
     const fit = seasonFit(c, s);
     if (!fit) return 0;
-    const tasteScore = hasTaste ? similarity(taste, features(c)) * solid(c) : 0.3 + 0.2 * ((c.views + 3 * c.saves) / maxPop);
+    const tasteScore = hasTaste ? similarity(taste, features(c)) * solid(c) : 0.3;
     return 0.65 * tasteScore + 0.35 * fit + (c.reputation ? KNOWN : 0);
   };
 

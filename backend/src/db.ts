@@ -319,7 +319,7 @@ export class Store {
       const score = Math.max(nameScore, matchScore(qt, w.notes) * 0.6) + (c.kind === 'original' ? 0.01 : 0) + 0.05 / w.core;
       if (score >= 0.6) out.push({ cologne: c, score });
     }
-    return out.sort((a, b) => b.score - a.score || b.cologne.views - a.cologne.views);
+    return out.sort((a, b) => b.score - a.score);
   }
 
   clonesOf(id: string) {
