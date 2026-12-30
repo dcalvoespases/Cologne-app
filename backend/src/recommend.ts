@@ -155,9 +155,10 @@ export function insights(store: Store, input: InsightsInput) {
     .filter((c) => c.kind === 'original')
     .flatMap((c) => store.clonesOf(c.id).slice(0, 2).map((d) => ({ cologne: d, originalId: c.id, originalName: c.name })));
 
-  // What I own, the best one to wear first. Season and hour multiply, so one that suits both a bit beats one that suits only one of them.
+  // What I own, the best one to wear first: those made for the season before the rest, then by season and hour together.
   const wearFor = (fit: (c: Cologne) => number) =>
-    owned.map((c) => ({ id: c.id, s: (0.3 + (suits(c, season) ? seasonFit(c, season) : 0)) * (0.3 + fit(c)) })).sort((a, b) => b.s - a.s).map((x) => x.id);
+    owned.map((c) => ({ id: c.id, made: suits(c, season), s: (0.3 + seasonFit(c, season)) * (0.3 + fit(c)) }))
+      .sort((a, b) => +b.made - +a.made || b.s - a.s).map((x) => x.id);
   const wear = { day: wearFor((c) => 1 - eveningFit(c)), evening: wearFor(eveningFit) };
 
   return { season, wear, recommendations, gaps: { seasons, occasions }, profile, dupes };

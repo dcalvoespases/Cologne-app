@@ -7,7 +7,7 @@ import { join } from 'node:path';
 process.env.SCENTO_ENABLED = 'false'; // tests never call the network
 const { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, Store } = await import('../src/db.ts');
 const { matchScore, normalize, tokens } = await import('../src/text.ts');
-const { currentSeason, eveningFit, insights, similar } = await import('../src/recommend.ts');
+const { currentSeason, insights, similar } = await import('../src/recommend.ts');
 const { matchPhoto } = await import('../src/identify.ts');
 const { createApp } = await import('../src/app.ts');
 const { squarePicture, standing } = await import('../src/pictures.ts');
@@ -93,14 +93,15 @@ test('insights: the owned one that suits the season and the hour comes first', (
   assert.deepEqual(insights(store, { owned: [], saved: [], season: 'winter' }).wear, { day: [], evening: [] });
 });
 
-test('insights: a season listed late counts neither as covered nor for the pick to wear', () => {
+test('insights: the pick to wear follows the same season rule as the gaps', () => {
   const owned = ['dior-sauvage-edp', 'chanel-allure-homme-sport'];
   assert.ok(store.get(owned[0])!.seasons.indexOf('winter') >= 2, 'it lists winter, but late');
   const r = insights(store, { owned, saved: [], season: 'winter' });
-  // Collection says nothing is made for winter, so the pick must not lean on winter either: only the hour decides.
   assert.deepEqual(r.gaps.seasons.find((g) => g.season === 'winter')!.owned, []);
-  const byHour = [...owned].sort((a, b) => eveningFit(store.get(a)!) - eveningFit(store.get(b)!));
-  assert.deepEqual(r.wear.day, byHour);
+  // When one of them is made for the season it goes first, at any hour, so "none of yours is made for winter" is never said wrongly.
+  const mixed = insights(store, { owned: ['creed-aventus', 'tf-tobacco-vanille'], saved: [], season: 'winter' }).wear;
+  assert.equal(mixed.day[0], 'tf-tobacco-vanille');
+  assert.equal(mixed.evening[0], 'tf-tobacco-vanille');
 });
 
 test('identify: words on the bottle find the right cologne', () => {
