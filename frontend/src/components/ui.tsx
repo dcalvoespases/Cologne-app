@@ -338,7 +338,8 @@ export function Field({ style, ...p }: TextInputProps & { ref?: Ref<ComponentRef
 }
 
 /** Numeric input that keeps what you type and reports a clean number. */
-export function NumberField({ label, value, onChange }: { label: string; value?: number; onChange: (v: number | undefined) => void }) {
+/** `name` is what a screen reader says, when the text above the field isn't enough on its own. */
+export function NumberField({ label, name = label, value, onChange }: { label: string; name?: string; value?: number; onChange: (v: number | undefined) => void }) {
   const [text, setText] = useState(value != null ? String(value) : '');
   return (
     <View style={{ gap: space.xs }}>
@@ -346,7 +347,7 @@ export function NumberField({ label, value, onChange }: { label: string; value?:
       <Field
         value={text}
         inputMode="decimal"
-        accessibilityLabel={label}
+        accessibilityLabel={name}
         onChangeText={(s) => {
           const clean = s.replace(/[^0-9.,]/g, '').slice(0, 12);
           setText(clean);

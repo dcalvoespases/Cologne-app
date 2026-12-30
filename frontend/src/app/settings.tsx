@@ -55,7 +55,7 @@ export default function Settings() {
 
         <View style={{ gap: space.s }}>
           <T bold accessibilityRole="header">{t('settings.cap')}</T>
-          <NumberField label={t('settings.capHint')} value={settings.spendingCap ?? undefined} onChange={(v) => setSettings({ spendingCap: v ?? null })} />
+          <NumberField label={t('settings.capHint')} name={`${t('settings.cap')}. ${t('settings.capHint')}`} value={settings.spendingCap ?? undefined} onChange={(v) => setSettings({ spendingCap: v ?? null })} />
         </View>
 
         <View style={{ gap: space.s, marginTop: space.s }}>

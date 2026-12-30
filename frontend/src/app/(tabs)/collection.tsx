@@ -131,7 +131,7 @@ function Shelf({ items, width, detail }: { items: Entry[]; width: number; detail
   // Three across on a 390 px phone, two on the smallest, up to six on a big screen.
   // With one or two bottles, two big places instead of a mostly empty row.
   const columns = items.length <= 2 ? 2 : Math.max(2, Math.min(6, Math.floor(width / 112)));
-  const slot = width / columns;
+  const slot = Math.min(width / columns, 240);
   const rows = Array.from({ length: Math.ceil(items.length / columns) }, (_, i) => items.slice(i * columns, (i + 1) * columns));
   return (
     <View style={{ backgroundColor: c.surface, paddingVertical: space.xl }}>
@@ -140,7 +140,7 @@ function Shelf({ items, width, detail }: { items: Entry[]; width: number; detail
           <View key={i} style={{ flexDirection: 'row' }}>
             {row.map((e) => <Place key={e.id} item={e.snapshot} width={slot} detail={detail(e)} />)}
             {/* The line runs on under the empty places of the last row. */}
-            {row.length < columns ? <View style={{ width: slot * (columns - row.length), height: Math.round(slot * 1.25), borderBottomWidth: 1, borderColor: c.control }} /> : null}
+            {width - slot * row.length > 1 ? <View style={{ width: width - slot * row.length, height: Math.round(slot * 1.25), borderBottomWidth: 1, borderColor: c.control }} /> : null}
           </View>
         )) : null}
       </View>
