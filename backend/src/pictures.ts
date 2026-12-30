@@ -1,10 +1,11 @@
 // Cologne pictures: fetched once from where the brand publishes them, cut down to a small square and kept in DATA_DIR.
 // The app asks our server for them, so brand sites never see the phone.
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import type { Cologne } from './db.ts';
+import { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, type Cologne } from './db.ts';
 
 const SIZE = 480;
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -46,12 +47,35 @@ async function load(url: string, dataDir: string): Promise<Buffer> {
   const file = `${fileOf(url, dataDir)}.webp`;
   const kept = await readFile(file).catch(() => null);
   if (kept) return kept;
-  const res = await fetch(url, { headers: { 'user-agent': 'CologneApp/1.0 (personal, non-commercial)', accept: 'image/*' }, signal: AbortSignal.timeout(15000) });
-  if (!res.ok || Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) throw new Error(`picture ${res.status}`);
-  const small = await squarePicture(Buffer.from(await res.arrayBuffer()));
+  const small = await squarePicture(await download(url));
   await mkdir(dir, { recursive: true });
   await writeFile(file, small);
   return small;
+}
+
+// Only the hosts the catalog takes its pictures from, over https, redirects included: nothing else is ever fetched.
+let hosts: Set<string> | null = null;
+const pictureHost = (u: URL) => u.protocol === 'https:' && (hosts ??= new Set([CATALOG_FILE, HOUSES_FILE, MARKET_FILE]
+  .flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Partial<Cologne>[]).flatMap((c) => (c.imageUrl ? [new URL(c.imageUrl).hostname] : [])))).has(u.hostname);
+
+async function download(url: string): Promise<Buffer> {
+  let at = new URL(url);
+  for (let hops = 0; ; hops++) {
+    if (!pictureHost(at) || hops > 3) throw new Error(`picture host ${at.hostname}`);
+    const res = await fetch(at, { redirect: 'manual', headers: { 'user-agent': 'CologneApp/1.0 (personal, non-commercial)', accept: 'image/*' }, signal: AbortSignal.timeout(15000) });
+    const next = res.status >= 300 && res.status < 400 && res.headers.get('location');
+    if (next) { at = new URL(next, at); continue; }
+    if (!res.ok || !res.body || Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) throw new Error(`picture ${res.status}`);
+    // Counted as it arrives: not every host says the size first.
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const part of res.body) {
+      size += part.length;
+      if (size > MAX_BYTES) throw new Error('picture too large');
+      parts.push(part);
+    }
+    return Buffer.concat(parts);
+  }
 }
 
 /** Which pixels are the bottle: everything the background can't reach from the edge through pixels fainter than `limit`. */
