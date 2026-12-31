@@ -1,8 +1,8 @@
 // Cologne pictures: fetched once from where the brand publishes them, cut down to a small square and kept in DATA_DIR.
 // The app asks our server for them, so brand sites never see the phone.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, type Cologne } from './db.ts';
@@ -29,6 +29,20 @@ export function picture(c: Pick<Cologne, 'imageUrl'>, dataDir: string): Promise<
 
 // The number goes up when squarePicture changes, so pictures kept from before are made again.
 const fileOf = (url: string, dataDir: string) => join(dataDir, 'pictures', createHash('sha256').update(`2|${url}`).digest('hex').slice(0, 24));
+
+/** Keep the owner's own photo, only in DATA_DIR: drawn again small, so nothing hidden in the file (place, phone, date) stays. Returns its address. */
+export async function keepOwnPicture(bytes: Uint8Array, dataDir: string): Promise<string> {
+  const url = `own:${randomUUID()}`; // a new one each time, so no old copy of a changed photo is shown
+  const small = await squarePicture(Buffer.from(bytes));
+  await mkdir(join(dataDir, 'pictures'), { recursive: true });
+  await writeFile(`${fileOf(url, dataDir)}.webp`, small);
+  return url;
+}
+
+export async function dropOwnPicture(url: string | null, dataDir: string) {
+  if (!url?.startsWith('own:')) return;
+  for (const end of ['.webp', '-stand.webp']) await rm(`${fileOf(url, dataDir)}${end}`, { force: true });
+}
 
 /** The picture to stand on the shelf, kept next to the square one; an empty file means it can't stand. */
 export async function standingPicture(c: Pick<Cologne, 'imageUrl'>, dataDir: string): Promise<Buffer | null> {

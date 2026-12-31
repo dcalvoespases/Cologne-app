@@ -58,7 +58,7 @@ const SEASONS_OF: Record<string, Partial<Record<Season, number>>> = {
 };
 
 // Words that make a product something else than a bottle of perfume.
-const NOT = new RegExp(`\\b(${[
+export const NOT = new RegExp(`\\b(${[
   'candle|candela|bougie|vela|kerze|duftkerze|wax|melts?|incense|encens|bakhoor|bukhoor|bakhour|dokhoon|dukhoon|muattar|burner|matches|lighter',
   'samples?|echantillons?|campion[ei]|muestras?|probe|tester|testers|vials?|decant|discovery|decouverte|scoperta|sampler|trial|blotters?',
   'sets?|sett?e?|kits?|coffrets?|cofanetto|box|duo|trio|quartet|bundles?|packs?|combo|collection box|wardrobe|library|advent|calendar|gifts?|cadeau|regalo|geschenk\\w*|cards?|carte|voucher|subscription|gwp|free|hamper|pouch|pochette|case|etui|holder|tray|stand|funnel|cap|atomi[sz]ers?|engraving|gravure|personali[sz]\\w+|ribbon',
@@ -66,10 +66,10 @@ const NOT = new RegExp(`\\b(${[
   'diffusers?|diffuseur|diffusore|difusor|raumduft|mikado|reeds?|refills?|refillable|recharges?|ricarica|recambio|nachfull\\w*|mist|mists|brumes?|bruma|hair|cheveux|capelli|haar\\w*|hand|home|room|interior|interieur|ambian[cz]e|ambiente|ambient|linen|pillow|car|auto|freshener|pura|body|corps|corpo|corporal|beard|barbe|shampoo|conditioner|shav\\w+|shave|aftershave|after|dopobarba|pre shave|pomade',
   'travel|voyage|viaggio|viaje|miniatures?|minis?|purse|pocket|t ?shirt|tee|tote|booster|primer|pens?|kugel|duftkugel|sniff|scent (map|stone)|custom|your|buch|livre|libro|\\w+pack|combos|x ?\\d|\\d+ ?x|\\d+mlx\\d|hoodie|book|poster|print|workshop|masterclass|experience|consultation|wholesale|donation|insurance|shipping|protection|protect|test|do not|b2b|hidden|copy|jewel\\w*|necklace|bracelet|ring|scarf|bag|mug|vase|decorative|objet|stopper|bottle only|empty|postcard|enveloppe|keychain|miniaturenset|giftset|gifting|hatbox|backgammon|chandelier|magnum|programme|sleeve|leather goods|supplement|tisan\\w+|infus\\w+|notebook',
 ].join('|')})\\b`);
-const IS = /\b(eau|edp|edt|edc|parfums?|perfumes?|profumo|profumi|colognes?|colonia|extraits?|extracto|estratto|fragrances?|fragranza|duft|scents?)\b/;
+export const IS = /\b(eau|edp|edt|edc|parfums?|perfumes?|profumo|profumi|colognes?|colonia|extraits?|extracto|estratto|fragrances?|fragranza|duft|scents?)\b/;
 const IS_STRICT = /\b(eau (de|du) (parfum|toilette|cologne)|eau fraiche|edp|edt|edc|colognes?|colonia|extraits?|extrait de parfum|parfum(?! d)|perfumes?|profumo|agua de colonia|eau de)\b/;
 
-const STRENGTH: [string, RegExp][] = [
+export const STRENGTH: [string, RegExp][] = [
   ['Extrait', /\b(extraits?|parfum extract|perfume extract|estratto|extracto|pure (parfum|perfume))\b/], ['EDP', /\b(eaux? de parfums?|eau de perfume|edp|acqua di profumo|agua de perfume)\b/],
   ['EDT', /\b(eaux? de toilettes?|edt)\b/], ['EDC', /\b(eaux? de colognes?|edc|acqua di colonia|agua de colonia)\b/],
 ];
@@ -147,7 +147,7 @@ export function cleanName(title: string, brand: string): string {
   return s.replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, (m) => m.toUpperCase());
 }
 
-const genderOf = (text: string) => {
+export const genderOf = (text: string) => {
   const m = /\b(men|mens|man|him|homme|hommes|uomo|hombre|male|masculine|masculin|herren|gentlemen)\b/.test(text), w = /\b(women|womens|woman|her|femme|femmes|donna|mujer|female|feminine|feminin|damen|ladies)\b/.test(text);
   return /\b(unisex|gender ?(less|free|neutral)|mixte)\b/.test(text) || (m && w) ? 'unisex' : m ? 'masculine' : w ? 'feminine' : null;
 };

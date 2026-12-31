@@ -8,6 +8,10 @@ export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'autumn'];
 export const OCCASIONS = ['work', 'casual', 'date', 'night_out', 'formal', 'sport'] as const;
 
+export const SHAPES = ['slab', 'square', 'tall', 'round', 'small'] as const;
+/** What the owner chose for a cologne added by hand. */
+export interface OwnLook { shape: (typeof SHAPES)[number]; color: string; fake: boolean }
+
 export interface Cologne {
   id: string;
   name: string;
@@ -35,7 +39,10 @@ export interface Cologne {
   family: string | null;
   /** Who listed the notes: us, the brand's own shop, or Scento. */
   notesSource: 'curated' | 'brand' | 'scento';
-  source: 'curated' | 'scento';
+  /** 'mine': added by hand by the owner; brand is '' until the lookup finds it. */
+  source: 'curated' | 'scento' | 'mine';
+  /** Only on colognes added by hand. */
+  own?: OwnLook;
   scentoUrl: string | null;
   officialUrl: string | null;
   imageUrl: string | null;
@@ -110,12 +117,35 @@ CREATE TABLE IF NOT EXISTS collection (
   at INTEGER NOT NULL,
   entry TEXT
 );
+CREATE TABLE IF NOT EXISTS mine (
+  cologne_id TEXT PRIMARY KEY REFERENCES colognes(id) ON DELETE CASCADE,
+  shape TEXT NOT NULL,
+  color TEXT NOT NULL,
+  fake INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT 'searching',
+  tries INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER,
+  options TEXT NOT NULL DEFAULT '[]',
+  refused TEXT NOT NULL DEFAULT '[]',
+  found TEXT NOT NULL DEFAULT '[]'
+);
 CREATE TABLE IF NOT EXISTS remote_cache (
   key TEXT PRIMARY KEY,
   body TEXT NOT NULL,
   fetched_at INTEGER NOT NULL
 );
 `;
+
+const SELECT = 'SELECT c.*, m.shape, m.color, m.fake FROM colognes c LEFT JOIN mine m ON m.cologne_id = c.id';
+
+/** What a lookup may fill in on a cologne added by hand. The name, the shape, the color, the fake mark and the photo are the owner's and are not here. */
+export const FACTS = ['brand', 'year', 'perfumer', 'concentration', 'gender', 'kind', 'cloneOf', 'accords', 'top', 'heart', 'base', 'seasons', 'time', 'occasions',
+  'longevity', 'projection', 'price', 'size', 'sizes', 'reputation', 'description', 'family', 'notesSource', 'scentoUrl', 'officialUrl'] as const satisfies (keyof Cologne)[];
+
+export type LookupState = 'searching' | 'found' | 'asking' | 'notfound';
+/** A cologne some source knows. `ref`: its id in our catalog, or the source's own mark. */
+export interface Candidate { ref: string; source: 'catalog' | 'scento' | 'openbeautyfacts'; name: string; brand: string; concentration?: string | null; gender?: string | null }
+export interface Lookup { state: LookupState; tries: number; nextAt: number | null; options: Candidate[]; refused: string[]; found: Candidate[] }
 
 type Row = Record<string, unknown>;
 
@@ -171,6 +201,7 @@ function fromRow(r: Row): Cologne {
     scentoUrl: (r.scento_url as string) ?? null,
     officialUrl: (r.official_url as string) ?? null,
     imageUrl: (r.image_url as string) ?? null,
+    ...(r.source === 'mine' && { own: { shape: r.shape, color: r.color, fake: !!r.fake } as OwnLook }),
     views: r.views as number,
     saves: r.saves as number,
   };
@@ -262,18 +293,77 @@ export class Store {
 
   private byId() {
     // shortcut: full scan in memory is fine up to ~20k colognes; past that move search to FTS5 and precompute similarity.
-    this.cache ??= new Map((this.db.prepare('SELECT * FROM colognes').all() as Row[]).map((r) => [r.id as string, fromRow(r)]));
+    this.cache ??= new Map((this.db.prepare(SELECT).all() as Row[]).map((r) => [r.id as string, fromRow(r)]));
     return this.cache;
   }
 
-  /** Whole catalog in memory, for fuzzy search and similarity. */
+  /** Whole catalog in memory, for fuzzy search and similarity. Colognes added by hand are not part of it. */
   all(): Cologne[] {
-    return [...this.byId().values()];
+    return [...this.byId().values()].filter((c) => c.source !== 'mine');
+  }
+
+  /** The colognes added by hand that are still in the collection. */
+  mine(): Cologne[] {
+    return (this.db.prepare('SELECT cologne_id AS id FROM mine JOIN collection x ON x.id = cologne_id WHERE x.entry IS NOT NULL').all() as Row[]).map((r) => this.get(r.id as string)!);
+  }
+
+  addMine(id: string, name: string, own: OwnLook, imageUrl: string | null) {
+    this.db.exec('BEGIN');
+    try {
+      this.db.prepare(`INSERT INTO colognes (id, name, brand, source, image_url, enriched_at) VALUES (?, ?, '', 'mine', ?, unixepoch())`).run(id, name, imageUrl);
+      this.db.prepare('INSERT INTO mine (cologne_id, shape, color, fake) VALUES (?, ?, ?, ?)').run(id, own.shape, own.color, +own.fake);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    this.refresh(id);
+  }
+
+  /** The owner changes what is theirs. */
+  editMine(id: string, name: string, own: OwnLook, imageUrl: string | null) {
+    this.db.prepare('UPDATE colognes SET name = ?, image_url = ? WHERE id = ?').run(name, imageUrl, id);
+    this.db.prepare('UPDATE mine SET shape = ?, color = ?, fake = ? WHERE cologne_id = ?').run(own.shape, own.color, +own.fake, id);
+    this.refresh(id);
+  }
+
+  lookup(id: string): Lookup | null {
+    const r = this.db.prepare('SELECT * FROM mine WHERE cologne_id = ?').get(id) as Row | undefined;
+    const j = (k: string) => JSON.parse(r![k] as string);
+    return r ? { state: r.state as LookupState, tries: r.tries as number, nextAt: r.next_at as number | null, options: j('options'), refused: j('refused'), found: j('found') } : null;
+  }
+
+  /** Write how the search stands and, when given, what is known: facts replace all earlier ones, so `{}` undoes a find. */
+  setLookup(id: string, l: Lookup, facts?: Partial<Cologne>) {
+    this.db.exec('BEGIN');
+    try {
+      this.db.prepare('UPDATE mine SET state = ?, tries = ?, next_at = ?, options = ?, refused = ?, found = ? WHERE cologne_id = ?')
+        .run(l.state, l.tries, l.nextAt, JSON.stringify(l.options), JSON.stringify(l.refused), JSON.stringify(l.found), id);
+      if (facts) {
+        const blank: Partial<Cologne> = { brand: '', kind: 'original', notesSource: 'curated' };
+        const column = (k: string) => k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
+        this.db.prepare(`UPDATE colognes SET ${FACTS.map((k) => `${column(k)} = ?`).join(', ')} WHERE id = ? AND source = 'mine'`).run(...FACTS.map((k) => {
+          const v = facts[k] ?? blank[k] ?? ((JSON_COLS as readonly string[]).includes(k) ? [] : null);
+          return Array.isArray(v) ? JSON.stringify(v) : v;
+        }), id);
+        this.syncNotes(id);
+      }
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    this.refresh(id);
+  }
+
+  /** The cologne that has waited longest for its next search. One taken out of the collection is no longer looked up. */
+  dueLookup(now: number): string | null {
+    return (this.db.prepare('SELECT cologne_id AS id FROM mine JOIN collection x ON x.id = cologne_id WHERE x.entry IS NOT NULL AND next_at <= ? ORDER BY next_at LIMIT 1').get(now) as Row | undefined)?.id as string ?? null;
   }
 
   /** Reread one cologne after it changed, instead of all of them. */
   private refresh(id: string) {
-    this.cache?.set(id, fromRow(this.db.prepare('SELECT * FROM colognes WHERE id = ?').get(id) as Row));
+    this.cache?.set(id, fromRow(this.db.prepare(`${SELECT} WHERE c.id = ?`).get(id) as Row));
   }
 
   get(id: string): Cologne | null {

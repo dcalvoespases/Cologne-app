@@ -81,10 +81,10 @@ export interface InsightsInput { owned: string[]; saved: string[]; season?: Seas
 export function insights(store: Store, input: InsightsInput) {
   const season = input.season ?? currentSeason();
   const all = store.all();
-  const byId = new Map(all.map((c) => [c.id, c]));
-  const owned = input.owned.map((id) => byId.get(id)).filter((c): c is Cologne => !!c);
-  const saved = input.saved.map((id) => byId.get(id)).filter((c): c is Cologne => !!c);
-  const mine = new Set([...input.owned, ...input.saved]);
+  const owned = input.owned.map((id) => store.get(id)).filter((c): c is Cologne => !!c);
+  const saved = input.saved.map((id) => store.get(id)).filter((c): c is Cologne => !!c);
+  // One added by hand that turned out to be in the catalog is not recommended as something new.
+  const mine = new Set([...input.owned, ...input.saved].flatMap((id) => [id, ...(store.lookup(id)?.found.map((f) => f.ref) ?? [])]));
 
   // Taste: everything I own (full weight) and saved (a bit less).
   const taste: Features = new Map();

@@ -6,17 +6,19 @@ import { secureHeaders } from 'hono/secure-headers';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync, readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { randomUUID } from 'node:crypto';
 import { join, relative } from 'node:path';
-import { OCCASIONS, SEASONS, byFame, type CollectionItem, type Cologne, type Season, type Store } from './db.ts';
-import { currentSeason, insights, similar } from './recommend.ts';
+import { OCCASIONS, SEASONS, SHAPES, byFame, type OwnLook, type CollectionItem, type Cologne, type Season, type Store } from './db.ts';
+import { currentSeason, eveningFit, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
-import { identifyPhoto, imageSize, matchPhoto } from './identify.ts';
-import { picture, standingPicture } from './pictures.ts';
+import { identifyPhoto, imageSize, matchPhoto, proposedName } from './identify.ts';
+import { createLookup, type LookupRunner } from './lookup.ts';
+import { dropOwnPicture, keepOwnPicture, picture, standingPicture } from './pictures.ts';
 import { normalize } from './text.ts';
 import newReleases from '../catalog/releases.json' with { type: 'json' };
 import stores from '../catalog/stores.json' with { type: 'json' };
 
-export interface AppOptions { store: Store; dataDir: string; webDir?: string; identify?: (img: Uint8Array) => ReturnType<typeof identifyPhoto> }
+export interface AppOptions { store: Store; dataDir: string; webDir?: string; lookup?: LookupRunner; identify?: (img: Uint8Array) => ReturnType<typeof identifyPhoto> }
 
 const int = (v: string | undefined, def: number, min: number, max: number) => {
   const n = Number.parseInt(v ?? '', 10);
@@ -30,16 +32,49 @@ const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'st
 const card = (c: Cologne) => ({
   id: c.id, name: c.name, brand: c.brand, year: c.year, kind: c.kind, cloneOf: c.cloneOf,
   accords: c.accords.slice(0, 4), seasons: c.seasons, price: c.price, size: c.size, concentration: c.concentration, picture: !!c.imageUrl,
+  // Only on colognes added by hand: what the owner chose.
+  ...(c.own && { own: c.own }),
 });
 
+/** What the owner may say about a cologne added by hand; `base` fills in what is not mentioned. Null when something is not right. */
+function ownFields(b: Record<string, any>, base?: { name: string; own: OwnLook }): { name: string; own: OwnLook } | null {
+  const name = b.name === undefined ? base?.name : typeof b.name === 'string' ? b.name.replace(/[\p{C}\s]+/gu, ' ').trim() : '';
+  const shape = b.shape === undefined ? base?.own.shape : oneOf(b.shape, SHAPES);
+  const color = b.color === undefined ? base?.own.color : typeof b.color === 'string' && /^#[0-9a-f]{6}$/i.test(b.color) ? b.color.toLowerCase() : undefined;
+  const fake = b.fake === undefined ? base?.own.fake ?? false : b.fake;
+  return name && name.length <= 80 && shape && color && typeof fake === 'boolean' ? { name, own: { shape, color, fake } } : null;
+}
+
 const buyLinks = (c: Cologne) => {
-  const q = encodeURIComponent(`${c.brand} ${c.name}`);
+  if (c.own?.fake) return [];
+  const q = encodeURIComponent(`${c.brand} ${c.name}`.trim());
   return stores.map((s) => ({ name: s.name, url: s.url.replace('{q}', q) }));
 };
 
-export function createApp({ store, dataDir, webDir, identify = (img) => identifyPhoto(img, store, dataDir) }: AppOptions) {
+export function createApp({ store, dataDir, webDir, lookup = createLookup(store), identify = (img) => identifyPhoto(img, store, dataDir) }: AppOptions) {
   const app = new Hono();
-  const err = (c: Context, status: 400 | 403 | 404 | 413 | 422 | 429 | 502, code: string) => c.json({ error: code }, status);
+  const err = (c: Context, status: 400 | 403 | 404 | 409 | 413 | 422 | 429 | 502, code: string) => c.json({ error: code }, status);
+
+  /** Everything the panel of one bottle shows. `entry`: its place in the collection, for how full it is and when it was worn. */
+  const panel = (c: Cologne, entry?: Record<string, any> | null) => {
+    const like = c.cloneOf ? store.get(c.cloneOf) : null;
+    const l = store.lookup(c.id);
+    const evening = c.time || c.accords.length ? eveningFit(c) : null;
+    return {
+      ...card(c),
+      smells: c.accords.slice(0, 3),
+      when: evening === null ? null : evening < 0.5 ? 'day' : evening > 0.5 ? 'evening' : 'both',
+      like: like && { id: like.id, name: like.name, brand: like.brand },
+      left: typeof entry?.left === 'number' ? Math.min(1, Math.max(0, entry.left)) : null,
+      worn: Number.isSafeInteger(entry?.wornCount) ? entry!.wornCount as number : 0,
+      lastWorn: typeof entry?.lastWorn === 'string' ? entry.lastWorn : null,
+      lookup: l && {
+        state: l.state, nextTry: l.nextAt && new Date(l.nextAt).toISOString(),
+        options: l.options.map((o) => ({ ...o, picture: !!store.get(o.ref)?.imageUrl })),
+        found: l.found[0] ? { name: l.found[0].name, brand: l.found[0].brand, source: l.found[0].source } : null,
+      },
+    };
+  };
 
   // No HSTS and no cross-origin resource rule: the app is also used over plain http at home, and in development
   // the page on port 8081 shows pictures from this server. Styles are inline because react-native-web writes them so.
@@ -90,7 +125,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
   app.get('/api/search', (c) => {
     const q = str(c.req.query('q'));
     if (!q) return c.json({ items: [] });
-    return c.json({ items: store.search(q).slice(0, 10).map((s) => card(s.cologne)) });
+    return c.json({ items: store.search(q, [...store.mine(), ...store.all()]).slice(0, 10).map((s) => card(s.cologne)) });
   });
 
   // Colognes on Scento that are not in our catalog yet.
@@ -113,6 +148,63 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     return id ? c.json({ id }) : err(c, 502, 'import_failed');
   });
 
+  // Colognes added by hand. The answer never waits for the search of the brand and the smell.
+  const withPhoto = bodyLimit({ maxSize: 8 * 1024 * 1024, onError: (c) => err(c, 413, 'image_too_large') });
+  /** The address of the kept photo, or the error to answer with. */
+  const ownPhoto = async (photo: unknown): Promise<{ url: string } | { status: 413 | 422; code: string }> => {
+    const bytes = typeof photo === 'string' ? new Uint8Array(Buffer.from(photo.replace(/^data:[^,]*,/, ''), 'base64')) : new Uint8Array();
+    const size = imageSize(bytes); // only JPEG, PNG and WebP
+    if (!size) return { status: 422, code: 'unreadable_image' };
+    if (size.width * size.height > 40_000_000) return { status: 413, code: 'image_too_large' };
+    return keepOwnPicture(bytes, dataDir).then((url) => ({ url }), () => ({ status: 422, code: 'unreadable_image' }));
+  };
+
+  app.post('/api/colognes', withPhoto, async (c) => {
+    const body = await jsonBody(c);
+    const mine = ownFields(body);
+    if (!mine) return err(c, 400, 'invalid_input');
+    const photo = body.photo == null ? { url: null } : await ownPhoto(body.photo);
+    if ('code' in photo) return err(c, photo.status, photo.code);
+    const id = `mine-${randomUUID()}`, at = Date.now();
+    store.addMine(id, mine.name, mine.own, photo.url);
+    store.syncCollection([{ id, at, entry: { id, status: 'owned', addedAt: new Date(at).toISOString(), snapshot: card(store.get(id)!) } }]);
+    lookup.start(id);
+    const col = store.get(id)!;
+    return c.json({ card: panel(col), item: { id, at, entry: { id, status: 'owned', addedAt: new Date(at).toISOString(), snapshot: card(col) } } }, 201);
+  });
+
+  app.patch('/api/colognes/:id', withPhoto, async (c) => {
+    const col = store.get(c.req.param('id'));
+    if (!col?.own) return err(c, 404, 'not_found');
+    const body = await jsonBody(c);
+    if (!ownFields(body, { name: col.name, own: col.own })) return err(c, 400, 'invalid_input');
+    const photo = body.photo == null ? { url: null } : await ownPhoto(body.photo);
+    if ('code' in photo) return err(c, photo.status, photo.code);
+    // Read again: something else may have changed while the photo was being drawn.
+    const was = store.get(col.id)!;
+    const now = ownFields(body, { name: was.name, own: was.own! })!;
+    store.editMine(col.id, now.name, now.own, body.photo === undefined ? was.imageUrl : photo.url);
+    if (body.photo !== undefined) await dropOwnPicture(was.imageUrl, dataDir);
+    // Another name is another cologne: what was refused for the old one says nothing about it.
+    if (normalize(now.name) !== normalize(was.name)) lookup.start(col.id, []);
+    else if (now.own.fake !== was.own!.fake) lookup.start(col.id);
+    return c.json({ card: panel(store.get(col.id)!) });
+  });
+
+  app.post('/api/colognes/:id/lookup', small, async (c) => {
+    const id = c.req.param('id');
+    if (!store.get(id)?.own) return err(c, 404, 'not_found');
+    const body = await jsonBody(c);
+    const action = oneOf(body.action, ['accept', 'none', 'wrong', 'again'] as const);
+    if (!action || (action === 'accept' && typeof body.ref !== 'string')) return err(c, 400, 'invalid_input');
+    if (action === 'accept' && !(await lookup.accept(id, body.ref))) return err(c, 409, 'not_offered');
+    if (action === 'none') lookup.none(id);
+    if (action === 'wrong') lookup.wrong(id);
+    // What was already found is not thrown away to look for the same again.
+    if (action === 'again' && store.lookup(id)!.state !== 'found') lookup.start(id);
+    return c.json({ card: panel(store.get(id)!) });
+  });
+
   const enrichingNow = new Set<string>();
   app.get('/api/colognes/:id', (c) => {
     const id = c.req.param('id');
@@ -121,19 +213,22 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     const st = store.enrichState(id);
     const weekAgo = Date.now() / 1000 - 7 * 86400;
     // Answer at once; verified notes are fetched in the background and the app asks again shortly.
-    let enriching = enrichingNow.has(id);
+    const l = store.lookup(id);
+    // The first search of one added by hand, not one that waits for a connection or for its next day.
+    let enriching = enrichingNow.has(id) || (l?.state === 'searching' && (l.nextAt ?? 0) <= Date.now());
     if (!enriching && st && !st.enriched_at && (st.enrich_tried_at ?? 0) < weekAgo) {
       enriching = true;
       enrichingNow.add(id);
       enrich(store, col).catch(() => false).finally(() => enrichingNow.delete(id));
     }
     const original = col.cloneOf ? store.get(col.cloneOf) : null;
+    const twins = new Set(l?.found.map((f) => f.ref));
     return c.json({
       ...col,
-      picture: !!col.imageUrl,
+      ...panel(col),
       original: original ? card(original) : null,
       clones: store.clonesOf(col.id).map(card),
-      similar: similar(col, store.all(), 8).map((s) => ({ ...card(s.cologne), score: Math.round(s.score * 100) / 100, shared: s.shared })),
+      similar: similar(col, store.all().filter((x) => !twins.has(x.id)), 8).map((s) => ({ ...card(s.cologne), score: Math.round(s.score * 100) / 100, shared: s.shared })),
       buy: buyLinks(col),
       enriching,
     });
@@ -145,7 +240,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     const q = c.req.query();
     const img = col && ('stand' in q ? await standingPicture(col, dataDir) : 'trim' in q ? (await standingPicture(col, dataDir)) ?? (await picture(col, dataDir)) : await picture(col, dataDir));
     if (!img) return err(c, 404, 'not_found');
-    return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400' });
+    return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': col!.own ? 'private, no-cache' : 'public, max-age=86400' });
   });
 
   app.post('/api/colognes/:id/events', small, async (c) => {
@@ -162,7 +257,23 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     // All or nothing, so a device never believes something was kept when it wasn't.
     if (clean.includes(null)) return err(c, 400, 'invalid_input');
     c.header('cache-control', 'no-store');
-    return c.json({ items: store.syncCollection(clean as CollectionItem[]) });
+    const merged = store.syncCollection(clean as CollectionItem[]);
+    const cards: Record<string, ReturnType<typeof panel>> = {};
+    for (const { id, entry } of merged) {
+      if (!entry) continue;
+      const snapshot = entry.snapshot as Record<string, any>;
+      // Added by hand on a server that has lost its data: made again from what the phone remembers, without the photo.
+      if (!store.get(id) && /^mine-[0-9a-f-]{36}$/.test(id)) {
+        const mine = ownFields({ ...snapshot.own, name: snapshot.name });
+        if (mine) { store.addMine(id, mine.name, mine.own, null); lookup.start(id); }
+      }
+      const col = store.get(id);
+      if (!col) continue;
+      cards[id] = panel(col, entry);
+      // A brand found later reaches the saved copy too. `at` stays: this is no change of the owner's and must not win over one.
+      if (col.own) entry.snapshot = { ...snapshot, ...card(col) };
+    }
+    return c.json({ items: merged, cards });
   });
 
   app.get('/api/facets', (c) => c.json(store.facets()));
@@ -203,7 +314,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
       bytes = new Uint8Array(await c.req.arrayBuffer());
     } else if (type.startsWith('application/json')) {
       const body = await jsonBody(c);
-      if (typeof body.text === 'string') return c.json({ text: body.text, ...summarize(matchPhoto(store, { text: body.text.slice(0, 2000), looks: new Map() })) });
+      if (typeof body.text === 'string') return c.json({ text: body.text, ...summarize(matchPhoto(store, { text: body.text.slice(0, 2000), looks: new Map() }), body.text.slice(0, 2000)) });
       if (typeof body.image === 'string') bytes = new Uint8Array(Buffer.from(body.image.replace(/^data:[^,]*,/, ''), 'base64'));
     }
     if (!bytes?.length) return err(c, 400, 'no_image');
@@ -216,7 +327,7 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
     turn = mine.catch(() => undefined);
     try {
       const m = await mine;
-      return c.json({ text: m.text, ...summarize(m) });
+      return c.json({ text: m.text, ...summarize(m, m.text) });
     } catch {
       return err(c, 422, 'unreadable_image');
     } finally {
@@ -239,8 +350,8 @@ export function createApp({ store, dataDir, webDir, identify = (img) => identify
   return app;
 }
 
-function summarize(m: ReturnType<typeof matchPhoto>) {
-  return { words: m.words.slice(0, 30), confident: m.confident, candidates: m.candidates.map((x) => ({ ...card(x.cologne), score: x.score })) };
+function summarize(m: ReturnType<typeof matchPhoto>, text: string) {
+  return { words: m.words.slice(0, 30), proposedName: m.confident ? null : proposedName(text), confident: m.confident, candidates: m.candidates.map((x) => ({ ...card(x.cologne), score: x.score })) };
 }
 
 function collectionItem(x: any): CollectionItem | null {

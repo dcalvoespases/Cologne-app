@@ -214,6 +214,19 @@ export function matchPhoto(store: Store, { text, looks }: Reading) {
   return { words, candidates: ranked.slice(0, 5).map(({ cologne, score }) => ({ cologne, score })), confident };
 }
 
+// Words on labels that belong to the bottle, not to the name.
+const LABEL = /\b(\d+([.,]\d+)?\s*(ml|fl\.?\s*oz|oz|%)|(natural\s+)?(vaporisateur|vaporizador|spray|atomi[sz]er)(\s+natural)?|eau\s+(de\s+)?(parfum|toilette|cologne)|alcohol|alc|vol|e)\b\.?/gi;
+
+/** A name to start from when nothing matched: the first words of the label, each once. Null when there is nothing to read. */
+export function proposedName(text: string): string | null {
+  const seen = new Set<string>();
+  const words = text.normalize('NFC').replace(LABEL, ' ').split(/\s+/)
+    .map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter((w) => (/\p{L}{2}|\d/u.test(w)) && !seen.has(normalize(w)) && seen.add(normalize(w))).slice(0, 6);
+  if (!words.some((w) => /\p{L}{2}/u.test(w))) return null;
+  return words.map((w) => (w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w)).join(' ').slice(0, 80);
+}
+
 /** Width and height from the first bytes of a JPEG, PNG or WebP, without decoding it; null for anything else. */
 export function imageSize(b: Uint8Array): { width: number; height: number } | null {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
