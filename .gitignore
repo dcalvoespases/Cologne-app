@@ -38,3 +38,11 @@ frontend/ios/
 skills-lock.json
 .DS_Store
 Thumbs.db
+
+# Keep only the BUILD skill from .claude/, never the permission answer
+!/.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/build/
+.claude/skills/build/permission.local.md
