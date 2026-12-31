@@ -3,8 +3,8 @@ import type { TextStyle } from 'react-native';
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'autumn'];
 
-/** One neutral page all year; the season only colors what you can press or have chosen, and the top of Home. */
-const NEUTRAL = { bg: '#F3F4F5', surface: '#FFFFFF', ink: '#15181A', muted: '#5A6166', line: '#DCDFE1', control: '#858C91' };
+/** A white page all year; colour comes from the bottles and their smells. The accents are only for screens not rebuilt yet, the browser's bar and the app icon. */
+export const NEUTRAL = { bg: '#FFFFFF', surface: '#FFFFFF', ink: '#15181A', muted: '#5A6166', line: '#DCDFE1', control: '#858C91' };
 
 export interface Palette extends Record<keyof typeof NEUTRAL, string> {
   accent: string; button: string; buttonInk: string; accentText: string; accentSoft: string;
@@ -17,6 +17,11 @@ export const PALETTES: Record<Season, Palette> = {
   summer: { ...NEUTRAL, accent: '#FFB300', button: '#FFB300', buttonInk: '#15181A', accentText: '#855600', accentSoft: '#FFE7AE' },
   autumn: { ...NEUTRAL, accent: '#E65100', button: '#C74600', buttonInk: '#FFFFFF', accentText: '#A83A00', accentSoft: '#FBD9C6' },
 };
+
+/** The quiet block: what is not chosen, still loading or has nothing to show. */
+export const QUIET = '#ECEEEF';
+/** The season's own ground, for its tree and for the landscape. */
+export const SEASON_TONES: Record<Season, string> = { winter: '#28473C', spring: '#A3B58F', summer: '#E6B852', autumn: '#7D2A2B' };
 
 export function seasonFor(d = new Date(), hemisphere: 'north' | 'south' = 'north'): Season {
   const m = d.getMonth();
@@ -33,25 +38,40 @@ export const radius = { s: 8, m: 12 } as const;
 
 export const fonts = { regular: 'FamiljenGrotesk_400Regular', bold: 'FamiljenGrotesk_700Bold' } as const;
 
-// One family, two weights, four sizes.
-export const type: Record<'title' | 'heading' | 'body' | 'small', TextStyle> = {
-  title: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 36 },
-  heading: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
-  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
-  small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
-};
+const bold = (fontSize: number, lineHeight: number, letterSpacing = 0): TextStyle => ({ fontFamily: fonts.bold, fontSize, lineHeight, letterSpacing });
+const regular = (fontSize: number, lineHeight: number): TextStyle => ({ fontFamily: fonts.regular, fontSize, lineHeight });
+// One family, two weights. Nothing under 14.
+export const type = {
+  /** The day of a release, as big as its bottle. */
+  day: bold(112, 96, -4),
+  /** A number that is the answer: days in a wall, times worn. */
+  count: bold(44, 44, -0.9),
+  title: bold(30, 36, -0.3),
+  /** The name of the cologne you look at; `longName` over 26 letters. */
+  name: bold(24, 28, -0.2),
+  longName: bold(20, 24),
+  section: bold(20, 24),
+  block: bold(18, 22),
+  label: bold(15, 18),
+  body: regular(16, 24),
+  second: regular(15, 20),
+  caption: regular(14, 18),
+  // Of the screens not rebuilt yet.
+  heading: bold(20, 26),
+  small: regular(14, 20),
+} satisfies Record<string, TextStyle>;
 
 /**
- * Six plain smells that every accord belongs to. Their color is only used in the family drawings
- * and in the bottle drawn for colognes without a picture.
+ * Six plain smells that every accord belongs to. `sign` is the one that stands for the family in the look;
+ * the colors are only used in the old family drawings.
  */
 export const FAMILIES = {
-  fresh: { color: '#62D0D3', accords: ['citrus', 'fresh', 'aquatic', 'green', 'aromatic', 'lavender', 'fresh spicy', 'salty', 'mineral', 'metallic', 'fougere', 'musky'] },
-  floral: { color: '#F8A5C6', accords: ['floral', 'iris', 'violet', 'powdery'] },
-  fruity: { color: '#C6A4F5', accords: ['fruity', 'coconut'] },
-  sweet: { color: '#FFD152', accords: ['vanilla', 'sweet', 'almond', 'honey', 'coffee', 'chestnut', 'boozy', 'rum'] },
-  warm: { color: '#FF9350', accords: ['warm spicy', 'amber', 'cinnamon', 'cumin', 'incense', 'tobacco'] },
-  woody: { color: '#93CC6E', accords: ['woody', 'oud', 'vetiver', 'patchouli', 'mossy', 'earthy', 'leather', 'smoky', 'animalic'] },
+  fresh: { color: '#62D0D3', sign: 'citrus', accords: ['citrus', 'fresh', 'aquatic', 'green', 'aromatic', 'lavender', 'fresh spicy', 'salty', 'mineral', 'metallic', 'fougere', 'musky'] },
+  floral: { color: '#F8A5C6', sign: 'floral', accords: ['floral', 'iris', 'violet', 'powdery'] },
+  fruity: { color: '#C6A4F5', sign: 'fruity', accords: ['fruity', 'coconut'] },
+  sweet: { color: '#FFD152', sign: 'vanilla', accords: ['vanilla', 'sweet', 'almond', 'honey', 'coffee', 'chestnut', 'boozy', 'rum'] },
+  warm: { color: '#FF9350', sign: 'cinnamon', accords: ['warm spicy', 'amber', 'cinnamon', 'cumin', 'incense', 'tobacco'] },
+  woody: { color: '#93CC6E', sign: 'woody', accords: ['woody', 'oud', 'vetiver', 'patchouli', 'mossy', 'earthy', 'leather', 'smoky', 'animalic'] },
 } as const;
 export type Family = keyof typeof FAMILIES;
 export const FAMILY_NAMES = Object.keys(FAMILIES) as Family[];

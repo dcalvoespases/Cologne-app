@@ -68,5 +68,5 @@ test('a damaged or newer save opens with whatever can be shown', () => {
   assert.deepEqual([s.entries.d.lastWorn, s.entries.d.snapshot.accords, s.entries.d.snapshot.brand], [undefined, [], '']);
   assert.deepEqual(s.removed, { z: 5 });
   assert.deepEqual([s.settings.themeMode, s.settings.expert, s.settings.hemisphere], ['auto', true, 'north']);
-  assert.deepEqual(readSaved(null, defaults), { entries: {}, removed: {}, settings: defaults });
+  assert.deepEqual(readSaved(null, defaults), { entries: {}, removed: {}, cards: {}, settings: defaults });
 });

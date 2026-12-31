@@ -20,7 +20,7 @@ const web = Platform.OS === 'web';
 export function T({ v = 'body', tone = 'ink', bold, style, ...p }: TextProps & { v?: keyof typeof type; tone?: Tone; bold?: boolean }) {
   const { c } = useTheme();
   // One H1 per screen (its title); section titles are H2.
-  return <Text aria-level={p.accessibilityRole === 'header' ? (v === 'title' ? 1 : 2) : undefined} {...p} style={[type[v], bold && { fontFamily: fonts.bold }, { color: tone === 'accent' ? c.accentText : c[tone] }, v === 'body' || v === 'small' ? styles.wrap : styles.balance, style]} />;
+  return <Text aria-level={p.accessibilityRole === 'header' ? (v === 'title' ? 1 : 2) : undefined} {...p} style={[type[v], bold && { fontFamily: fonts.bold }, { color: tone === 'accent' ? c.accentText : c[tone] }, ['body', 'second', 'caption', 'small'].includes(v) ? styles.wrap : styles.balance, style]} />;
 }
 
 // Keyboard focus rings come from one CSS rule in public/index.html, shown only for :focus-visible.
@@ -122,7 +122,7 @@ export function UndoButton({ onPress, style }: { onPress: () => void; style?: St
   return <Button kind="secondary" label={t('common.undo')} style={style} onPress={() => { if (Date.now() - shown >= 500) onPress(); }} />;
 }
 
-/** A 44 x 44 button with only an icon; `label` is what screen readers say. */
+/** A 48 x 48 button with only an icon; `label` is what screen readers say. */
 export function IconButton({ icon, label, onPress, color, badge }: { icon: IconName; label: string; onPress: () => void; color?: string; badge?: number }) {
   const { c } = useTheme();
   const press = usePress();
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   balance: web ? ({ textWrap: 'balance' } as TextStyle) : {},
   button: { minHeight: 52, paddingHorizontal: space.l, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', borderWidth: 1, flexDirection: 'row', gap: space.s },
   quiet: { paddingHorizontal: space.s, minHeight: 44 },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m },
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.m },
   badge: { position: 'absolute', top: 0, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   chip: { minHeight: 44, paddingHorizontal: space.m, borderRadius: 20, borderWidth: 1, alignItems: 'center', flexDirection: 'row', gap: space.xs },
   segmented: { flexDirection: 'row', gap: space.xl },

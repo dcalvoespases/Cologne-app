@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { FAMILIES, familyOf, type Family } from '@/lib/theme';
 
 export type TabIconName = 'today' | 'browse' | 'identify' | 'collection' | 'news';
-export type IconName = 'back' | 'gear' | 'search' | 'filters' | 'close' | 'check' | 'chevron' | 'external';
+export type IconName = 'back' | 'gear' | 'search' | 'filters' | 'close' | 'check' | 'chevron' | 'external' | 'camera' | 'add' | 'minus' | 'more';
 
 // Body of the bottle: width, height, corner. A cologne always gets the same one.
 const BOTTLES = [[26, 32, 4], [32, 28, 9], [20, 34, 3], [30, 30, 15]] as const;
@@ -36,6 +36,10 @@ const ICONS: Record<IconName, string> = {
   search: 'M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L20.5 20.5',
   filters: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
   external: 'M13.5 4.5H19.5V10.5M19.5 4.5L11 13M17.5 14v4a2 2 0 0 1-2 2h-9.5a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2H10',
+  camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 10.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z',
+  add: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  more: 'M4.3 12a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0zM11.3 12a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0zM18.3 12a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0z',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5l1.6 1.2-2 3.5-1.9-.7a7.5 7.5 0 0 1-2.1 1.2L14.7 21h-4l-.3-2.3a7.5 7.5 0 0 1-2.1-1.2l-1.9.7-2-3.5 1.6-1.2a7.6 7.6 0 0 1 0-2.6L4.4 9.6l2-3.5 1.9.7a7.5 7.5 0 0 1 2.1-1.2L10.7 3.3h4l.3 2.3a7.5 7.5 0 0 1 2.1 1.2l1.9-.7 2 3.5-1.6 1.2a7.6 7.6 0 0 1 0 2.6z',
 };
 

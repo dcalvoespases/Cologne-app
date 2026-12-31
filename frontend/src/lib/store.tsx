@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
-import { api, type Card, type CollectionItem } from './api';
-import { readEntry, readSaved } from './saved';
+import { api, photoChanged, type Answer, type Card, type CollectionItem, type LiveCard, type OwnFields } from './api';
+import { applyCards, readCards, readEntry, readSaved, short } from './saved';
 import { PALETTES, seasonFor, type Season } from './theme';
 
 export type Status = 'owned' | 'saved' | 'wishlist';
@@ -20,6 +20,7 @@ export interface Entry {
   undo?: { wornCount?: number; lastWorn?: string; wornPart?: 'day' | 'evening' }; // how it was before the last wear
   compliments?: number;
   note?: string;
+  left?: number; // how full the bottle is, 0 to 1; missing until the owner says it
   bottleSize?: number;
   pricePaid?: number;
   purchaseDate?: string;
@@ -34,16 +35,16 @@ export interface Settings {
   expert: boolean; // show the notes, scores and gaps that enthusiasts look for
 }
 
-interface State { entries: Record<string, Entry>; removed: Record<string, number>; settings: Settings }
+interface State {
+  entries: Record<string, Entry>; removed: Record<string, number>; settings: Settings;
+  /** What the server says about each bottle of the collection (when to wear it, what it is like, its search); kept, so it shows offline too. */
+  cards: Record<string, LiveCard>;
+}
 
 const KEY = 'cologne-app/v1';
-const DEFAULT: State = { entries: {}, removed: {}, settings: { language: 'en', themeMode: 'auto', hemisphere: 'north', spendingCap: null, expert: false } };
+const DEFAULT: State = { entries: {}, removed: {}, cards: {}, settings: { language: 'en', themeMode: 'auto', hemisphere: 'north', spendingCap: null, expert: false } };
 
 const entryAt = (e: Entry) => e.at ?? (Date.parse(e.addedAt) || 0);
-
-/** Only the short form of the cologne travels; the page hands over its whole record. */
-const short = ({ id, name, brand, year, kind, cloneOf, accords, seasons, price, size, concentration, picture }: Card): Card =>
-  ({ id, name, brand, year, kind, cloneOf, accords, seasons, price, size, concentration, picture });
 
 const toItems = (s: State): CollectionItem[] => [
   ...Object.values(s.entries).map((e) => ({ id: e.id, at: entryAt(e), entry: { ...e, snapshot: short(e.snapshot) } })),
@@ -67,6 +68,14 @@ function merge(s: State, items: CollectionItem[]): State {
   return changed ? { ...s, entries, removed } : s;
 }
 
+/** Puts one answer about a cologne added by hand into the phone's copy. */
+const withCard = (s: State, id: string, card: unknown): State => {
+  const cards = readCards({ [id]: card });
+  return { ...s, cards: { ...s.cards, ...cards }, entries: applyCards(s.entries, cards) };
+};
+/** Its search is running on the server now, not waiting for its next day. */
+const isLooking = (c?: LiveCard, now = Date.now()) => c?.lookup?.state === 'searching' && !(c.lookup.nextTry && Date.parse(c.lookup.nextTry) > now);
+
 interface Ctx extends Omit<State, 'removed'> {
   ready: boolean;
   now: Date; // the clock, moved on when the hour changes and on coming back to the app
@@ -76,6 +85,12 @@ interface Ctx extends Omit<State, 'removed'> {
   update: (id: string, patch: Partial<Entry>) => void;
   restore: (entry: Entry) => void;
   setSettings: (patch: Partial<Settings>) => void;
+  /** Adds a cologne by hand; its id, at once. Its brand and smell come later by themselves. Throws an ApiError. */
+  add: (own: OwnFields) => Promise<string>;
+  /** Changes name, shape, color, fake or photo of one added by hand. Another name starts a new search. Throws an ApiError. */
+  change: (id: string, patch: Partial<OwnFields>) => Promise<void>;
+  /** What the owner says about the search: accept one of `options`, none of them, not the right one, or look again. Throws an ApiError. */
+  answer: (id: string, answer: Answer) => Promise<void>;
   ids: (status: Status) => string[];
 }
 
@@ -113,11 +128,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [state, ready]);
 
   // Every device sends its whole list and gets the merged one: at start, after a change, and on coming back to the app or online.
+  const writes = useRef(0); // answers asked for before a change by hand know nothing about it
+  const [answers, setAnswers] = useState(0);
   const sync = useCallback(() => {
+    const before = writes.current;
     api.collection(toItems(latest.current))
-      .then(({ items }) => { setState((s) => merge(s, items)); setSynced(true); })
-      .catch(() => setSynced(false)); // still kept on this device; the next try sends it
+      .then(({ items, cards: sent }) => {
+        setState((s) => {
+          const merged = merge(s, items);
+          if (!sent || before !== writes.current) return merged;
+          const cards = readCards(sent), entries = applyCards(merged.entries, cards);
+          // Nothing new: the same state, so nothing is drawn or saved again.
+          return entries === merged.entries && JSON.stringify(cards) === JSON.stringify(s.cards) ? merged : { ...merged, entries, cards };
+        });
+        setSynced(true);
+      })
+      .catch(() => setSynced(false)) // still kept on this device; the next try sends it
+      .finally(() => setAnswers((n) => n + 1));
   }, []);
+  // While a brand and a smell are being looked for, ask again until they come: every 2.5 s, and after half a minute every 30 s.
+  const looking = Object.keys(state.entries).filter((id) => isLooking(state.cards[id])).join();
+  const since = useRef({ looking: '', at: 0 });
+  useEffect(() => {
+    if (since.current.looking !== looking) since.current = { looking, at: Date.now() };
+    if (!ready || !looking) return;
+    const timer = setTimeout(() => { if (AppState.currentState !== 'background') sync(); else setAnswers((n) => n + 1); }, Date.now() - since.current.at < 30_000 ? 2500 : 30_000);
+    return () => clearTimeout(timer);
+  }, [ready, looking, answers, sync]);
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(sync, edits ? 800 : 0);
@@ -164,12 +201,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setEdits((n) => n + 1);
   }, []);
 
+  const add = useCallback(async (own: OwnFields) => {
+    const { card, item } = await api.add(own);
+    writes.current++;
+    const entry = readEntry(item.id, item.entry);
+    if (entry) setState((s) => withCard({ ...s, entries: { ...s.entries, [item.id]: { ...entry, at: item.at } } }, item.id, card));
+    return item.id;
+  }, []);
+  const change = useCallback(async (id: string, patch: Partial<OwnFields>) => {
+    const { card } = await api.change(id, patch);
+    writes.current++;
+    if (patch.photo !== undefined) photoChanged(id);
+    setState((s) => withCard(s, id, card));
+  }, []);
+  const answer = useCallback(async (id: string, said: Answer) => {
+    const { card } = await api.answer(id, said);
+    writes.current++;
+    setState((s) => withCard(s, id, card));
+  }, []);
+
   const setSettings = useCallback((patch: Partial<Settings>) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })), []);
 
   const value = useMemo<Ctx>(() => ({
-    ...state, ready, now, visit, synced, setStatus, update, restore, setSettings,
+    ...state, ready, now, visit, synced, setStatus, update, restore, setSettings, add, change, answer,
     ids: (status) => Object.values(state.entries).filter((e) => e.status === status).map((e) => e.id),
-  }), [state, ready, now, visit, synced, setStatus, update, restore, setSettings]);
+  }), [state, ready, now, visit, synced, setStatus, update, restore, setSettings, add, change, answer]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
