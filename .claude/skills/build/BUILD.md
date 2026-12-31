@@ -1,6 +1,6 @@
 # BUILD
 
-Version 1.2
+Version 1.3
 
 How to take a wish ("I want this to look better, but I don't know how") to something researched, chosen, built, checked and released.
 For any app, website or design. This file holds the way of working only. What the project is, who uses it, its style and its rules live in the project itself: read them there first, and where they disagree with this file, the project wins.
@@ -81,10 +81,10 @@ The AI's own safety rules and the approval prompts of the program it runs in sti
      .claude/skills/build/permission.local.md
      ```
 
-   - If it does (the other files in `.claude/` stay ignored):
+   - If it does (the other files in `.claude/` stay ignored; the `/` in the first line keeps the rule to the main folder, so a `.claude/` inside another folder stays ignored too):
 
      ```gitignore
-     !.claude/
+     !/.claude/
      .claude/*
      !.claude/skills/
      .claude/skills/*
