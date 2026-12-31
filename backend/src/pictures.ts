@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, type Cologne } from './db.ts';
+import { CATALOG_FILE, HOUSES_FILE, MARKET_FILE, type Cologne, type Store } from './db.ts';
 
 const SIZE = 480;
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -54,6 +54,19 @@ export async function standingPicture(c: Pick<Cologne, 'imageUrl'>, dataDir: str
     return made;
   });
   return kept?.length ? kept : null;
+}
+
+let tinting: Promise<void> = Promise.resolve();
+const tintsWaiting = new Set<string>();
+/** Work out and store the bottle's colour from the picture we already have, one at a time in the background. Never downloads anything and never fails. */
+export function keepTint(store: Store, url: string, dataDir: string): Promise<void> {
+  if (tintsWaiting.has(url)) return tinting;
+  tintsWaiting.add(url);
+  return tinting = tinting.then(async () => {
+    if (store.hasTint(url)) return;
+    const kept = await readFile(`${fileOf(url, dataDir)}.webp`).catch(() => null);
+    if (kept) store.setTint(url, await tintOf(kept) ?? '');
+  }).catch((e) => console.error('tint:', e instanceof Error ? e.message : e)).finally(() => tintsWaiting.delete(url));
 }
 
 async function load(url: string, dataDir: string): Promise<Buffer> {
@@ -133,6 +146,53 @@ export async function standing(square: Buffer): Promise<Buffer | null> {
   const out = createCanvas(x1 - x0 + 1, y1 - y0 + 1);
   out.getContext('2d').drawImage(src, -x0, -y0);
   return out.encode('webp', 84);
+}
+
+/** The main colour of the bottle in a square picture, or null for an empty one. */
+export async function tintOf(square: Buffer): Promise<string | null> {
+  const img = await loadImage(square);
+  const { width: w, height: h } = img;
+  const ctx = createCanvas(w, h).getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const px = ctx.getImageData(0, 0, w, h).data;
+  // Colours as they look on the white they were photographed on.
+  const at = (p: number) => [0, 1, 2].map((k) => 255 + ((px[p * 4 + k] - 255) * px[p * 4 + 3]) / 255);
+  const far = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  const solid = px[3] > 200, bg = at(0);
+
+  const bottle: number[] = [];
+  let top = h, bottom = 0;
+  // Every other pixel of every other row says the same in a quarter of the time.
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      const p = y * w + x;
+      // With its background still there it may be a photo of a whole room: only the middle, where the bottle stands, is looked at.
+      // shortcut: a bottle far off the middle of such a photo gets the colour of what is there; find its outline if that shows up often.
+      if (solid ? far(at(p), bg) < 60 || Math.abs(x / w - 0.5) > 0.2 : px[p * 4 + 3] < 110) continue; // soft studio shadows are fainter than this
+      bottle.push(p);
+      top = Math.min(top, y);
+      bottom = y;
+    }
+  }
+  // Sums of r, g, b and a count: plain (white, label, clear glass), dark or gray, and 24 hues.
+  const bins = Array.from({ length: 26 }, () => [0, 0, 0, 0]);
+  let all = 0;
+  for (const p of bottle) {
+    if (p / w < top + (bottom - top) * 0.3) continue; // the cap says little about the bottle
+    const c = at(p), max = Math.max(...c), d = max - Math.min(...c);
+    const hue = d && (max === c[0] ? (c[1] - c[2]) / d + 6 : max === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4);
+    const bin = bins[d >= 28 ? 2 + (Math.round(hue * 4) % 24) : max > 150 ? 0 : 1];
+    for (let k = 0; k < 3; k++) bin[k] += c[k];
+    bin[3]++;
+    all++;
+  }
+  if (!all) return null;
+  // One colour spreads over neighbouring hues, so each counts with the two next to it.
+  const around = bins.slice(2).map((b, i) => b.map((v, k) => v + bins[2 + ((i + 1) % 24)][k] + bins[2 + ((i + 23) % 24)][k]));
+  const main = [bins[1], ...around].reduce((a, b) => (b[3] > a[3] ? b : a));
+  // Letters on a white or clear bottle are not its colour.
+  const [r, g, b, n] = main[3] >= all * 0.15 || !bins[0][3] ? main : bins[0];
+  return `#${[r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Trim the empty studio background and center the bottle on a square of the same color.

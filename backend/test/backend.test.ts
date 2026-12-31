@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,7 +11,7 @@ const { editDistance, matchScore, normalize, tokens } = await import('../src/tex
 const { currentSeason, insights, similar } = await import('../src/recommend.ts');
 const { matchPhoto } = await import('../src/identify.ts');
 const { createApp } = await import('../src/app.ts');
-const { squarePicture, standing } = await import('../src/pictures.ts');
+const { keepTint, squarePicture, standing, tintOf } = await import('../src/pictures.ts');
 const { createCanvas, loadImage } = await import('@napi-rs/canvas');
 
 const store = new Store(':memory:');
@@ -170,6 +171,86 @@ test('pictures: every link is https, and the empty background is trimmed away', 
   glass.drawImage(await loadImage(await squarePicture(canvas.toBuffer('image/png'))), 0, 0);
   assert.ok(glass.getImageData(240, 240, 1, 1).data[3] > 150, 'a white bottle does not vanish with the background');
   assert.equal((await app.request('/api/colognes/chanel-egoiste-platinum/image')).status, 404);
+});
+
+/** A made-up bottle, with a cap and a white label, on a studio background. */
+function bottle(glass: string, { cap = '#222', bg = '#fff', table = '' } = {}) {
+  const canvas = createCanvas(400, 600), ctx = canvas.getContext('2d');
+  const box = (color: string, ...r: [number, number, number, number]) => { ctx.fillStyle = color; ctx.fillRect(...r); };
+  box(bg, 0, 0, 400, 600);
+  if (table) box(table, 0, 400, 400, 200);
+  box(cap, 150, 60, 100, 100);
+  box('#8a8a8a', 98, 158, 204, 384); // the edge of the glass
+  box(glass, 100, 160, 200, 380);
+  box('#fff', 130, 280, 140, 120);
+  box('#111', 160, 320, 80, 14);
+  return squarePicture(canvas.toBuffer('image/png'));
+}
+
+test('tint: the colour of the bottle, not of its background, label or cap', async () => {
+  const near = async (pic: Promise<Buffer>, want: string) => {
+    const got = await tintOf(await pic);
+    assert.match(got ?? '', /^#[0-9a-f]{6}$/);
+    const rgb = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+    assert.ok(rgb(got!).every((v, i) => Math.abs(v - rgb(want)[i]) < 22), `${got} is not near ${want}`);
+  };
+  await near(bottle('#b01020'), '#b01020');
+  await near(bottle('#b01020', { bg: '#1c4a7a' }), '#b01020');
+  await near(bottle('#141416', { cap: '#d4af37' }), '#141416');
+  await near(bottle('#f0d9a8'), '#f0d9a8'); // clear glass shows the pale perfume in it
+  await near(bottle('#eceeef'), '#eceeef'); // empty clear glass
+  await near(bottle('#ffffff'), '#fbfbfb');
+  await near(bottle('#b01020', { bg: '#1c4a7a', table: '#c8a040' }), '#b01020'); // a photo with things around it
+  assert.equal(await tintOf(await createCanvas(480, 480).encode('webp')), null, 'nothing in the picture');
+});
+
+test('tint: made in the background from the kept picture, stored by picture, and a missing one is just null', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cologne-tint-')), file = join(dir, 'old.db');
+  const url = 'https://pictures.example/red.jpg';
+  const rows = [{ id: 'red', name: 'Red', brand: 'Nord', imageUrl: url, top: ['Bergamot', 'Pink Pepper'], heart: ['Moon Dust', 'Tea Rose'], base: ['Virginia Cedar'] },
+    { id: 'gone', name: 'Gone', brand: 'Nord', imageUrl: 'https://pictures.example/gone.jpg' }, { id: 'none', name: 'None', brand: 'Nord' }];
+  const old = new Store(file);
+  old.seed(rows);
+  old.db.exec('DROP TABLE tints'); // a database from before tints
+  old.db.close();
+  const kept = join(dir, 'pictures', `${createHash('sha256').update(`2|${url}`).digest('hex').slice(0, 24)}.webp`);
+  mkdirSync(join(dir, 'pictures'));
+  writeFileSync(kept, await bottle('#b01020'));
+  let s = new Store(file);
+  const api = createApp({ store: s, dataDir: dir });
+  const get = async (path: string) => (await (await api.request(path)).json()) as any;
+  const tints = async () => Object.fromEntries((await get('/api/colognes')).items.map((c: any) => [c.id, c.tint]));
+  assert.deepEqual(await tints(), { gone: null, none: null, red: null }, 'a list never waits and never starts anything');
+  assert.equal((await api.request('/api/colognes/red/image')).status, 200);
+  assert.equal((await api.request('/api/colognes/gone/image')).status, 404);
+  await keepTint(s, 'https://pictures.example/gone.jpg', dir); // waits for the ones before it
+  const now = await tints();
+  assert.match(now.red, /^#[a-c][0-9a-f]{5}$/);
+  assert.deepEqual([now.gone, now.none], [null, null]);
+  const page = await get('/api/colognes/red');
+  assert.equal(page.tint, now.red);
+  assert.deepEqual(page.noteSmells, { Bergamot: 'citrus', 'Pink Pepper': 'fresh spicy', 'Moon Dust': null, 'Tea Rose': null, 'Virginia Cedar': 'woody' });
+  assert.deepEqual((await get('/api/colognes/none')).noteSmells, {});
+  s.db.close();
+  s = new Store(file);
+  s.seed(rows);
+  assert.equal(s.get('red')!.tint, now.red, 'kept over a restart');
+  s.seed([{ ...rows[0], imageUrl: 'https://pictures.example/new.jpg' }]);
+  assert.equal(s.get('red')!.tint, null, 'another picture, another tint');
+  s.db.close();
+
+  // An owned cologne gets its tint with the next sync, from the picture already kept.
+  const t = new Store(':memory:');
+  t.seed(rows);
+  const phone = createApp({ store: t, dataDir: dir });
+  const entry = { id: 'red', status: 'owned', addedAt: '2026-01-01T00:00:00Z', left: 0.35, snapshot: { id: 'red', name: 'Red', brand: 'Nord', accords: [] } };
+  const sync = async (items: unknown[]) => (await (await phone.request('/api/collection', { method: 'POST', body: JSON.stringify({ items }) })).json()) as any;
+  assert.equal((await sync([{ id: 'red', at: 1, entry }])).cards.red.tint, null);
+  await keepTint(t, 'https://pictures.example/gone.jpg', dir);
+  const again = await sync([]);
+  assert.deepEqual([again.cards.red.tint, again.cards.red.left, again.items[0].entry.left], [now.red, 0.35, 0.35]);
+  t.db.close();
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('a database from before pictures existed is upgraded and keeps its data', () => {

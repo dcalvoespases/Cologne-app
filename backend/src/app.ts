@@ -13,7 +13,8 @@ import { currentSeason, eveningFit, insights, similar } from './recommend.ts';
 import { enrich, importRemote, journal, searchRemote } from './scento.ts';
 import { identifyPhoto, imageSize, matchPhoto, proposedName } from './identify.ts';
 import { createLookup, type LookupRunner } from './lookup.ts';
-import { dropOwnPicture, keepOwnPicture, picture, standingPicture } from './pictures.ts';
+import { dropOwnPicture, keepOwnPicture, keepTint, picture, standingPicture } from './pictures.ts';
+import { smellOf } from './shops.ts';
 import { normalize } from './text.ts';
 import newReleases from '../catalog/releases.json' with { type: 'json' };
 import stores from '../catalog/stores.json' with { type: 'json' };
@@ -32,6 +33,7 @@ const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'st
 const card = (c: Cologne) => ({
   id: c.id, name: c.name, brand: c.brand, year: c.year, kind: c.kind, cloneOf: c.cloneOf,
   accords: c.accords.slice(0, 4), seasons: c.seasons, price: c.price, size: c.size, concentration: c.concentration, picture: !!c.imageUrl,
+  tint: c.own?.color ?? (c.tint || null),
   // Only on colognes added by hand: what the owner chose.
   ...(c.own && { own: c.own }),
 });
@@ -226,6 +228,7 @@ export function createApp({ store, dataDir, webDir, lookup = createLookup(store)
     return c.json({
       ...col,
       ...panel(col),
+      noteSmells: Object.fromEntries([...col.top, ...col.heart, ...col.base].map((n) => [n, smellOf(n)])),
       original: original ? card(original) : null,
       clones: store.clonesOf(col.id).map(card),
       similar: similar(col, store.all().filter((x) => !twins.has(x.id)), 8).map((s) => ({ ...card(s.cologne), score: Math.round(s.score * 100) / 100, shared: s.shared })),
@@ -240,6 +243,7 @@ export function createApp({ store, dataDir, webDir, lookup = createLookup(store)
     const q = c.req.query();
     const img = col && ('stand' in q ? await standingPicture(col, dataDir) : 'trim' in q ? (await standingPicture(col, dataDir)) ?? (await picture(col, dataDir)) : await picture(col, dataDir));
     if (!img) return err(c, 404, 'not_found');
+    if (!col!.own && col!.tint === null) void keepTint(store, col!.imageUrl!, dataDir);
     return c.body(new Uint8Array(img), 200, { 'content-type': 'image/webp', 'cache-control': col!.own ? 'private, no-cache' : 'public, max-age=86400' });
   });
 
@@ -270,6 +274,8 @@ export function createApp({ store, dataDir, webDir, lookup = createLookup(store)
       const col = store.get(id);
       if (!col) continue;
       cards[id] = panel(col, entry);
+      // Pictures kept from before tints existed: the shelf may never ask for them again.
+      if (!col.own && col.imageUrl && col.tint === null) void keepTint(store, col.imageUrl, dataDir);
       // A brand found later reaches the saved copy too. `at` stays: this is no change of the owner's and must not win over one.
       if (col.own) entry.snapshot = { ...snapshot, ...card(col) };
     }

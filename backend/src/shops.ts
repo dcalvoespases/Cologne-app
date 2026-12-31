@@ -87,6 +87,13 @@ const notesIn = (text: string) => NOTES
   // "Pink Pepper" also reads as "Pepper", "Orange Blossom" as "Orange".
   .filter((n, _, all) => !all.some((o) => o !== n && (o.endsWith(` ${n}`) || o.startsWith(`${n} `) || (n === 'Lily' && o === 'Lily of the Valley'))));
 
+/** The smell word a note belongs to; null when the table doesn't know it or its words point to different smells ("Tea Rose"). */
+export function smellOf(note: string): string | null {
+  const names = notesIn(normalize(note));
+  const smells = new Set(NOTES.filter(([name]) => names.includes(name)).map(([, smell]) => smell));
+  return smells.size === 1 ? [...smells][0] : null;
+}
+
 /** Top, heart and base notes, only when the shop lists them as such. */
 export function pyramid(text: string): Pick<Cologne, 'top' | 'heart' | 'base'> {
   const none = { top: [], heart: [], base: [] };

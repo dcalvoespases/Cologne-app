@@ -46,6 +46,8 @@ export interface Cologne {
   scentoUrl: string | null;
   officialUrl: string | null;
   imageUrl: string | null;
+  /** Main colour of the bottle in the picture: null = not looked at yet, '' = none can be told. */
+  tint: string | null;
   views: number;
   saves: number;
 }
@@ -129,6 +131,10 @@ CREATE TABLE IF NOT EXISTS mine (
   refused TEXT NOT NULL DEFAULT '[]',
   found TEXT NOT NULL DEFAULT '[]'
 );
+CREATE TABLE IF NOT EXISTS tints (
+  image_url TEXT PRIMARY KEY,
+  tint TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS remote_cache (
   key TEXT PRIMARY KEY,
   body TEXT NOT NULL,
@@ -136,7 +142,7 @@ CREATE TABLE IF NOT EXISTS remote_cache (
 );
 `;
 
-const SELECT = 'SELECT c.*, m.shape, m.color, m.fake FROM colognes c LEFT JOIN mine m ON m.cologne_id = c.id';
+const SELECT = 'SELECT c.*, m.shape, m.color, m.fake, t.tint FROM colognes c LEFT JOIN mine m ON m.cologne_id = c.id LEFT JOIN tints t ON t.image_url = c.image_url';
 
 /** What a lookup may fill in on a cologne added by hand. The name, the shape, the color, the fake mark and the photo are the owner's and are not here. */
 export const FACTS = ['brand', 'year', 'perfumer', 'concentration', 'gender', 'kind', 'cloneOf', 'accords', 'top', 'heart', 'base', 'seasons', 'time', 'occasions',
@@ -201,6 +207,7 @@ function fromRow(r: Row): Cologne {
     scentoUrl: (r.scento_url as string) ?? null,
     officialUrl: (r.official_url as string) ?? null,
     imageUrl: (r.image_url as string) ?? null,
+    tint: (r.tint as string) ?? null,
     ...(r.source === 'mine' && { own: { shape: r.shape, color: r.color, fake: !!r.fake } as OwnLook }),
     views: r.views as number,
     saves: r.saves as number,
@@ -366,6 +373,16 @@ export class Store {
     this.cache?.set(id, fromRow(this.db.prepare(`${SELECT} WHERE c.id = ?`).get(id) as Row));
   }
 
+  hasTint(imageUrl: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM tints WHERE image_url = ?').get(imageUrl);
+  }
+
+  /** Kept by picture, not by cologne: another picture has no tint yet, and colognes that share one share its tint. */
+  setTint(imageUrl: string, tint: string) {
+    this.db.prepare('INSERT OR REPLACE INTO tints (image_url, tint) VALUES (?, ?)').run(imageUrl, tint);
+    for (const c of this.cache?.values() ?? []) if (c.imageUrl === imageUrl) c.tint = tint;
+  }
+
   get(id: string): Cologne | null {
     return this.byId().get(id) ?? null;
   }
@@ -486,7 +503,7 @@ export class Store {
   }
 
   /** Add a cologne found outside the catalog. Returns its id. */
-  insert(c: Omit<Cologne, 'views' | 'saves'>) {
+  insert(c: Omit<Cologne, 'tint' | 'views' | 'saves'>) {
     this.seed([c]);
     this.db.prepare('UPDATE colognes SET source = ?, notes_source = ?, description = ?, family = ?, scento_url = ?, enriched_at = unixepoch() WHERE id = ?')
       .run(c.source, c.notesSource, c.description, c.family, c.scentoUrl, c.id);

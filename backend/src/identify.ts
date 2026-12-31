@@ -1,7 +1,7 @@
 import { createCanvas, loadImage, type Canvas, type Image } from '@napi-rs/canvas';
 import { wordsOf, type Cologne, type Store } from './db.ts';
 import { modelFile } from './models.ts';
-import { picture } from './pictures.ts';
+import { keepTint, picture } from './pictures.ts';
 import { editDistance, matchScore, normalize, tokens } from './text.ts';
 
 // The recognition engine would otherwise send usage statistics to Microsoft. Read when it loads, further down.
@@ -132,6 +132,7 @@ async function learn(store: Store, dataDir: string) {
       }
       const pic = await picture({ imageUrl }, dataDir);
       if (!pic) continue;
+      void keepTint(store, imageUrl, dataDir);
       const v = await fingerprint(await loadImage(pic), dataDir);
       store.cachePut(key, Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString('base64'));
       known.set(imageUrl, v);

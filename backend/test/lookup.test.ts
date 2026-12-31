@@ -204,6 +204,7 @@ test('mine: lives in the collection like any other, and a find reaches the saved
   const r = (await s.send('POST', '/api/colognes', { name: 'Cosa Nueva', ...look })).body;
   const id = r.card.id;
   assert.equal(r.item.entry.status, 'owned');
+  assert.deepEqual([r.card.tint, r.item.entry.snapshot.tint], ['#aabbcc', '#aabbcc'], 'its own colour');
   await s.lookup.tick();
   const sync = async (items: unknown[] = []) => (await s.send('POST', '/api/collection', { items })).body;
   // The phone logs a wear before the brand is found, with its old copy of the card.
