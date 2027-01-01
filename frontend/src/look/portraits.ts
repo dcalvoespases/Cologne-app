@@ -3,8 +3,8 @@ import type { Card } from '@/lib/api';
 import { shapeOf, tintOf } from './smells.ts';
 
 type Item = Pick<Card, 'id' | 'name' | 'brand' | 'accords' | 'own' | 'tint'>;
-/** The bottle alone, or standing on its box. */
-export type PortraitOn = 'none' | 'box';
+/** The bottle alone, standing on its box, or beside its closed box. */
+export type PortraitOn = 'none' | 'box' | 'pair';
 
 const CACHE = 'portraits';
 const VERSION = 1; // up by one when the 3D bottles change, so all of them are drawn again

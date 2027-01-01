@@ -5,9 +5,10 @@ import { Icon } from '@/components/icons';
 import { IconButton, Page, T, linkProps, pageScroll } from '@/components/ui';
 import { money } from '@/i18n';
 import { WHITE } from '@/lib/colour';
-import { FAMILIES, FAMILY_NAMES, NEUTRAL } from '@/lib/theme';
+import { NEUTRAL } from '@/lib/theme';
 import { Blotters, ErrorNote, LookButton, Note, SmellBlock, WallCell, WallComing, useBarSpace, useMargin, useWallColumns } from '@/look';
 import { familySmells, sortKey } from '@/look/filters';
+import { OpenBox, Pile, useWall } from '@/look/Pile';
 import { lazySheet } from '@/look/lazySheet';
 import { useBrowse } from '@/look/useBrowse';
 
@@ -19,6 +20,7 @@ export default function Browse() {
   const { t } = useTranslation();
   const margin = useMargin(), columns = useWallColumns(), bar = useBarSpace();
   const [open, setOpen] = useState(false);
+  const { wall, ink } = useWall();
   const { f, set, clear, items, total, loading, stale, hasMore, error, retry, more, facets } = useBrowse();
   useEffect(() => { filters().catch(() => undefined); }, []);
   // What is chosen in the sheet, each one a tap away from being removed.
@@ -48,27 +50,21 @@ export default function Browse() {
         </View>
       ) : null}
 
-      {f.family || !chosen.length ? (
-        <>
-          <T v="title" accessibilityRole="header" style={{ paddingHorizontal: margin, paddingTop: 16, paddingBottom: 12 }}>{t('browse.smells')}</T>
+      {f.family ? (
+        <View style={styles.inside}>
+          <OpenBox family={f.family} onClose={() => set({ family: undefined, smell: undefined })} />
           <View style={styles.blocks}>
-            {FAMILY_NAMES.map((n, i) => {
-              const on = f.family === n, two = columns === 2, name = t(`family.${n}`);
-              if (f.family && !on) return null;
-              // The wide one of each pair changes sides from row to row.
-              const wide = two && (i % 4 === 0 || i % 4 === 3);
-              return (
-                <SmellBlock key={n} word={FAMILIES[n].sign} label={name} detail={on ? undefined : t(`family.like.${n}`)} a11yLabel={on ? `${name}, ${t('browse.allSmells')}` : undefined} v="section" on={on} first={on || i % (two ? 2 : 3) === 0}
-                  height={on ? 96 : 138} sign={{ size: on ? 88 : 112, right: -10, bottom: on ? -14 : -22 }} grow={wide ? 1.18 : 1}
-                  style={{ flexBasis: on ? '100%' : two ? (wide ? '53%' : '45%') : '32%' }} onPress={() => set({ family: on ? undefined : n, smell: undefined })} />
-              );
-            })}
-            {f.family ? familySmells(f.family, facets.data?.accords).map((w, i) => (
+            {familySmells(f.family, facets.data?.accords).map((w, i) => (
               <SmellBlock key={w} word={w} on={f.smell === w} first={i % columns === 0} height={72} sign={{ size: 56 }}
                 style={{ flexBasis: `${100 / columns - 2}%` }} onPress={() => set({ smell: f.smell === w ? undefined : w })} />
-            )) : null}
+            ))}
           </View>
-        </>
+        </View>
+      ) : !chosen.length ? (
+        <View style={{ backgroundColor: wall, paddingTop: 8 }}>
+          <T v="title" accessibilityRole="header" style={{ paddingHorizontal: margin, paddingTop: 8, color: ink }}>{t('browse.smells')}</T>
+          <Pile onPick={(family) => set({ family, smell: undefined })} />
+        </View>
       ) : null}
 
       {/* An error or an empty answer says so itself. */}
@@ -110,6 +106,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 16, paddingRight: 8 },
   search: { flex: 1, minHeight: 52, borderWidth: 1, borderColor: NEUTRAL.control, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   chosen: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 12 },
+  inside: { paddingTop: 12 },
   blocks: { flexDirection: 'row', flexWrap: 'wrap' },
   gap: { height: 28 },
   stale: { opacity: 0.5 },

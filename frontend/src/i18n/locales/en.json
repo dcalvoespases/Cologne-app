@@ -167,7 +167,8 @@
     "addMyself": "Add it myself",
     "another": "Take another photo",
     "tooBigTitle": "That photo is too big",
-    "tooBigBody": "Choose a smaller one or take it again."
+    "tooBigBody": "Choose a smaller one or take it again.",
+    "free": "Free space"
   },
   "cologne": {
     "saves": "Costs {{price}} less",
@@ -311,7 +312,9 @@
     "popular": "Popular",
     "popularBody": "The best-known colognes in the catalog.",
     "rank": "Number {{n}}",
-    "arrived": "Arrived on {{date}}"
+    "arrived": "Arrived on {{date}}",
+    "openPage": "Open its page",
+    "readAll": "Read the whole article"
   },
   "settings": {
     "title": "Settings",

@@ -1,14 +1,15 @@
 // @ts-nocheck
-// Pictures of one bottle, alone and standing on its box, for the screens that have no 3D. Drawn with the shelf's own graphics, where nobody sees it.
+// Pictures of one bottle, alone, standing on its box and beside it, for the screens that have no 3D. Drawn with the shelf's own graphics, where nobody sees it.
 import * as THREE from 'three';
 import { createStudio } from './studio.js';
 import { makeBottle, disposeBottle } from './bottles.js';
 import { makeBox, boxMaterial, sizeOf, dressOf, groundTone, colorOf, lightness, shade } from './boxes.js';
 
-const W = 680, H = 880, YAW = -0.44, TURN = 0.2, SHOWN = 5 /* cm of the box that are seen */, rad = Math.PI / 180;
+const H = 880, YAW = -0.44, TURN = 0.2, SHOWN = 5 /* cm of the box that are seen */, rad = Math.PI / 180;
 
-/** on: 'none' or 'box'. free(): nobody is touching anything. Gives a WebP, or null if the shelf was closed or used meanwhile. */
+/** on: 'none', 'box' or 'pair' (the bottle in front of its closed box, a square picture). free(): nobody is touching anything. Gives a WebP, or null if the shelf was closed or used meanwhile. */
 export async function portrait(shared, b, on, free) {
+  const W = on === 'pair' ? 880 : 680;
   const light = lightness(colorOf(b)), tone = groundTone(colorOf(b), light > 0.62 ? 0.5 : 0.76);
   const studio = createStudio(document.createElement('div'), { on: shared, backdrop: tone, fov: 16 }), { scene, camera } = studio, { renderer } = shared, trash = [];
   const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.isXRRenderTarget = true; rt.texture.colorSpace = THREE.SRGBColorSpace; // the same colours as on the screen
@@ -23,7 +24,18 @@ export async function portrait(shared, b, on, free) {
       body.castShadow = body.receiveShadow = shadow.receiveShadow = true; tray.position.y = top - 0.1; shadow.position.y = top - 0.08; g.add(body, tray, shadow); g.position.y = -top; g.rotation.y = YAW; scene.add(g);
       trash.push(...Object.values(box.geo), ...box.maps, mat, tray.material, shadow.geometry, shadow.material); wide = Math.hypot(size.w, size.d) * 0.98; low = -SHOWN;
     }
-    const high = u.height + 0.5, far = Math.max(high - low, (wide + 1.2) * H / W) / 2 / Math.tan(8 * rad), y = (high + low) / 2;
+    let tall = u.height;
+    if (on === 'pair') {
+      const dress = dressOf(b), size = sizeOf(b, dress);
+      const box = makeBox(b, { size, dens: 70, least: 0.6, quality: 'hero', dress }), g = new THREE.Group(), mat = boxMaterial(box, { value: new THREE.Color(tone) }, true);
+      const body = new THREE.Mesh(box.geo.base, mat), lid = new THREE.Mesh(box.geo.lid, mat);
+      body.castShadow = body.receiveShadow = lid.castShadow = lid.receiveShadow = true; lid.position.y = box.lidFrom; g.add(body, lid); scene.add(g);
+      trash.push(...Object.values(box.geo), ...box.maps, mat);
+      // Side by side, the bottle a little in front, overlapping the box by a finger.
+      wide = u.width + size.w - 0.6; tall = Math.max(u.height, size.h);
+      bottle.position.set((u.width - wide) / 2, 0, 1.5); bottle.rotation.y = TURN + YAW / 3; g.position.set((wide - size.w) / 2, 0, -1.5); g.rotation.y = YAW / 2;
+    }
+    const high = tall + 0.5, far = Math.max(high - low, (wide + 1.2) * H / W) / 2 / Math.tan(8 * rad), y = (high + low) / 2;
     camera.aspect = W / H; camera.position.set(0, y + far * Math.sin(8 * rad), far * Math.cos(8 * rad)); camera.near = far - 40; camera.far = far + 60; camera.lookAt(0, y, 0); camera.updateProjectionMatrix(); studio.aim({ x: 0, y: 4, z: 0, r: 18 });
     await renderer.compileAsync(scene, camera); if (!free()) return null;
 

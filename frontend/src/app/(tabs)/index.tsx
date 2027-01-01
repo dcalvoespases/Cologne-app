@@ -6,18 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton, T, cologneHref, linkProps, pageScroll, useLater } from '@/components/ui';
 import { api } from '@/lib/api';
 import { QUIET, familyOf, suits } from '@/lib/theme';
-import { INK, WHITE, wallGround } from '@/lib/colour';
+import { INK, WHITE } from '@/lib/colour';
 import { useStore, useTheme } from '@/lib/store';
 import { useAsync } from '@/lib/useAsync';
 import { choose, partNow, wearDay, wearOrder, wornIn, type Part } from '@/lib/wear';
-import { Bottle, Drawing, ErrorNote, FlaskArt, LookButton, Panel, Press, Wall, lineOf, tintOf, useBarSpace, useMargin, useWallColumns } from '@/look';
+import { Bottle, Drawing, ErrorNote, FlaskArt, LookButton, Panel, Press, Wall, lineOf, useBarSpace, useMargin, useWallColumns } from '@/look';
 import { WORDS_FIT } from '@/look/press';
-import { Scene, sceneTones } from '@/look/Scene';
+import { Furniture, inkOn } from '@/look/Furniture';
+import { Niche } from '@/look/Niche';
+
+const BAY = require('../../../assets/images/furniture/s-bay.webp');
 
 export default function Home() {
   const { t } = useTranslation();
   const { ids, entries, ready, now } = useStore();
-  const { season } = useTheme();
+  const { season, look } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions(), bar = useBarSpace(), margin = useMargin();
   // The room above the bottom bar, and what the panel takes of it: the scene gets the rest. The first guesses are the usual sizes.
@@ -65,32 +68,32 @@ export default function Home() {
   const empty = ready && !owned.length;
   // From 700 px of room the bottle goes to the left of its panel, so a phone on its side still shows both.
   const wide = room.width >= 700, height = room.height - bar;
-  const scene = { width: wide ? Math.round(room.width * 0.55) : room.width, height: wide ? Math.max(320, Math.min(640, height)) : Math.max(300, height - panel + 12) };
-  const { ink, soft } = sceneTones(front ? tintOf(front.snapshot) : null, season, part);
+  const width = wide ? Math.round(room.width * 0.55) : room.width, night = part === 'evening', ink = inkOn(look, night);
   const more = insights.data?.recommendations ?? [];
   const like = Object.fromEntries(more.flatMap(({ cologne, reason }) => (reason.type === 'similar' && reason.toName ? [[cologne.id, reason.toName]] : [])));
 
   return (
     <ScrollView {...pageScroll} style={{ backgroundColor: WHITE }} contentContainerStyle={{ paddingBottom: bar }} onLayout={(e) => setRoom(e.nativeEvent.layout)}>
       <View style={wide && styles.sides}>
-        {/* Big letters may need more than its height: then it grows, so the panel never covers them. */}
-        <View style={{ width: scene.width, minHeight: scene.height }}>
-          <Scene item={front?.snapshot} season={season} part={part} {...scene}>{empty ? <Unknown height={scene.height * 0.7} /> : null}</Scene>
-          <View pointerEvents="box-none" style={{ paddingTop: insets.top + (scene.height < 440 ? 12 : 32), paddingLeft: margin, paddingBottom: 20 }}>
-            <View style={styles.top}>
-              {empty ? <T v="title" accessibilityRole="header" style={{ color: ink }}>{t(`home.${part}`)}</T> : (
-                <View accessibilityRole="tablist" style={styles.parts}>
-                  {(['day', 'evening'] as const).map((p) => (
-                    <Pressable key={p} accessibilityRole="tab" aria-selected={part === p} onPress={() => setChose({ day, part: p })} style={styles.part}>
-                      <T v="title" style={{ color: part === p ? ink : soft }}>{t(`home.${p}`)}</T>
-                    </Pressable>
-                  ))}
+        <View style={{ width }}>
+          <Niche item={front?.snapshot} look={look} night={night} width={width} top={insets.top} empty={empty ? <Unknown height={230} /> : null}
+            head={(
+              <View style={{ paddingTop: 8, paddingLeft: margin }}>
+                <View style={styles.top}>
+                  {empty ? <T v="title" accessibilityRole="header" style={{ color: ink }}>{t(`home.${part}`)}</T> : (
+                    <View accessibilityRole="tablist" style={styles.parts}>
+                      {(['day', 'evening'] as const).map((p) => (
+                        <Pressable key={p} accessibilityRole="tab" aria-selected={part === p} onPress={() => setChose({ day, part: p })} style={styles.part}>
+                          <T v="title" style={[{ color: ink }, part === p ? [styles.chosen, { borderColor: ink }] : { opacity: 0.72 }]}>{t(`home.${p}`)}</T>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                  <IconButton icon="gear" label={t('common.settings')} color={ink} onPress={() => router.push('/settings' as Href)} />
                 </View>
-              )}
-              <IconButton icon="gear" label={t('common.settings')} color={ink} onPress={() => router.push('/settings' as Href)} />
-            </View>
-            <T accessibilityLiveRegion="polite" style={[styles.why, { color: ink }]}>{why()}</T>
-          </View>
+                <T accessibilityLiveRegion="polite" style={[styles.why, { color: ink }]}>{why()}</T>
+              </View>
+            )} />
         </View>
 
         <View style={[styles.panel, wide && styles.side]} onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}>
@@ -106,24 +109,24 @@ export default function Home() {
       </View>
 
       {others.length ? (
-        <>
-          <Title text={t(`home.also.${part}`)}>
+        <Furniture look={look} night={night} picture={BAY}>
+          <Title text={t(`home.also.${part}`)} color={ink}>
             {owned.length > others.length + 1 ? (
-              <Pressable {...linkProps('/collection')} hitSlop={{ left: 12, right: 12 }} style={styles.all}><T v="label">{t('home.all', { count: owned.length })}</T></Pressable>
+              <Pressable {...linkProps('/collection')} hitSlop={{ left: 12, right: 12 }} style={styles.all}><T v="label" style={{ color: ink }}>{t('home.all', { count: owned.length })}</T></Pressable>
             ) : null}
           </Title>
           <View style={styles.row}>
-            {others.map((id, i) => {
+            {others.map((id) => {
               const { snapshot } = entries[id];
               return (
-                <Press key={id} href={cologneHref(id)} accessibilityLabel={snapshot.name} style={[styles.other, WORDS_FIT, { backgroundColor: wallGround(tintOf(snapshot)), paddingLeft: i ? 12 : margin }]}>
-                  <T bold style={styles.otherName}>{snapshot.name}</T>
-                  <View style={[styles.otherBottle, { left: i ? 0 : 8 }]}><Bottle item={snapshot} height={Math.min(142, room.width / others.length)} blend /></View>
+                <Press key={id} href={cologneHref(id)} accessibilityLabel={snapshot.name} style={[styles.other, WORDS_FIT]}>
+                  <Bottle item={snapshot} on="pair" height={Math.min(150, room.width / 3 - 8)} />
+                  <T bold style={[styles.otherName, { color: ink }]} numberOfLines={2}>{snapshot.name}</T>
                 </Press>
               );
             })}
           </View>
-        </>
+        </Furniture>
       ) : null}
 
       <Title text={t(`season.blurb.${season}`).replace(/\.$/, '')} />
@@ -133,8 +136,8 @@ export default function Home() {
   );
 }
 
-function Title({ text, children }: { text: string; children?: React.ReactNode }) {
-  return <View style={[styles.title, { paddingHorizontal: useMargin() }]}><T v="section" accessibilityRole="header" style={styles.titleText}>{text}</T>{children}</View>;
+function Title({ text, color, children }: { text: string; color?: string; children?: React.ReactNode }) {
+  return <View style={[styles.title, { paddingHorizontal: useMargin() }]}><T v="section" accessibilityRole="header" style={[styles.titleText, color ? { color } : null]}>{text}</T>{children}</View>;
 }
 
 /** A bottle nobody has photographed yet, on its open box. */
@@ -184,16 +187,16 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 8, minHeight: 48 },
   parts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, flexShrink: 1 },
   part: { minHeight: 48, justifyContent: 'center' },
-  why: { maxWidth: 260 },
+  why: { maxWidth: 300 },
+  chosen: { borderBottomWidth: 4 },
   panel: { backgroundColor: WHITE, borderTopLeftRadius: 12, borderTopRightRadius: 12, marginTop: -12, overflow: 'hidden' },
   side: { flex: 1, marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, alignSelf: 'center' },
   title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 16, rowGap: 15, paddingTop: 28, paddingBottom: 12 },
   titleText: { flexShrink: 1 },
   all: { minHeight: 48, marginVertical: -15, justifyContent: 'center' },
-  row: { flexDirection: 'row', flexWrap: 'wrap' },
-  other: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 240, paddingTop: 12, paddingRight: 8, paddingBottom: 160 },
-  otherName: { color: INK, lineHeight: 20 },
-  otherBottle: { position: 'absolute', right: 0, bottom: 12, alignItems: 'center' },
+  row: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 10, paddingBottom: 16 },
+  other: { flex: 1, maxWidth: 170, alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
+  otherName: { lineHeight: 18, minHeight: 36, textAlign: 'center' },
   mark: { position: 'absolute', zIndex: 2, color: INK, fontFamily: 'FamiljenGrotesk_700Bold' },
   wall: { flexDirection: 'row', flexWrap: 'wrap' },
 });

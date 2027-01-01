@@ -25,7 +25,7 @@ const element = (v: ComponentRef<typeof View> | null) => v as unknown as HTMLEle
 async function missing(entries: Entry[]): Promise<[string, PortraitOn] | undefined> {
   if (typeof caches === 'undefined') return;
   await dropPortraits(entries.map((e) => e.id));
-  for (const e of entries) for (const on of ['box', 'none'] as const) if (!(await findPortrait(e.snapshot, on))) return [e.id, on];
+  for (const e of entries) for (const on of ['box', 'none', 'pair'] as const) if (!(await findPortrait(e.snapshot, on))) return [e.id, on];
 }
 
 /** The owner's bottles in 3D: their boxes on the shelf, or the bottles in a row. A tap takes one out, with its facts under it. */

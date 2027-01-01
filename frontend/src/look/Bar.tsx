@@ -7,6 +7,7 @@ import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type 
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/store';
+import { SEASON_TONES } from '@/lib/theme';
 import { BOXES, TODAY, type Place } from './barDrawings';
 import { Drawing } from './Drawing';
 
@@ -14,11 +15,6 @@ const web = Platform.OS === 'web';
 // One picture with five columns, 3 px for each px of the bar: the open boxes, their lids, their bottles.
 const PICTURE = require('../../assets/images/bar.webp');
 const SHEET = { width: 460, height: 172 }, COLUMN = 92;
-const LEDGE = {
-  winter: require('../../assets/images/ledge-winter.webp'), spring: require('../../assets/images/ledge-spring.webp'),
-  summer: require('../../assets/images/ledge-summer.webp'), autumn: require('../../assets/images/ledge-autumn.webp'),
-};
-const FOOT = { winter: '#263F35', spring: '#8C9C7B', summer: '#C69E46', autumn: '#6C2425' };
 // Asked for while the letters are still loading, so the boxes are there in the first frame.
 if (web && typeof window !== 'undefined') Image.prefetch(Asset.fromModule(PICTURE).uri);
 
@@ -36,12 +32,13 @@ function Piece({ place, y, width, height }: { place: number; y: number; width: n
   );
 }
 
-/** The painted ledge, over the whole width and under the phone's own bar. */
+/** The painted ledge, over the whole width and under the phone's own bar: the shelf's paint, so it follows the season. */
 export function Ledge() {
   const { look } = useTheme();
   return (
-    <View aria-hidden style={[styles.ledge, { height: useBarHeight() - 14, backgroundColor: FOOT[look] }]}>
-      <Image source={LEDGE[look]} contentFit="fill" style={{ width: '100%', height: 128 }} />
+    <View aria-hidden style={[styles.ledge, { height: useBarHeight() - 14, backgroundColor: SEASON_TONES[look] }]}>
+      <View style={styles.edge} />
+      <View style={styles.face} />
     </View>
   );
 }
@@ -95,6 +92,9 @@ export function BoxTab({ place, label, isFocused, onPress, href: _, ...props }: 
 
 const styles = StyleSheet.create({
   ledge: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+  // The shelf's lit top edge, and the shade of its front under it.
+  edge: { height: 4, backgroundColor: 'rgba(255,255,255,0.22)' },
+  face: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 18, backgroundColor: 'rgba(0,0,0,0.14)' },
   box: { width: 90, height: HEIGHT, transformOrigin: 'top' },
   paper: { position: 'absolute', left: 16, top: 34, width: 58, height: 43 },
   open: { position: 'absolute', left: 0, top: 16 },

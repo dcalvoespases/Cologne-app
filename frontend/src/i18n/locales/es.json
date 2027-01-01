@@ -167,7 +167,8 @@
     "addMyself": "La añado yo",
     "another": "Hacer otra foto",
     "tooBigTitle": "Esa foto es demasiado grande",
-    "tooBigBody": "Elige una más pequeña o hazla otra vez."
+    "tooBigBody": "Elige una más pequeña o hazla otra vez.",
+    "free": "Hueco libre"
   },
   "cologne": {
     "saves": "Cuesta {{price}} menos",
@@ -311,7 +312,9 @@
     "popular": "Populares",
     "popularBody": "Las colonias más conocidas del catálogo.",
     "rank": "Número {{n}}",
-    "arrived": "Llegó el {{date}}"
+    "arrived": "Llegó el {{date}}",
+    "openPage": "Abrir su página",
+    "readAll": "Leer el artículo entero"
   },
   "settings": {
     "title": "Ajustes",

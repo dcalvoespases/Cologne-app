@@ -4,18 +4,24 @@
 import * as THREE from 'three';
 import { createStudio } from './studio.js';
 import { makeBottle, setDim, setLeft, disposeBottle } from './bottles.js';
+import { SEASON_TONES } from '@/lib/theme';
 import { lch, toLch, mix, smooth, toneChanger, mirror, slab, spring, castFrom, inHand, readier, SET_GLSL, shadowGlsl, shadowUniforms } from './set79.js';
 
 const rad = Math.PI / 180, SLOT = 13.5, WIDE = 11, THICK = 5.4, ACROSS = 3, NEAR = 7, FOV = 24, half = (fov) => Math.tan(fov / 2 * rad), TAN = half(FOV);
 // phi: how far the rail turns away from a straight line into the distance. pitch: how far the camera looks down. px: screen pixels per cm at the front bottle.
 export const LOOK = { phi: 20, pitch: 15, px: 27.5, x: 0.32, foot: 0.755, front: -16, rest: -20, gloss: 1, allPitch: 30, allGap: 43, allFov: 8, allTall: 14, allCast: [0.24, 0.13], lamp: [-0.8, 1, -0.42] };
 
-// The tone of the room for each bottle: [lightness, strength, hue]. Dark bottles stand on lighter tones, clear ones on deep tones.
+// The room is the season's colour. Each bottle only makes it lighter or deeper, by these [lightness, strength, hue]:
+// dark bottles stand on lighter tones, clear ones on deep tones.
 const TONES = {
   gio: [0.42, 0.055, 205], khamrah: [0.37, 0.095, 40], million: [0.76, 0.14, 82], santal: [0.70, 0.045, 85], tobacco: [0.63, 0.095, 62], cdni: [0.70, 0.022, 95],
   aventus: [0.43, 0.05, 160], terre: [0.63, 0.15, 48], homme: [0.68, 0.115, 72], invictus: [0.45, 0.045, 285], ninepm: [0.515, 0.16, 33], saphir: [0.39, 0.06, 165],
 };
-export function toneOf(b) {
+export function toneOf(b, season) {
+  const [, c, h] = toLch(SEASON_TONES[season]);
+  return lch(toLch(own(b))[0], c, h);
+}
+function own(b) {
   if (TONES[b.like]) return lch(...TONES[b.like]);
   const [l, c, h] = toLch(b.color), pick = [...b.id].reduce((n, x) => n + x.charCodeAt(0), 0) % 4;
   if (c < 0.03) return l > 0.6 ? lch(0.42, 0.05, [235, 165, 20, 285][pick]) : lch(0.71, 0.05, [60, 25, 100, 250][pick]);
@@ -70,7 +76,7 @@ const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 export async function mount(el, host, join) {
   const root = document.createElement('div'); root.className = 's9'; root.innerHTML = `<style>${CSS}</style><div class="glass" aria-hidden="true"></div><div class="tags" aria-hidden="true"></div><div class="band a"></div><div class="band b"></div><h2 class="name" aria-hidden="true"></h2>`; el.append(root);
   const canvas = root.querySelector('.glass'), title = root.querySelector('.name'), tags = root.querySelector('.tags'), bands = root.querySelectorAll('.band');
-  let { bottles, insets } = host, W = 1, H = 1;
+  let { bottles, insets, season } = host, W = 1, H = 1;
   const tones = new Map(), studio = createStudio(canvas, { background: '#000', backdrop: '#888', fov: 24, shadows: false, on: join.studio }), { scene, camera } = studio;
   const setTone = toneChanger(studio), glassy = mirror(studio, 0.5), first = readier(studio), line = new THREE.Group(), set = new THREE.Group(); scene.add(set, line);
   // What moves. at: which bottle is in front. fold: 0 the line, 1 the rows. scroll: first row in view. hand: 1 when a bottle is out. arrive: 1 to 0 when a new one lands.
@@ -98,7 +104,7 @@ export async function mount(el, host, join) {
     const keep = new Set(bottles.map((b) => b.id));
     for (const [id, g] of made) if (!keep.has(id)) { line.remove(g); disposeBottle(g); made.delete(id); }
     for (const [id, t] of names) if (!keep.has(id)) { t.remove(); names.delete(id); }
-    for (const b of bottles) { tones.set(b.id, toneOf(b)); let t = names.get(b.id); if (!t) { t = document.createElement('div'); t.className = 'tag'; t.style.display = 'none'; tags.append(t); names.set(b.id, t); } t.textContent = b.name; t.style.fontSize = b.name.length > 24 || /\S{14}/.test(b.name) ? '14px' : ''; }
+    for (const b of bottles) { tones.set(b.id, toneOf(b, season)); let t = names.get(b.id); if (!t) { t = document.createElement('div'); t.className = 'tag'; t.style.display = 'none'; tags.append(t); names.set(b.id, t); } t.textContent = b.name; t.style.fontSize = b.name.length > 24 || /\S{14}/.test(b.name) ? '14px' : ''; }
     frames.clear(); shown = '';
   }
 
@@ -237,6 +243,7 @@ export async function mount(el, host, join) {
     studio, at, fold, scroll, hand, run, apply, made, line, set3d: set, root, bottleOf, ready: first.ready, front, ask: open, goTo(id) { if (!held) { goTo(index(id)); run(); } },
     set(c) {
       if ('insets' in c) { insets = c.insets; frames.clear(); }
+      if (c.season && c.season !== season) { season = c.season; for (const b of bottles) tones.set(b.id, toneOf(b, season)); }
       if (c.bottles) {
         const had = new Map(bottles.map((b) => [b.id, b])), front0 = bottles[front()]?.id; bottles = c.bottles;
         for (const b of bottles) { const o = had.get(b.id), g = made.get(b.id); if (o && g && ['name', 'brand', 'ml', 'draw', 'like'].some((k) => JSON.stringify(o[k]) !== JSON.stringify(b[k]))) { line.remove(g); disposeBottle(g); made.delete(b.id); } else if (g && o.left !== b.left) setLeft(g, b.left); }

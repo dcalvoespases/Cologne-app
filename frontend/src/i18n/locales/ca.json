@@ -167,7 +167,8 @@
     "addMyself": "L'afegeixo jo",
     "another": "Fes una altra foto",
     "tooBigTitle": "Aquesta foto és massa gran",
-    "tooBigBody": "Tria'n una de més petita o torna-la a fer."
+    "tooBigBody": "Tria'n una de més petita o torna-la a fer.",
+    "free": "Lloc lliure"
   },
   "cologne": {
     "saves": "Costa {{price}} menys",
@@ -311,7 +312,9 @@
     "popular": "Populars",
     "popularBody": "Les colònies més conegudes del catàleg.",
     "rank": "Número {{n}}",
-    "arrived": "Va arribar el {{date}}"
+    "arrived": "Va arribar el {{date}}",
+    "openPage": "Obrir la seva pàgina",
+    "readAll": "Llegir l’article sencer"
   },
   "settings": {
     "title": "Ajustos",

@@ -2,20 +2,21 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton, NumberField, Page, T, UndoButton, pageScroll, useLater } from '@/components/ui';
 import { api, type Card, type Cologne } from '@/lib/api';
-import { WHITE, heroGround, strip } from '@/lib/colour';
-import { useStore, type Entry, type Status } from '@/lib/store';
+import { INK, WHITE, groundTone } from '@/lib/colour';
+import { useStore, useTheme, type Entry, type Status } from '@/lib/store';
 import { QUIET } from '@/lib/theme';
 import { useAsync } from '@/lib/useAsync';
 import { partNow } from '@/lib/wear';
-import { Blotters, ErrorNote, LookButton, Note, Panel, tintOf, useMargin } from '@/look';
-import { Stand } from '@/look/Scene';
+import { Blotters, Bottle, ErrorNote, LookButton, Note, Panel, tintOf, useMargin } from '@/look';
+import { Furniture, paintFor } from '@/look/Furniture';
 
 // Their own files: what is under the panel, and the options with the form to change it, come after the start.
 const more = () => import('@/look/CologneMore'), menu = () => import('@/look/CologneMenu');
+const SHELF = require('../../../assets/images/furniture/43-shelf.webp');
 // Neither here nor on the server any more (no connection, or a newer version since): said, and starting again gets the new one.
 const Lost = { default: () => <ErrorNote code="offline" onRetry={Platform.OS === 'web' ? () => window.location.reload() : undefined} /> };
 const More = lazy<typeof import('@/look/CologneMore').default>(() => more().catch(() => Lost)), Menu = lazy<typeof import('@/look/CologneMenu').default>(() => menu().catch(() => Lost));
@@ -59,7 +60,7 @@ export default function CologneScreen() {
 
 const Back = ({ color }: { color?: string }) => {
   const { t } = useTranslation();
-  return <View style={styles.back}><IconButton icon="back" color={color} label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>;
+  return <View style={[styles.back, styles.round]}><IconButton icon="back" color={color} label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>;
 };
 
 /** Height of the picture: about half the screen, 300 to 480 px. */
@@ -89,6 +90,7 @@ const fromCard = (card: Card): Cologne => ({
 function Detail({ c, whole, settled, error, loading, reload }: { c: Cologne; whole: boolean; settled: boolean; error: string | null; loading: boolean; reload: () => void }) {
   const { t } = useTranslation();
   const { entries, cards, setStatus, update, restore, now } = useStore();
+  const { look } = useTheme();
   const insets = useSafeAreaInsets(), window = useWindowDimensions();
   const wide = window.width >= 900, height = useTall() + insets.top;
   const margin = useMargin(), entry = entries[c.id];
@@ -105,20 +107,26 @@ function Detail({ c, whole, settled, error, loading, reload }: { c: Cologne; who
   };
   const owned = entry?.status === 'owned', kept = !!entry && !owned, planned = entry?.status === 'wishlist';
   const item = { ...c, ...cards[c.id] };
-  const [ground, ink] = strip(heroGround(tintOf(item)));
+  const card = groundTone(tintOf(item), 0.42);
 
   return (
     <ScrollView {...pageScroll} style={{ backgroundColor: WHITE }} contentContainerStyle={[{ paddingBottom: 48 + insets.bottom }, wide && styles.sides]}>
-      {/* From 900 px the bottle stays at the left while the rest scrolls beside it. */}
-      <View style={[{ height, backgroundColor: ground, paddingTop: insets.top + 12 }, wide && ({ width: '45%', height: window.height, ...(Platform.OS === 'web' ? { position: 'sticky', top: 0 } : null) } as ViewStyle)]}>
-        <View style={styles.stand}><Stand item={item} box={owned} height={Math.min(height - insets.top - 44, 560)} floor={wide ? 64 : 12} blend /></View>
-        <View style={styles.bar}>
-          <Back color={ink} />
-          {owned ? <IconButton icon="more" color={ink} label={t('common.options')} onPress={() => setOptions(true)} /> : null}
-        </View>
+      {/* The bottle beside its box on the season's shelf. From 900 px it stays at the left while the rest scrolls beside it. */}
+      <View style={[{ width: wide ? '45%' : '100%' }, wide && ({ height: window.height, ...(Platform.OS === 'web' ? { position: 'sticky', top: 0 } : null) } as ViewStyle)]}>
+        <Furniture look={look} picture={SHELF} fit="cover" style={{ height: wide ? window.height : height, paddingTop: insets.top + 12 }}>
+          <View style={styles.stand}><Bottle item={item} on="pair" height={Math.min(height - insets.top - 56, window.width - 24, 420)} /></View>
+          <View style={styles.bar}>
+            <Back color={INK} />
+            {owned ? <View style={styles.round}><IconButton icon="more" color={INK} label={t('common.options')} onPress={() => setOptions(true)} /></View> : null}
+          </View>
+        </Furniture>
       </View>
 
-      <View style={wide ? styles.side : styles.panel}>
+      {/* Under it, the carton of this cologne, in its own colour: you read it from the front to the back. */}
+      <View style={[wide ? styles.side : null, { backgroundColor: paintFor(look), paddingBottom: 16 }]}>
+        <View style={styles.neck} />
+        <View style={[styles.carton, { backgroundColor: card }]}>
+        <View style={styles.label}>
         <Panel item={c} part={partNow(now)} level={1}>
           {owned ? null : gone && !entry ? (
             <View style={styles.line} accessibilityLiveRegion="polite">
@@ -137,8 +145,14 @@ function Detail({ c, whole, settled, error, loading, reload }: { c: Cologne; who
             </>
           )}
         </Panel>
+        </View>
+        <View aria-hidden style={styles.fold} />
+        <View style={styles.label}>
         {error && !whole ? <View style={[styles.line, { paddingHorizontal: margin }]}><T style={styles.grow}>{t('cologne.unavailable')}</T><LookButton kind="outline" label={t('common.retry')} busy={loading} onPress={reload} /></View> : null}
         {settled ? <Suspense fallback={null}><More c={{ ...c, own: item.own }} whole={whole} /></Suspense> : null}
+        </View>
+        <Text numberOfLines={1} aria-hidden style={styles.big}>{item.name}</Text>
+        </View>
       </View>
       {options ? <Suspense fallback={null}><Menu item={item} onClose={() => setOptions(false)} onRemove={() => toggle('owned')} /></Suspense> : null}
     </ScrollView>
@@ -146,12 +160,17 @@ function Detail({ c, whole, settled, error, loading, reload }: { c: Cologne; who
 }
 
 const styles = StyleSheet.create({
-  back: { paddingLeft: 6, alignSelf: 'flex-start' },
-  bar: { flexDirection: 'row', justifyContent: 'space-between', paddingRight: 6 },
-  stand: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
+  back: { marginLeft: 12, alignSelf: 'flex-start' },
+  round: { backgroundColor: WHITE, borderRadius: 999 },
+  bar: { flexDirection: 'row', justifyContent: 'space-between', paddingRight: 12 },
+  stand: { position: 'absolute', left: 0, right: 0, bottom: 22, alignItems: 'center' },
+  neck: { height: 22, marginHorizontal: 22, marginTop: -10, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundImage: 'linear-gradient(90deg, #c9b893, #efe3c6 12%, #f6ecd4 50%, #e6d8b8 88%, #b9a67f)' } as ViewStyle,
+  carton: { marginHorizontal: 10, paddingTop: 22, boxShadow: '0 0 18px rgba(0,0,0,0.45)' },
+  label: { marginHorizontal: 8, backgroundColor: WHITE, overflow: 'hidden' },
+  fold: { height: 26, backgroundImage: 'linear-gradient(transparent, rgba(0,0,0,.33) 46%, rgba(255,255,255,.35) 50%, rgba(255,255,255,.15) 54%, transparent)' } as ViewStyle,
+  big: { color: '#F0D58C', fontFamily: 'Oranienbaum, Georgia, serif', fontSize: 48, lineHeight: 60, textAlign: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   sides: { flexDirection: 'row', alignItems: 'flex-start' },
   side: { flex: 1, minWidth: 0 },
-  panel: { backgroundColor: WHITE, borderTopLeftRadius: 12, borderTopRightRadius: 12, marginTop: -12, overflow: 'hidden' },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grow: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
 });
