@@ -114,7 +114,7 @@ function Detail({ c, whole, settled, error, loading, reload }: { c: Cologne; who
       {/* The bottle beside its box on the season's shelf. From 900 px it stays at the left while the rest scrolls beside it. */}
       <View style={[{ width: wide ? '45%' : '100%' }, wide && ({ height: window.height, ...(Platform.OS === 'web' ? { position: 'sticky', top: 0 } : null) } as ViewStyle)]}>
         <Furniture look={look} picture={SHELF} fit="cover" style={{ height: wide ? window.height : height, paddingTop: insets.top + 12 }}>
-          <View style={styles.stand}><Bottle item={item} on="pair" height={Math.min(height - insets.top - 56, window.width - 24, 420)} /></View>
+          <View style={styles.stand}><Bottle item={entry?.snapshot ?? item} on="pair" height={Math.min(height - insets.top - 56, window.width - 24, 420)} /></View>
           <View style={styles.bar}>
             <Back color={INK} />
             {owned ? <View style={styles.round}><IconButton icon="more" color={INK} label={t('common.options')} onPress={() => setOptions(true)} /></View> : null}

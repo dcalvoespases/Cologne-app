@@ -327,17 +327,11 @@
     "south": "Sud",
     "cap": "El màxim que vols gastar (€)",
     "capHint": "Per a les colònies que penses comprar. Deixa-ho buit per no tenir límit.",
-    "dataBody": "Colònies de les botigues de les marques, Viquipèdia, Wikidata, la base de dades gratuïta de Scento, Open Beauty Facts (dades obertes, llicència ODbL) i una llista feta a mà. Articles de Scento. Els preus són aproximats.",
-    "collectionBody": "Es desa en aquest dispositiu i al teu servidor, així que tots els teus dispositius mostren la mateixa.",
     "collectionPending": "Es desa en aquest dispositiu. Ara no es pot connectar amb el teu servidor; els últims canvis s'enviaran quan es pugui.",
-    "server": "Servidor: {{address}}",
-    "version": "Versió {{v}}",
     "detail": "Quant detall",
     "detailBody": "Expert afegeix els ingredients, quant dura sobre 5, la intensitat, qui la va crear i el que falta a la teva col·lecció.",
-    "simpleExample": "Fruita madura",
-    "expertExample": "Pinya, bergamota, bedoll. Dura 4 de 5. Eau de parfum, 2010",
-    "about": "Sobre les teves dades",
-    "namesBody": "El teu servidor busca els noms que escrius: a Scento quan cerques, i a Open Beauty Facts i Scento quan n'afegeixes una. Només s'envia el nom. Les teves fotos es queden al teu servidor."
+    "noLimit": "Sense límit",
+    "credits": "Dades de colònies: botigues de les marques, Wikipedia, Wikidata, Scento i Open Beauty Facts (ODbL). Els preus són aproximats."
   },
   "view": {
     "simple": "Senzill",
