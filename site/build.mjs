@@ -18,14 +18,17 @@ const count = (n) => n.toLocaleString('en-US');
 
 const theme = read('frontend', 'src', 'lib', 'theme.ts');
 const hex = (body) => Object.fromEntries([...body.matchAll(/(\w+): '(#\w+)'/g)].map((m) => [m[1], m[2]]));
-const neutral = hex(theme.match(/^const NEUTRAL = \{(.*)\};$/m)?.[1] ?? '');
+const neutral = hex(theme.match(/^(?:export )?const NEUTRAL = \{(.*)\};$/m)?.[1] ?? '');
 if (!neutral.bg || !neutral.ink || !neutral.muted || !neutral.surface || !neutral.line || !neutral.control) throw new Error('theme.ts: the neutral colors were not found');
-const colors = [...theme.matchAll(/^ {2}(winter|spring|summer|autumn): \{ \.\.\.NEUTRAL, (.*) \},$/gm)].map(([, season, body]) => {
-  const c = hex(body);
-  if (!c.accent || !c.button || !c.buttonInk || !c.accentText || !c.accentSoft) throw new Error(`theme.ts: colors missing for ${season}`);
-  return `[data-season=${season}] { --accent: ${c.accent}; --button: ${c.button}; --button-ink: ${c.buttonInk}; --deep: ${c.accentText}; --soft: ${c.accentSoft}; }`;
+// The same paints as the app: the flat colour of each season, the one under the grey furniture pictures, and the same at night.
+const furniture = read('frontend', 'src', 'look', 'Furniture.tsx');
+const table = (source, name) => hex(source.match(new RegExp(`const ${name}[^=]*= \\{(.*)\\};`))?.[1] ?? '');
+const tones = table(theme, 'SEASON_TONES'), under = table(furniture, 'PAINT'), dusk = table(furniture, 'DUSK');
+const colors = ['winter', 'spring', 'summer', 'autumn'].map((season) => {
+  if (!tones[season] || !under[season] || !dusk[season]) throw new Error(`the paints of ${season} were not found`);
+  const on = season === 'spring' || season === 'summer' ? neutral.ink : '#FFFFFF';
+  return `[data-season=${season}] { --paint: ${tones[season]}; --under: ${under[season]}; --dusk: ${dusk[season]}; --on: ${on}; }`;
 });
-if (colors.length !== 4) throw new Error('theme.ts: the four season palettes were not found');
 
 // "feat/new season colors" -> "New season colors"
 const news = execFileSync('git', ['log', '--grep=^feat/', '-n', '5', '--format=%cI %s'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
@@ -59,9 +62,9 @@ const fill = {
   smells,
   updated: day(new Date().toISOString()),
   // Same months as seasonFor() and the same evening as partNow() in the app.
-  head: `<meta name="theme-color" content="${neutral.bg}">
+  head: `<meta name="theme-color" content="${tones.winter}">
 <script>{ const d = new Date(), h = d.getHours(); document.documentElement.dataset.season = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][d.getMonth()]; document.documentElement.dataset.part = h >= 18 || h < 5 ? 'night' : 'day'; }</script>
-<noscript><style>:root { ${colors[0].match(/\{(.*)\}/)[1]} } .js, .menu-btn { display: none !important; }</style></noscript>
+<noscript><style>:root { ${colors[0].match(/\{(.*)\}/)[1]} } .js { display: none !important; }</style></noscript>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230288D1' d='M0 0h32v32H0z'/%3E%3Cpath fill='%230A1620' d='M12 3h8v6h-2v3h-4V9h-2z'/%3E%3Crect x='7' y='11' width='18' height='18' rx='3.5' fill='%23fff'/%3E%3Cpath fill='%23E65100' d='M9 13h14v4H9z'/%3E%3Cpath fill='%23FFB300' d='M9 17h14v3H9z'/%3E%3Cpath fill='%232ECC71' d='M9 20h14v3H9z'/%3E%3Cpath fill='%230288D1' d='M9 23h14v4H9z'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=${v(css)}">
@@ -69,15 +72,15 @@ const fill = {
   legalbar: `<header class="bar">
   <a class="home" href="./" translate="no">Cologne</a>
   <nav aria-label="Main"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="https://github.com/dcalvoespases/Cologne-app">Source code</a></nav>
-  <button class="menu-btn" type="button" aria-haspopup="dialog">Menu</button>
-</header>
-<dialog id="menu" aria-label="Menu"><button type="button">Close</button><a href="./">Cologne</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="https://github.com/dcalvoespases/Cologne-app">Source code</a></dialog>`,
+</header>`,
   legalfoot: '<footer class="foot"><a class="link" href="./">Back to Cologne</a><a class="link" href="privacy.html">Privacy policy</a><a class="link" href="terms.html">Terms of service</a></footer>',
 };
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const dir of ['fonts', 'img']) cpSync(join(here, dir), join(out, dir), { recursive: true });
+// The app's own pictures of its furniture, so the screens to try follow it.
+cpSync(join(root, 'frontend', 'assets', 'images', 'furniture'), join(out, 'app', 'furniture'), { recursive: true });
 writeFileSync(join(out, 'style.css'), css);
 writeFileSync(join(out, 'main.js'), js);
 for (const page of ['index.html', 'privacy.html', 'terms.html']) {
