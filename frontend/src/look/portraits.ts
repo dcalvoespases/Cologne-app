@@ -7,7 +7,7 @@ type Item = Pick<Card, 'id' | 'name' | 'brand' | 'accords' | 'own' | 'tint'>;
 export type PortraitOn = 'none' | 'box' | 'pair';
 
 const CACHE = 'portraits';
-const VERSION = 1; // up by one when the 3D bottles change, so all of them are drawn again
+const VERSION = 2; // up by one when the 3D bottles change, so all of them are drawn again
 const folder = (id: string) => `/portraits/${encodeURIComponent(id)}/`;
 /** The address it is kept under. It changes with anything that changes the drawing. */
 export const portraitKey = (item: Item, on: PortraitOn) =>

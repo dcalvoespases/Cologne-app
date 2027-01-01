@@ -12,7 +12,8 @@ export async function portrait(shared, b, on, free) {
   const W = on === 'pair' ? 880 : 680;
   const light = lightness(colorOf(b)), tone = groundTone(colorOf(b), light > 0.62 ? 0.5 : 0.76);
   const studio = createStudio(document.createElement('div'), { on: shared, backdrop: tone, fov: 16 }), { scene, camera } = studio, { renderer } = shared, trash = [];
-  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.isXRRenderTarget = true; rt.texture.colorSpace = THREE.SRGBColorSpace; // the same colours as on the screen
+  // Drawn twice as big and scaled down for smooth edges: a smoothed (multisample) picture can't be read back, it comes out empty.
+  const rt = new THREE.WebGLRenderTarget(W * 2, H * 2); rt.isXRRenderTarget = true; rt.texture.colorSpace = THREE.SRGBColorSpace; // the same colours as on the screen
   const bottle = makeBottle(b, { quality: 'hero', left: b.left }), u = bottle.userData; bottle.rotation.y = TURN + (on === 'box' ? YAW : 0); scene.add(bottle);
   try {
     let wide = u.width, low = -0.5;
@@ -41,10 +42,10 @@ export async function portrait(shared, b, on, free) {
 
     const was = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(); studio.light.seen.uFine.value = 4;
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.setClearColor(was, alpha);
-    const px = new Uint8Array(W * H * 4); await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H, px);
+    const px = new Uint8Array(W * H * 16); await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W * 2, H * 2, px);
     // upside down, and the see-through edges come already multiplied by how much they cover
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), img = x.createImageData(W, H), to = img.data;
-    for (let r = 0; r < H; r++) for (let i = (H - 1 - r) * W * 4, j = r * W * 4, end = j + W * 4; j < end; i += 4, j += 4) { const a = px[i + 3]; if (!a) continue; const k = 255 / a; to[j] = px[i] * k; to[j + 1] = px[i + 1] * k; to[j + 2] = px[i + 2] * k; to[j + 3] = a; }
-    x.putImageData(img, 0, 0); return await new Promise((done) => c.toBlob(done, 'image/webp', 0.86));
+    const big = document.createElement('canvas'); big.width = W * 2; big.height = H * 2; const bx = big.getContext('2d'), img = bx.createImageData(W * 2, H * 2), to = img.data;
+    for (let r = 0; r < H * 2; r++) for (let i = (H * 2 - 1 - r) * W * 8, j = r * W * 8, end = j + W * 8; j < end; i += 4, j += 4) { const a = px[i + 3]; if (!a) continue; const k = 255 / a; to[j] = px[i] * k; to[j + 1] = px[i + 1] * k; to[j + 2] = px[i + 2] * k; to[j + 3] = a; }
+    bx.putImageData(img, 0, 0); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, W, H); return await new Promise((done) => c.toBlob(done, 'image/webp', 0.86));
   } finally { for (const t of trash) t.dispose(); disposeBottle(bottle); rt.dispose(); studio.dispose(); }
 }
