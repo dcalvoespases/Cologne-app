@@ -1,13 +1,13 @@
 # Cologne
 
-A personal cologne website you install on your phone like an app (Android, iPhone or computer). Photograph a bottle and it tells you which cologne it is, what it smells like in everyday words and when to wear it, with an Expert view for notes, scores and clones. It keeps the ones you own, picks the one to wear today or tonight, shows every bottle with its real photo, keeps the same collection on every device, recommends colognes for the season and lists cheaper clones of expensive ones. Everything is free: its own catalog plus the free Scento Perfume API, no paid services. What each screen does is in [FEATURES.md](FEATURES.md).
+A personal cologne website you install on your phone like an app. Photograph a bottle and it tells you which cologne it is, what it smells like in everyday words and when to wear it. Your bottles stand on a 3D shelf, it picks one for today or tonight, and every screen is painted in the colour of the season. Everything is free, with no accounts and no ads. What each screen does is in [FEATURES.md](FEATURES.md).
 
 ## Technologies
 
-- **App (frontend/):** TypeScript, React Native with Expo SDK 58 and Expo Router. The version in use is the web one, installable and able to open without a connection; the same code also builds native Android and iPhone apps. Translations with i18next (English, Spanish, Catalan). Animations with Reanimated.
+- **App (frontend/):** TypeScript, React Native with Expo SDK 58 and Expo Router. The version in use is the web one, installable and able to open without a connection; the same code also builds native Android and iPhone apps. Translations with i18next (English, Spanish, Catalan). Animations with Reanimated; the 3D shelf and bottles with three.js, drawn on the phone.
 - **Server (backend/):** TypeScript run directly by Node 24, Hono for the API, SQLite (built into Node) for the catalog and your collection, PaddleOCR to read bottle labels and SigLIP to compare how bottles look, both free, open source and running on the server (through ONNX Runtime).
-- **Data:** 14,123 colognes from 517 houses, in three files in `backend/catalog`: `colognes.json` (93 well-known ones described by hand), `houses.json` (2,828 from the big houses, put together by hand and from [Wikipedia](https://en.wikipedia.org/wiki/List_of_perfumes) (CC BY-SA), [Wikidata](https://www.wikidata.org) (CC0) and the [Scento open dataset](https://www.scento.com) (CC BY 4.0, Scento Team)) and `market.json` (11,202 read from the brands' own online shops). More are added on demand from the free [Scento Perfume API](https://www.scento.com/developers/perfume-api). Pictures are not in this repository, only links to them: the server fetches a small copy of each. Some come from [Open Beauty Facts](https://world.openbeautyfacts.org) (CC BY-SA); the rest belong to their brands or shops.
-- **Presentation page (site/):** plain HTML, CSS and a little JavaScript, with no libraries. Its pictures are screenshots of the app with made-up data.
+- **Data:** 14,123 colognes from 517 houses, in three files in `backend/catalog`: `colognes.json` (93 well-known ones described by hand), `houses.json` (2,828 from the big houses, put together by hand and from [Wikipedia](https://en.wikipedia.org/wiki/List_of_perfumes) (CC BY-SA), [Wikidata](https://www.wikidata.org) (CC0) and the [Scento open dataset](https://www.scento.com) (CC BY 4.0, Scento Team)) and `market.json` (11,202 read from the brands' own online shops). More are added on demand from the free [Scento Perfume API](https://www.scento.com/developers/perfume-api). Pictures are not in this repository, only links to them: the server fetches a small copy of each. Some come from [Open Beauty Facts](https://world.openbeautyfacts.org) (pictures CC BY-SA, data ODbL), which is also asked, with Scento, about a cologne you add by name; the rest belong to their brands or shops.
+- **Presentation page (site/):** plain HTML, CSS and a little JavaScript, with no libraries. It has small try-it versions of some screens, with made-up colognes.
 - **Docker:** one image; the server also serves the website. **Tailscale** gives it a private, secure address.
 
 ## Run in development
@@ -63,7 +63,7 @@ Settings live in environment variables, all optional. See [.env.example](.env.ex
 
 ## Deployment
 
-**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors and latest changes read from the app. Texts are edited in `site/*.html`; `site/shots.mjs` retakes the app pictures after a visible change. To see it before publishing, run these and open http://localhost:8099:
+**Website** (what the app is, privacy policy and terms): https://dcalvoespases.github.io/Cologne-app/. It lives in `site/` and GitHub Pages publishes it by itself after every push to `main`, with the current catalog numbers, shops, season colors, furniture pictures and latest changes read from the app. Texts are edited in `site/*.html`, the try-it screens in `site/main.js`. To see it before publishing, run these and open http://localhost:8099:
 
 ```bash
 node site/build.mjs
