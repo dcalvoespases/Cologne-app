@@ -70,7 +70,39 @@ node site/build.mjs
 npx http-server site/dist -p 8099
 ```
 
-**App:** not deployed yet. It runs on your home computer or server with Docker and you reach it through Tailscale: free, private (only your own devices can open it, at home or away) and no ports open to the internet. The computer has to be on for searches and photos; without it, the installed app still opens and shows your collection.
+**App:** runs at home, on your own computer, reached through Tailscale: free, private (only your own devices can open it, at home or away) and no ports open to the internet. The computer has to be on and awake for searches and photos; without it, the installed app still opens and shows your collection. The release branch is `release/1.0`.
+
+### On Windows, without Docker
+
+Needs Node 24 or newer. From the project folder, this builds the app the first time and starts it, for this computer only. The collection is kept in `backend/data`.
+
+```powershell
+.\start-home.ps1
+```
+
+Then do steps 2 to 4 below for the secure address and the phone.
+
+Start it by itself when you sign in to Windows (run once, from the project folder):
+
+```powershell
+Register-ScheduledTask -TaskName Cologne -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "-WindowStyle Hidden -File `"$PWD\start-home.ps1`"") -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
+```
+
+Stop it (to stop it starting by itself: `Unregister-ScheduledTask Cologne`):
+
+```powershell
+Get-NetTCPConnection -LocalPort 8787 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess }
+```
+
+Update: stop it, get the new release and start it again with a rebuild:
+
+```powershell
+git pull; .\start-home.ps1 -Build
+```
+
+### With Docker (Linux, Mac or Windows)
+
+Docker keeps the collection in its own volume, so don't switch between the two without moving it.
 
 1. Start the server, from the latest release branch (`git switch release/1.0`). Updating after a change is the same command. The development server uses the same port, so stop it first with `docker compose down`.
 
