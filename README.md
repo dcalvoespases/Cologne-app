@@ -72,7 +72,7 @@ npx http-server site/dist -p 8099
 
 **App:** not deployed yet. It runs on your home computer or server with Docker and you reach it through Tailscale: free, private (only your own devices can open it, at home or away) and no ports open to the internet. The computer has to be on for searches and photos; without it, the installed app still opens and shows your collection.
 
-1. Start the server. Updating after a change is the same command. The development server uses the same port, so stop it first with `docker compose down`.
+1. Start the server, from the latest release branch (`git switch release/1.0`). Updating after a change is the same command. The development server uses the same port, so stop it first with `docker compose down`.
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
@@ -113,7 +113,20 @@ The secure address needs a certificate, and certificates are listed publicly wit
 
 One server holds one collection: everybody who opens it sees and changes the same one. It is stored in the `cologne-data` volume, which survives updates, and on each device.
 
-**Alternative: a small managed host such as Fly.io or Render**, if you want it always on or open to other people. Check their current free limits first. It would need a login and separate collections before going public.
+**Always on, without your own computer: a small rented server with Tailscale.** For example [Hetzner Cloud](https://www.hetzner.com/cloud), Ubuntu with 4 GB of memory, about €5.50 to €6.50 a month (checked 1 January 2027; prices and availability change, so look before ordering). It stays private: no port is opened to the internet and the app needs no changes. Create the server with your SSH key, sign in with `ssh root@<its address>` and run (these commands have not been tried on a rented server yet):
+
+```bash
+curl -fsSL https://get.docker.com | sh
+git clone -b release/1.0 https://github.com/dcalvoespases/Cologne-app.git && cd Cologne-app
+docker compose -f docker-compose.prod.yml up -d --build
+curl -fsSL https://tailscale.com/install.sh | sh
+tailscale up --hostname=cologne
+tailscale serve --bg 8787
+```
+
+Then do step 4. To update: `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
+
+**Alternative: a managed host such as [Fly.io](https://fly.io/docs/about/pricing/)** (about $7 a month for 1 GB of memory, more for 2 GB, plus storage). It gives the app a public address, and the app has no password: it would need a login and separate collections first.
 
 **Native Android app (APK)**, if you ever prefer it to the website. Put the address of your server in `EXPO_PUBLIC_API_URL` first:
 

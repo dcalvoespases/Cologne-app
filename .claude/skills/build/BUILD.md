@@ -340,3 +340,5 @@ Short, in plain words, starting with the result:
 - **People tap twice.** Every button that opens something must open it once.
 - **Keep "back" honest:** it returns to where the person was, not to the first screen.
 - **Make sure the person knows which version they are looking at.** They may be judging one that was already live.
+- **A picture the computer draws can be saved empty without any error.** Open the saved file and look at it.
+- **The pages that present the app are part of the app.** Update them in the same release, with made-up data.
