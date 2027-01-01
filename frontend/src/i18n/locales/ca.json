@@ -324,7 +324,7 @@
     "south": "Sud",
     "cap": "El màxim que vols gastar (€)",
     "capHint": "Per a les colònies que penses comprar. Deixa-ho buit per no tenir límit.",
-    "dataBody": "Colònies de les botigues de les marques, Viquipèdia, Wikidata, la base de dades gratuïta de Scento i una llista feta a mà. Articles de Scento. Els preus són aproximats.",
+    "dataBody": "Colònies de les botigues de les marques, Viquipèdia, Wikidata, la base de dades gratuïta de Scento, Open Beauty Facts (dades obertes, llicència ODbL) i una llista feta a mà. Articles de Scento. Els preus són aproximats.",
     "collectionBody": "Es desa en aquest dispositiu i al teu servidor, així que tots els teus dispositius mostren la mateixa.",
     "collectionPending": "Es desa en aquest dispositiu. Ara no es pot connectar amb el teu servidor; els últims canvis s'enviaran quan es pugui.",
     "server": "Servidor: {{address}}",
@@ -333,7 +333,8 @@
     "detailBody": "Expert afegeix els ingredients, quant dura sobre 5, la intensitat, qui la va crear i el que falta a la teva col·lecció.",
     "simpleExample": "Fruita madura",
     "expertExample": "Pinya, bergamota, bedoll. Dura 4 de 5. Eau de parfum, 2010",
-    "about": "Sobre les teves dades"
+    "about": "Sobre les teves dades",
+    "namesBody": "El teu servidor busca els noms que escrius: a Scento quan cerques, i a Open Beauty Facts i Scento quan n'afegeixes una. Només s'envia el nom. Les teves fotos es queden al teu servidor."
   },
   "view": {
     "simple": "Senzill",
@@ -487,7 +488,9 @@
     "failedTitle": "No s'ha desat",
     "failedOffline": "No es pot connectar amb el teu servidor. El que has escrit continua aquí: torna-ho a provar quan tinguis connexió.",
     "failed": "Alguna cosa ha fallat. El que has escrit continua aquí: torna-ho a provar.",
-    "done": "{{name}} ja és al teu prestatge"
+    "done": "{{name}} ja és al teu prestatge",
+    "arrived": "Ja és al teu prestatge",
+    "see": "Mira el meu prestatge"
   },
   "lookup": {
     "none": "Cap d'aquestes",

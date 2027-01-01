@@ -16,7 +16,12 @@ if (Platform.OS === 'web' && !__DEV__ && typeof navigator !== 'undefined' && 'se
 function Root() {
   const { ready, settings } = useStore();
   const { c } = useTheme();
-  const [fontsLoaded, fontError] = useFonts({ FamiljenGrotesk_400Regular, FamiljenGrotesk_700Bold });
+  const [fontsLoaded, fontError] = useFonts({
+    FamiljenGrotesk_400Regular, FamiljenGrotesk_700Bold,
+    // The names on the bottom bar
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    SofiaNarrow: require('@fontsource/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-700-normal.woff2'),
+  });
 
   useEffect(() => { setLanguage(settings.language); }, [settings.language]);
   useEffect(() => { if (ready && (fontsLoaded || fontError)) SplashScreen.hideAsync(); }, [ready, fontsLoaded, fontError]);

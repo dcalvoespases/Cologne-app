@@ -324,7 +324,7 @@
     "south": "Sur",
     "cap": "Lo máximo que quieres gastar (€)",
     "capHint": "Para las colonias que piensas comprar. Déjalo vacío para no tener límite.",
-    "dataBody": "Colonias de las tiendas de las marcas, Wikipedia, Wikidata, la base de datos gratuita de Scento y una lista hecha a mano. Artículos de Scento. Los precios son aproximados.",
+    "dataBody": "Colonias de las tiendas de las marcas, Wikipedia, Wikidata, la base de datos gratuita de Scento, Open Beauty Facts (datos abiertos, licencia ODbL) y una lista hecha a mano. Artículos de Scento. Los precios son aproximados.",
     "collectionBody": "Se guarda en este dispositivo y en tu servidor, así que todos tus dispositivos muestran la misma.",
     "collectionPending": "Se guarda en este dispositivo. Ahora no se puede conectar con tu servidor; los últimos cambios se enviarán cuando se pueda.",
     "server": "Servidor: {{address}}",
@@ -333,7 +333,8 @@
     "detailBody": "Experto añade los ingredientes, cuánto dura sobre 5, la intensidad, quién la creó y lo que falta en tu colección.",
     "simpleExample": "Fruta madura",
     "expertExample": "Piña, bergamota, abedul. Dura 4 de 5. Eau de parfum, 2010",
-    "about": "Sobre tus datos"
+    "about": "Sobre tus datos",
+    "namesBody": "Tu servidor busca los nombres que escribes: en Scento cuando buscas, y en Open Beauty Facts y Scento cuando añades una. Solo se envía el nombre. Tus fotos se quedan en tu servidor."
   },
   "view": {
     "simple": "Sencillo",
@@ -487,7 +488,9 @@
     "failedTitle": "No se ha guardado",
     "failedOffline": "No se puede conectar con tu servidor. Lo que has escrito sigue aquí: vuelve a intentarlo cuando tengas conexión.",
     "failed": "Algo ha fallado. Lo que has escrito sigue aquí: vuelve a intentarlo.",
-    "done": "{{name}} ya está en tu estante"
+    "done": "{{name}} ya está en tu estante",
+    "arrived": "Ya está en tu estante",
+    "see": "Ver mi estante"
   },
   "lookup": {
     "none": "Ninguna de estas",

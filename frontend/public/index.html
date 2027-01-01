@@ -29,8 +29,10 @@
       /* Things you tap answer at once and never start a text selection; zoom stays allowed. */
       [role="button"], [role="link"], [role="tab"], a, button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       /* One visible focus ring for everything you can reach with a keyboard */
-      [tabindex]:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #15181A !important; outline-offset: 2px; border-radius: 8px; }
-      [data-page="scroll"] { scrollbar-gutter: stable; }
+      [tabindex]:not([data-ring]):focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #15181A !important; outline-offset: 2px; border-radius: 8px; }
+      [data-ring]:focus-visible { outline: none; }
+      /* What the keyboard reaches never hides behind the bottom bar. */
+      [data-page="scroll"] { scrollbar-gutter: stable; scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
       @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
     </style>
   </head>

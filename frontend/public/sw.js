@@ -31,7 +31,7 @@ async function keep(res) {
   for (const f of files) {
     if (!f.endsWith('.js')) continue;
     const code = await (await fetch(f)).text();
-    for (const [found] of code.matchAll(/\/_expo\/static\/js\/web\/[^"]+\.js|\/assets\/[^"]+_(?:400Regular|700Bold)\.\w+\.ttf/g)) files.add(found);
+    for (const [found] of code.matchAll(/\/_expo\/static\/js\/web\/[^"]+\.js|\/assets\/[^"]+(?:_(?:400Regular|700Bold)|\/bar|\/ledge-\w+|extra-condensed-latin-700-normal)\.\w+\.(?:ttf|webp|woff2)/g)) files.add(found);
   }
   await cache.addAll([...files]);
   await cache.put('/', res); // last, so a kept page always has its files

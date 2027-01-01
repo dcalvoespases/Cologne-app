@@ -6,7 +6,7 @@ import { IconButton, Picture, T, UndoButton } from '@/components/ui';
 import { money } from '@/i18n';
 import type { Card, Cologne, LiveCard } from '@/lib/api';
 import { INK, contrast } from '@/lib/colour';
-import { useStore, type Entry } from '@/lib/store';
+import { isLooking, useStore, type Entry } from '@/lib/store';
 import { canUndo, undoPatch, wearPatch, wornIn, wornPart, type Part } from '@/lib/wear';
 import { ago } from './ago';
 import { CologneButton } from './buttons';
@@ -31,12 +31,12 @@ export function Panel({ item, entry: given, part, onClose, level = 2, children }
   const kept = given ?? entries[item.id], entry = kept?.status === 'owned' ? kept : undefined;
   // The search may have found something after `item` was read.
   const live: Partial<Cologne> = { ...item, ...cards[item.id] };
-  const { name = item.name, brand, accords = [], seasons = [], own, like, lookup, price, size } = live;
+  const { name = item.name, brand, accords = [], seasons = [], own, like, price, size } = live;
   const facts = { id: item.id, accords, own, tint: live.tint };
   const words = live.smells?.length ? live.smells : accords;
   const [first] = knownSmells(words, 1), tint = tintOf(facts), fake = !!own?.fake;
   const when = live.when ?? (live.time === 'night' ? 'evening' : live.time) ?? null;
-  const searching = lookup?.state === 'searching';
+  const searching = isLooking(live);
   // A pale liquid can't be told from the empty glass: it takes the colour of its first smell.
   const liquid = contrast(tint, '#EEF0F1') < 1.55 ? (first ? signOf(first)![0] : '#C9A15B') : tint;
   const amount = entry

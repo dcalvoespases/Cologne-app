@@ -324,7 +324,7 @@
     "south": "South",
     "cap": "Most you want to spend (€)",
     "capHint": "For the colognes you plan to buy. Leave it empty for no limit.",
-    "dataBody": "Colognes from brand shops, Wikipedia, Wikidata, the free Scento database and a list made by hand. Articles from Scento. Prices are approximate.",
+    "dataBody": "Colognes from brand shops, Wikipedia, Wikidata, the free Scento database, Open Beauty Facts (open data, ODbL license) and a list made by hand. Articles from Scento. Prices are approximate.",
     "collectionBody": "Kept on this device and on your server, so all your devices show the same one.",
     "collectionPending": "Kept on this device. Your server can't be reached now; the latest changes are sent the next time it can.",
     "server": "Server: {{address}}",
@@ -333,7 +333,8 @@
     "detailBody": "Expert adds ingredients, how long it lasts out of 5, its strength, who made it and what your collection is missing.",
     "simpleExample": "Ripe fruit",
     "expertExample": "Pineapple, bergamot, birch. Lasts 4 of 5. Eau de parfum, 2010",
-    "about": "About your data"
+    "about": "About your data",
+    "namesBody": "Your server looks up the names you type: at Scento when you search, and at Open Beauty Facts and Scento when you add one. Only the name is sent. Your photos stay on your server."
   },
   "view": {
     "simple": "Simple",
@@ -487,7 +488,9 @@
     "failedTitle": "It wasn't saved",
     "failedOffline": "Your server can't be reached. What you wrote is still here: try again when you're connected.",
     "failed": "Something went wrong. What you wrote is still here: try again.",
-    "done": "{{name}} is on your shelf"
+    "done": "{{name}} is on your shelf",
+    "arrived": "It's on your shelf",
+    "see": "See my shelf"
   },
   "lookup": {
     "none": "None of these",

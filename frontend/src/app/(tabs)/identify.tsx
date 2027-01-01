@@ -1,158 +1,135 @@
 import { Image } from 'expo-image';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
-import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { FlatBottle } from '@/components/icons';
-import { ErrorNotice } from '@/components/states';
-import { Button, CologneRow, Notice, Page, Section, T, cologneHref, contentStyle, pageScroll, readable } from '@/components/ui';
-import { ApiError, api, type IdentifyResult } from '@/lib/api';
-import { useTheme } from '@/lib/store';
-import { radius, space } from '@/lib/theme';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IconButton, T, pageScroll } from '@/components/ui';
+import type { IdentifyResult } from '@/lib/api';
+import { INK, WHITE } from '@/lib/colour';
+import { ease } from '@/lib/theme';
+import { LookButton, Row, lineOf, useBarSpace, useMargin } from '@/look';
+import { lazySheet } from '@/look/lazySheet';
+import { useIdentify } from '@/look/useIdentify';
 
-type State =
-  | { s: 'idle' }
-  | { s: 'reading'; uri: string }
-  | { s: 'done'; uri: string; res: IdentifyResult }
-  | { s: 'error'; uri: string; code: string; photo: string };
+const form = () => import('@/look/AddForm');
+const AddForm = lazySheet<{ name?: string; photo?: string }>('add.title', form);
 
 export default function Identify() {
   const { t } = useTranslation();
-  const { c } = useTheme();
-  const tile = Math.round(Math.min(360, Math.max(240, useWindowDimensions().height * 0.42)));
-  const [st, setSt] = useState<State>({ s: 'idle' });
-  const [denied, setDenied] = useState(false);
-  const focused = useRef(true);
-  useFocusEffect(useCallback(() => {
-    focused.current = true;
-    return () => { focused.current = false; };
-  }, []));
+  const insets = useSafeAreaInsets(), reduce = useReducedMotion();
+  const window = useWindowDimensions(), bar = useBarSpace(), margin = useMargin();
+  // The room above the bottom bar, and what the panel takes of it, as on Today.
+  const [room, setRoom] = useState({ width: window.width, height: window.height - 57 });
+  const [panel, setPanel] = useState(158);
+  const { st, photo, pick, retry, reset } = useIdentify();
+  const [adding, setAdding] = useState<{ name?: string; photo?: string } | null>(null);
+  // Fetched in the quiet moment before it is needed, so it opens at once and without a connection.
+  useEffect(() => { form().catch(() => undefined); }, []);
+  const res = st.s === 'done' ? st.res : null;
+  const words = res?.words.filter((w) => w.length > 2).slice(0, 4).join(' ') ?? '';
 
-  const pick = async (camera: boolean) => {
-    setDenied(false);
-    if (camera && Platform.OS !== 'web') {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) { setDenied(true); return; }
-    }
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 };
-    try {
-      const r = camera ? await ImagePicker.launchCameraAsync({ ...opts, cameraType: ImagePicker.CameraType.back }) : await ImagePicker.launchImageLibraryAsync(opts);
-      const a = r.canceled ? undefined : r.assets?.[0];
-      if (!a) return;
-      // A browser lets any file through; say so instead of failing quietly.
-      if ((a.mimeType && !a.mimeType.startsWith('image/')) || !a.width) setSt({ s: 'error', uri: '', photo: '', code: 'not_image' });
-      else await identify(a);
-    } catch {
-      setSt({ s: 'error', uri: '', photo: '', code: 'not_image' });
-    }
-  };
+  const take = <LookButton icon="camera" label={t('identify.take')} onPress={() => pick(true)} />;
+  const choose = <LookButton kind="outline" label={t('identify.choose')} onPress={() => pick(false)} style={styles.half} />;
+  const type = <LookButton kind="outline" label={t('identify.type')} onPress={() => setAdding({})} style={styles.half} />;
+  const another = <LookButton kind="outline" label={t('identify.another')} onPress={() => pick(true)} />;
+  const search = <LookButton kind="quiet" label={words ? t('identify.searchWords', { words }) : t('identify.searchInstead')} onPress={() => router.push({ pathname: '/search', params: words ? { q: words } : {} })} />;
+  const mine = (label: string, kind?: 'outline') => <LookButton kind={kind} label={t(label)} onPress={() => setAdding({ name: res?.proposedName ?? '', photo })} />;
 
-  /** Sends the photo; `photo` is the one already made smaller, when trying again. */
-  const send = async (uri: string, photo: string) => {
-    setSt({ s: 'reading', uri });
-    try {
-      const res = await api.identify(photo);
-      setSt({ s: 'done', uri, res });
-      // Only while Identify is still in view: a late answer must not pull you away from another screen.
-      if (res.confident && focused.current) router.push(cologneHref(res.candidates[0].id) as Href);
-    } catch (e) {
-      setSt({ s: 'error', uri, photo, code: e instanceof ApiError ? e.code : 'server' });
-    }
-  };
-
-  const identify = async ({ uri, width, height }: ImagePicker.ImagePickerAsset) => {
-    setSt({ s: 'reading', uri });
-    try {
-      // 1600 px on the long side keeps small lettering readable and the upload quick.
-      const ctx = ImageManipulator.manipulate(uri);
-      if (Math.max(width, height) > 1600) ctx.resize(width > height ? { width: 1600 } : { height: 1600 });
-      const img = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
-      await send(uri, img.base64!);
-    } catch {
-      setSt({ s: 'error', uri, photo: '', code: 'unreadable_image' });
+  /** What happened, what it means, and the next step first. */
+  const say = (title: string, body: string, next: ReactNode) => (
+    <>
+      <View style={styles.words}>
+        <T v="name" accessibilityRole="header">{t(title)}</T>
+        {body ? <T>{t(body)}</T> : null}
+      </View>
+      {next}
+    </>
+  );
+  const problem = (code: string) => {
+    switch (code) {
+      case 'camera': return say('identify.cameraDenied', '', <><LookButton label={t('identify.choose')} onPress={() => pick(false)} />{type}</>);
+      case 'not_image': return say('identify.notImageTitle', 'identify.notImageBody', <>{take}<View style={styles.pair}>{choose}{type}</View></>);
+      case 'image_too_large': return say('identify.tooBigTitle', 'identify.tooBigBody', <>{take}<View style={styles.pair}>{choose}{type}</View></>);
+      // Sending the same photo again wouldn't help.
+      case 'unreadable_image': return say('identify.noTextTitle', 'identify.nothingBody', <>{mine('identify.addMyself')}{another}{search}</>);
+      default: {
+        const kind = code === 'offline' || code === 'busy' ? code : 'error';
+        return say(`common.${kind}Title`, `common.${kind}Body`, <><LookButton label={t('common.retry')} onPress={retry} />{another}</>);
+      }
     }
   };
+  const answer = (r: IdentifyResult) => {
+    const rows = r.candidates.slice(0, r.confident ? 1 : 3);
+    if (!rows.length) return say(r.words.length ? 'identify.nothingTitle' : 'identify.noTextTitle', 'identify.nothingBody', <>{mine('identify.addMyself')}{another}{search}</>);
+    return (
+      <>
+        <T v="name" accessibilityRole="header">{t(r.confident ? 'identify.found' : 'identify.which')}</T>
+        <View style={{ gap: 2, marginVertical: 8, marginHorizontal: -margin }}>{rows.map((x) => <Row key={x.id} item={x} line={lineOf({ brand: x.brand, price: null })} />)}</View>
+        {r.confident ? mine('identify.addMyself', 'outline') : mine('identify.none')}
+        {another}
+        {words && !r.confident ? search : null}
+      </>
+    );
+  };
 
-  // Android may close the app while the camera is open; the photo is then waiting for us here.
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    ImagePicker.getPendingResultAsync().then((r) => { if (r && 'assets' in r && r.assets?.[0]) identify(r.assets[0]); }).catch(() => undefined);
-  }, []);
-
-  const words = st.s === 'done' ? st.res.words.filter((w) => w.length > 2).slice(0, 4).join(' ') : '';
-  const searchWords = () => router.push({ pathname: '/search', params: words ? { q: words } : {} });
-
+  const wide = room.width >= 700, height = room.height - bar;
+  const scene = { width: wide ? Math.round(room.width * 0.55) : room.width, minHeight: wide ? Math.max(320, Math.min(640, height)) : Math.max(330, height - panel + 12) };
   return (
-    <Page>
-      <ScrollView {...pageScroll} contentContainerStyle={[contentStyle, { paddingTop: space.l, paddingBottom: space.xxxl }]}>
-        <View style={[readable, { gap: space.l }]}>
-        <View style={{ gap: space.xs }}>
-          <T v="title" accessibilityRole="header">{t('identify.title')}</T>
-          <T tone="muted">{t('identify.body')}</T>
-        </View>
-
-        {/* The frame shows how to take the photo; the photo then takes its place, the same size. */}
-        <View style={{ height: tile, borderRadius: radius.m, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-          {'uri' in st && st.uri ? (
-            <Image source={{ uri: st.uri }} contentFit="cover" accessible={false} accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} />
+    <ScrollView {...pageScroll} style={{ backgroundColor: WHITE }} contentContainerStyle={{ paddingBottom: bar }} onLayout={(e) => setRoom(e.nativeEvent.layout)}>
+      <View style={wide && styles.sides}>
+        <View style={[styles.scene, scene]}>
+          {photo ? (
+            <>
+              <Image source={{ uri: `data:image/webp;base64,${photo}` }} contentFit="cover" accessible={false} accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} />
+              <View style={[styles.stop, { top: insets.top + 12 }]}><IconButton icon="close" color={INK} label={t(st.s === 'reading' ? 'common.cancel' : 'common.close')} onPress={reset} /></View>
+            </>
           ) : (
-            <View style={{ width: tile * 0.62, height: tile * 0.78, alignItems: 'center', justifyContent: 'center' }} aria-hidden>
-              {(['tl', 'tr', 'bl', 'br'] as const).map((k) => (
-                <View key={k} style={[styles.corner, { borderColor: c.control }, k[0] === 't' ? { top: 0, borderTopWidth: 2 } : { bottom: 0, borderBottomWidth: 2 }, k[1] === 'l' ? { left: 0, borderLeftWidth: 2 } : { right: 0, borderRightWidth: 2 }]} />
-              ))}
-              <FlatBottle id="frame" accords={[]} height={tile * 0.42} />
+            <View style={{ paddingTop: insets.top + (scene.minHeight < 440 ? 12 : 32), paddingHorizontal: margin, gap: 4 }}>
+              <T v="title" accessibilityRole="header">{t('identify.title')}</T>
+              <T style={{ maxWidth: 320 }}>{t('identify.body')}</T>
             </View>
           )}
+          {/* The corners show how to take the photo, and close in on it while it is read. */}
+          <View aria-hidden style={[styles.frame, photo ? { marginTop: insets.top + 72 } : null]}>
+            {photo ? null : <Image source={require('../../../assets/images/blank-box.webp')} contentFit="contain" contentPosition="bottom" style={styles.blank} />}
+            {res || (st.s === 'error' && photo) ? null : (
+              <Animated.View style={[StyleSheet.absoluteFill, { transitionProperty: 'transform', transitionDuration: reduce ? 0 : 260, transitionTimingFunction: cubicBezier(...ease), transform: [{ scale: st.s === 'reading' ? 0.95 : 1 }] }]}>
+                {CORNERS.map((corner, i) => <View key={i} style={[styles.corner, corner]} />)}
+              </Animated.View>
+            )}
+          </View>
         </View>
 
-        {st.s === 'reading' ? (
-          <View accessibilityLiveRegion="polite" style={styles.working}>
-            <ActivityIndicator color={c.muted} />
-            <T bold>{t('identify.reading')}</T>
-          </View>
-        ) : (
-          <View style={{ gap: space.s }}>
-            <Button label={t('identify.take')} onPress={() => pick(true)} />
-            <Button kind="secondary" label={t('identify.choose')} onPress={() => pick(false)} />
-          </View>
-        )}
-        {denied ? <T bold accessibilityLiveRegion="assertive">{t('identify.cameraDenied')}</T> : null}
-
-        {st.s === 'error' && st.code === 'not_image' ? <Notice title={t('identify.notImageTitle')} body={t('identify.notImageBody')} /> : null}
-        {st.s === 'error' && st.code !== 'not_image' ? (st.code === 'unreadable_image' || st.code === 'image_too_large' // sending the same photo again wouldn't help
-          ? <Notice title={t('identify.noTextTitle')} body={t('identify.nothingBody')} action={<Button kind="secondary" label={t('identify.searchInstead')} onPress={() => router.push('/search')} />} />
-          : <ErrorNotice code={st.code} onRetry={() => send(st.uri, st.photo)} />) : null}
-
-        {st.s === 'done' && st.res.confident ? (
-          <Section title={t('identify.found')} style={{ marginTop: space.s }}>
-            <View><CologneRow item={st.res.candidates[0]} /></View>
-          </Section>
-        ) : null}
-
-        {st.s === 'done' && !st.res.confident && st.res.candidates.length > 0 ? (
-          <Section title={t('identify.which')} style={{ marginTop: space.s }}>
-            <View>{st.res.candidates.map((x) => <CologneRow key={x.id} item={x} />)}</View>
-            {words ? <Button kind="secondary" label={t('identify.searchWords', { words })} onPress={searchWords} /> : null}
-          </Section>
-        ) : null}
-
-        {st.s === 'done' && st.res.candidates.length === 0 ? (
-          <Notice
-            title={t(st.res.words.length ? 'identify.nothingTitle' : 'identify.noTextTitle')}
-            body={t('identify.nothingBody')}
-            action={<Button kind="secondary" label={words ? t('identify.searchWords', { words }) : t('identify.searchInstead')} onPress={searchWords} />}
-          />
-        ) : null}
+        <View accessibilityLiveRegion="polite" style={[styles.panel, wide && styles.side, { padding: margin }]} onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}>
+          {st.s === 'idle' ? <>{take}<View style={styles.pair}>{choose}{type}</View></>
+            : st.s === 'reading' ? <View style={styles.reading}><T v="name" accessibilityRole="header">{t('identify.reading')}</T></View>
+              : st.s === 'error' ? problem(st.code) : answer(st.res)}
         </View>
-      </ScrollView>
-    </Page>
+      </View>
+      {adding ? <Suspense fallback={null}><AddForm {...adding} onClose={(id?: string) => { setAdding(null); if (id) reset(); }} /></Suspense> : null}
+    </ScrollView>
   );
 }
 
+const CORNERS = [
+  { left: 0, top: 0, borderLeftWidth: 5, borderTopWidth: 5 }, { right: 0, top: 0, borderRightWidth: 5, borderTopWidth: 5 },
+  { left: 0, bottom: 0, borderLeftWidth: 5, borderBottomWidth: 5 }, { right: 0, bottom: 0, borderRightWidth: 5, borderBottomWidth: 5 },
+] as const;
+
 const styles = StyleSheet.create({
-  corner: { position: 'absolute', width: 28, height: 28, borderRadius: radius.s },
-  // Same height as the two buttons it replaces, so nothing below jumps.
-  working: { minHeight: 52 * 2 + space.s, alignItems: 'center', justifyContent: 'center', gap: space.s },
+  sides: { flexDirection: 'row' },
+  scene: { backgroundColor: '#96B4DB', overflow: 'hidden' },
+  frame: { flex: 1, minHeight: 180, marginTop: 16, marginBottom: 36, width: '78%', maxWidth: 420, alignSelf: 'center' },
+  blank: { position: 'absolute', left: -36, right: -36, top: 8, bottom: -36 },
+  corner: { position: 'absolute', width: 44, height: 44, borderColor: WHITE },
+  stop: { position: 'absolute', right: 12, zIndex: 1, backgroundColor: WHITE, borderRadius: 12 },
+  panel: { backgroundColor: WHITE, borderTopLeftRadius: 12, borderTopRightRadius: 12, marginTop: -12, gap: 8 },
+  side: { flex: 1, marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, alignSelf: 'center' },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  half: { flexGrow: 1, flexBasis: 150 },
+  words: { gap: 4, marginBottom: 8 },
+  // As high as the buttons it replaces, so the photo doesn't jump.
+  reading: { minHeight: 108, justifyContent: 'center' },
 });

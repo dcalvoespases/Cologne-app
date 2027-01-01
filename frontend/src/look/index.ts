@@ -16,7 +16,7 @@ export { SIGNS, TREES, SHAPES, SHAPE_NAMES, type BottleShape, type Shape } from 
 export { Seasons, DayNight } from './when';
 
 // Many
-export { Wall, WallCell, Row, useWallColumns } from './Wall';
+export { Wall, WallCell, WallComing, Row, useWallColumns } from './Wall';
 
 // Choosing and doing
 export { Choice, BlockChoice, type BlockOption } from './choices';

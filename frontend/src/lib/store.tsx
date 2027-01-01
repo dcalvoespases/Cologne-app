@@ -74,7 +74,7 @@ const withCard = (s: State, id: string, card: unknown): State => {
   return { ...s, cards: { ...s.cards, ...cards }, entries: applyCards(s.entries, cards) };
 };
 /** Its search is running on the server now, not waiting for its next day. */
-const isLooking = (c?: LiveCard, now = Date.now()) => c?.lookup?.state === 'searching' && !(c.lookup.nextTry && Date.parse(c.lookup.nextTry) > now);
+export const isLooking = (c?: Pick<Partial<LiveCard>, 'lookup'>, now = Date.now()) => c?.lookup?.state === 'searching' && !(c.lookup.nextTry && Date.parse(c.lookup.nextTry) > now);
 
 interface Ctx extends Omit<State, 'removed'> {
   ready: boolean;

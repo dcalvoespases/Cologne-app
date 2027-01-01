@@ -7,8 +7,11 @@ import type { LiveCard } from '../src/lib/api';
 import { buttonTone, contrast, groundTone, heroGround, strip, wallGround } from '../src/lib/colour.ts';
 import { applyCards, readCards, readSaved, short } from '../src/lib/saved.ts';
 import type { Settings } from '../src/lib/store';
+import { FAMILY_NAMES } from '../src/lib/theme.ts';
 import { ago } from '../src/look/ago.ts';
+import { columnHeights, ownSmells } from '../src/look/columns.ts';
 import { SIGNS } from '../src/look/drawings.ts';
+import { familySmells, plain, queryOf, sortKey } from '../src/look/filters.ts';
 import { dropPortraits, findPortrait, keepPortrait, onPortraits, portraitKey } from '../src/look/portraits.ts';
 import { knownSmells, shapeOf, signOf, tintOf } from '../src/look/smells.ts';
 
@@ -133,4 +136,27 @@ test('a bottle keeps only its newest portrait, and none once it is gone', async 
   assert.equal(kept.size, 1);
   assert.equal(told, 4);
   stop();
+});
+
+test('price columns: the dearest is the tallest and every price still fits', () => {
+  assert.deepEqual(columnHeights([340, 170, 5]), [170, 85, 40]);
+  assert.deepEqual(columnHeights([0, 0]), [40, 40]);
+});
+
+test('touching blocks take different smells while there are others, and never a guessed one', () => {
+  assert.deepEqual(ownSmells([['fruity', 'smoky'], ['fruity', 'smoky'], ['fruity']]), ['fruity', 'smoky', 'fruity']);
+  assert.deepEqual(ownSmells([['boozy'], ['rum', 'woody']]), ['boozy', 'woody']); // two words, one colour
+  assert.deepEqual(ownSmells([[], ['petrichor']]), [null, null]);
+});
+
+test('the smells of a family, and what Browse asks the server', () => {
+  assert.deepEqual(familySmells('fruity'), ['fruity', 'coconut']);
+  // The most common first; not those of other families, nor those hardly anything smells of.
+  assert.deepEqual(familySmells('floral', [{ name: 'iris', count: 20 }, { name: 'citrus', count: 90 }, { name: 'floral', count: 60 }, { name: 'violet', count: 2 }]), ['floral', 'iris']);
+  for (const family of FAMILY_NAMES) for (const word of familySmells(family)) assert.ok(signOf(word), word);
+  assert.deepEqual(queryOf({ sort: 'price', family: 'fruity', brand: 'Casa Norte' }), { sort: 'price', brand: 'Casa Norte', accord: 'fruity,coconut' });
+  assert.equal(queryOf({ sort: 'price', family: 'fruity', smell: 'coconut' }).accord, 'coconut');
+  assert.equal(queryOf({ sort: 'price' }).accord, undefined);
+  assert.ok(plain('Hermès').includes(plain('HERMES')));
+  for (const sort of ['name', 'newest', 'price', 'popular'] as const) for (const l of LANGS) assert.ok(texts[l].browse[sortKey(sort).split('.')[1]], `${sort} in ${l}`);
 });
